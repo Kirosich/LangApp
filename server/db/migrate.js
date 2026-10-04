@@ -24,7 +24,10 @@ const MIGRATIONS = [
     ended_at TEXT,
     cards_reviewed INTEGER NOT NULL DEFAULT 0
   )`,
-  `DROP TABLE IF EXISTS review_log`,
+  // (A `DROP TABLE IF EXISTS review_log` used to sit here, left over from
+  // removing a pre-FSRS table of the same name. Since every entry in this
+  // list runs on every boot, it silently wiped the FSRS review history
+  // (CREATE below) on each restart/deploy -- removed 2026-10-04.)
   `CREATE TABLE IF NOT EXISTS theory_courses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
