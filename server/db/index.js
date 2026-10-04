@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import path from 'node:path';
 import fs from 'node:fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath } from 'node:url';
 import { runMigrations } from './migrate.js';
 
@@ -10,5 +11,54 @@ const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'app.db');
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
-export const db = new Database(DB_PATH);
-runMigrations(db);
+// The original single-user database. Still the one every script, seed and
+// the Telegram bot talk to (they run outside any request), and the one the
+// primary AUTH_USER/AUTH_PASS login is served from -- unchanged by
+// multi-user support.
+export const primaryDb = new Database(DB_PATH);
+runMigrations(primaryDb);
+
+// Multi-user (2026-10-04): one SQLite file per extra user rather than a
+// user_id column on every table -- per-user state (progress, cards.status,
+// sessions, XP, ...) is spread across ~20 tables and ~230 queries, and
+// this keeps all of them untouched. The registry of extra users lives in
+// the primary DB; `db_file` is relative to the primary DB's directory.
+// Passwords are scrypt hashes (see middleware/basicAuth.js).
+primaryDb.exec(`
+  CREATE TABLE IF NOT EXISTS auth_users (
+    username TEXT PRIMARY KEY,
+    password_hash TEXT NOT NULL,
+    db_file TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )
+`);
+
+const userDbs = new Map();
+
+export function openUserDb(dbFile) {
+  if (!userDbs.has(dbFile)) {
+    const userDb = new Database(path.join(path.dirname(DB_PATH), dbFile), { fileMustExist: true });
+    runMigrations(userDb);
+    userDbs.set(dbFile, userDb);
+  }
+  return userDbs.get(dbFile);
+}
+
+const requestDb = new AsyncLocalStorage();
+
+// Runs `fn` (and everything async it kicks off) against `database`
+// instead of the primary DB -- basicAuth wraps each /api request in this.
+export function runWithDb(database, fn) {
+  return requestDb.run(database, fn);
+}
+
+// Every module keeps importing `db` exactly as before; this forwards each
+// call to the current request's user DB, or to the primary DB outside a
+// request (scripts, seeds, Telegram bot timers).
+export const db = new Proxy(primaryDb, {
+  get(_target, prop) {
+    const current = requestDb.getStore() || primaryDb;
+    const value = current[prop];
+    return typeof value === 'function' ? value.bind(current) : value;
+  },
+});

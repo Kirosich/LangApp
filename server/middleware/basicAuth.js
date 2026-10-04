@@ -1,3 +1,22 @@
+import crypto from 'node:crypto';
+import { primaryDb, openUserDb, runWithDb } from '../db/index.js';
+
+// "scrypt$<salt hex>$<hash hex>" -- produced by hashPassword(), stored in
+// auth_users.password_hash for every user beyond the primary env one.
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(password, salt, 64);
+  return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
+}
+
+function verifyPassword(password, stored) {
+  const [scheme, saltHex, hashHex] = stored.split('$');
+  if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
+  const expected = Buffer.from(hashHex, 'hex');
+  const actual = crypto.scryptSync(password, Buffer.from(saltHex, 'hex'), expected.length);
+  return crypto.timingSafeEqual(actual, expected);
+}
+
 export function basicAuth(req, res, next) {
   const user = process.env.AUTH_USER;
   const pass = process.env.AUTH_PASS;
@@ -15,8 +34,16 @@ export function basicAuth(req, res, next) {
     const separatorIndex = decoded.indexOf(':');
     const reqUser = decoded.slice(0, separatorIndex);
     const reqPass = decoded.slice(separatorIndex + 1);
+
+    // Primary user: the original env credentials, served from the primary DB.
     if (reqUser === user && reqPass === pass) {
       return next();
+    }
+
+    // Extra users: each served from their own DB file for this request.
+    const extra = primaryDb.prepare('SELECT password_hash, db_file FROM auth_users WHERE username = ?').get(reqUser);
+    if (extra && verifyPassword(reqPass, extra.password_hash)) {
+      return runWithDb(openUserDb(extra.db_file), next);
     }
   }
 
