@@ -553,6 +553,11 @@ export function runMigrations(db) {
       db.exec(sql);
     }
     addColumnIfMissing(db, 'study_sessions', 'correct_count', 'INTEGER');
+    // Per-language on/off switch (2026-12-07): a disabled language is hidden
+    // from the language selector and gets no new backlog cards or Telegram
+    // counts, but none of its cards/progress are touched -- re-enabling it
+    // brings everything back as it was.
+    addColumnIfMissing(db, 'intro_settings', 'enabled', 'INTEGER NOT NULL DEFAULT 1');
     ensureSessionTypeAllowsSentence(db);
     ensureSessionTypeAllowsTheoryDrill(db);
     ensureSessionTypeAllowsListening(db);

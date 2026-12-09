@@ -126,6 +126,8 @@ export const api = {
   getBacklogSettings: () => apiFetch('/api/backlog/settings'),
   updateBacklogSettings: (language, newCardsPerDay) =>
     apiFetch('/api/backlog/settings', { method: 'PUT', body: JSON.stringify({ language, new_cards_per_day: newCardsPerDay }) }),
+  setLanguageEnabled: (language, enabled) =>
+    apiFetch('/api/backlog/settings', { method: 'PUT', body: JSON.stringify({ language, enabled }) }),
   boostBacklog: (language, count) =>
     apiFetch('/api/backlog/boost', { method: 'POST', body: JSON.stringify({ language, count }) }),
   getExamLevels: (language) => apiFetch(withQuery('/api/exam/levels', { language })),

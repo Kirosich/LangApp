@@ -1,14 +1,39 @@
 const DEFAULT_PER_DAY = 8;
 
-// Backlog cards are picked one theme at a time — ordered by the earliest
-// created_at within each theme, so a theme is fully drained before the
-// next one starts, rather than interleaving multiple themes at once.
+// Added 2026-09-03 while English was on hold for Kazakh; kept now that
+// English is the only active language (2026-12): once this many active en
+// cards are already due/overdue, stop introducing new ones from the
+// backlog, so new words only arrive once the review queue is under control.
+const STALE_GATE_LANGUAGE = 'en';
+const STALE_GATE_THRESHOLD = 16;
+
+const DUE_COUNT_QUERY = `
+  SELECT COUNT(*) AS n FROM cards c
+  JOIN progress p ON p.card_id = c.id
+  WHERE c.language = ? AND c.status = 'active' AND c.mastered_at IS NULL
+    AND (p.fsrs_due IS NULL OR p.fsrs_due <= ?)
+`;
+
+function isStaleGated(db, language) {
+  if (language !== STALE_GATE_LANGUAGE) return false;
+  const now = new Date().toISOString();
+  const { n } = db.prepare(DUE_COUNT_QUERY).get(language, now);
+  return n >= STALE_GATE_THRESHOLD;
+}
+
+// Easiest CEFR level first (2026-12-09): the English deck had been fed
+// B2/C1 words ahead of B1 ones and ~70% of reviews ended in Again. Within
+// a level, cards still go one theme at a time — ordered by the earliest
+// created_at within each theme, so a theme is drained before the next one
+// starts, rather than interleaving multiple themes at once.
+const LEVEL_RANK_SQL = `CASE c.level WHEN 'A1' THEN 1 WHEN 'A2' THEN 2 WHEN 'B1' THEN 3 WHEN 'B2' THEN 4 WHEN 'C1' THEN 5 ELSE 6 END`;
 const CANDIDATES_QUERY = `
   SELECT c.id FROM cards c
   WHERE c.status = 'backlog' AND c.language = ? AND c.mastered_at IS NULL
-  ORDER BY (
+  ORDER BY ${LEVEL_RANK_SQL} ASC, (
     SELECT MIN(created_at) FROM cards c2
-    WHERE c2.theme = c.theme AND c2.language = c.language AND c2.status = 'backlog' AND c2.mastered_at IS NULL
+    WHERE c2.theme = c.theme AND c2.language = c.language AND c2.level IS c.level
+      AND c2.status = 'backlog' AND c2.mastered_at IS NULL
   ) ASC, c.created_at ASC
   LIMIT ?
 `;
@@ -20,6 +45,11 @@ function promoteCards(db, cardIds) {
     promote.run(id);
     addProgress.run(id);
   }
+}
+
+export function isLanguageEnabled(db, language) {
+  const row = db.prepare('SELECT enabled FROM intro_settings WHERE language = ?').get(language);
+  return row ? row.enabled !== 0 : true;
 }
 
 function getPerDay(db, language) {
@@ -34,6 +64,9 @@ function getPerDay(db, language) {
  * @returns {number} how many cards were introduced by this call
  */
 export function introduceDailyBacklog(db, language) {
+  if (!isLanguageEnabled(db, language)) return 0;
+  if (isStaleGated(db, language)) return 0;
+
   const today = new Date().toISOString().slice(0, 10);
   const perDay = getPerDay(db, language);
 

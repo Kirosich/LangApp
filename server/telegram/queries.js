@@ -4,7 +4,15 @@ import { levelName } from '../xp/levelNames.js';
 import { LEARNED_CONDITION_SQL } from '../db/learned.js';
 import { almatyDayBoundsUtc } from './almatyTime.js';
 
-const LANGUAGES = ['kz', 'en'];
+const ALL_LANGUAGES = ['kz', 'en'];
+
+// Languages switched off in Settings are left out of every Telegram count.
+function enabledLanguages(db) {
+  const disabled = new Set(
+    db.prepare('SELECT language FROM intro_settings WHERE enabled = 0').all().map((r) => r.language)
+  );
+  return ALL_LANGUAGES.filter((l) => !disabled.has(l));
+}
 
 function sessionMinutesBetween(db, start, end) {
   const row = db
@@ -37,8 +45,8 @@ export function getStatsSnapshot(db) {
        WHERE ${LEARNED_CONDITION_SQL} GROUP BY c.language`
     )
     .all();
-  const learnedByLanguage = Object.fromEntries(LANGUAGES.map((l) => [l, 0]));
-  for (const row of learnedRows) learnedByLanguage[row.language] = row.count;
+  const learnedByLanguage = Object.fromEntries(enabledLanguages(db).map((l) => [l, 0]));
+  for (const row of learnedRows) if (row.language in learnedByLanguage) learnedByLanguage[row.language] = row.count;
 
   const today = almatyDayBoundsUtc();
   const weekStart = almatyDayBoundsUtc(new Date(Date.now() - 6 * 86400000)).start;
@@ -61,17 +69,18 @@ export function getStatsSnapshot(db) {
 export function getDueSnapshot(db) {
   const todayUtc = new Date().toISOString().slice(0, 10);
 
-  const dueByLanguage = Object.fromEntries(LANGUAGES.map((l) => [l, 0]));
+  const languages = enabledLanguages(db);
+  const dueByLanguage = Object.fromEntries(languages.map((l) => [l, 0]));
   const dueRows = db
     .prepare(
       `SELECT c.language, COUNT(*) AS count FROM cards c JOIN progress p ON p.card_id = c.id
        WHERE p.due_date <= ? AND c.mastered_at IS NULL GROUP BY c.language`
     )
     .all(todayUtc);
-  for (const row of dueRows) dueByLanguage[row.language] = row.count;
+  for (const row of dueRows) if (row.language in dueByLanguage) dueByLanguage[row.language] = row.count;
 
   const newRemainingByLanguage = {};
-  for (const lang of LANGUAGES) {
+  for (const lang of languages) {
     const perDay = db.prepare('SELECT new_cards_per_day FROM intro_settings WHERE language = ?').get(lang)?.new_cards_per_day ?? 8;
     const introducedToday = db.prepare('SELECT count FROM daily_intro_log WHERE date = ? AND language = ?').get(todayUtc, lang)?.count ?? 0;
     newRemainingByLanguage[lang] = Math.max(perDay - introducedToday, 0);

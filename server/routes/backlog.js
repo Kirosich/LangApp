@@ -26,7 +26,7 @@ backlogRouter.get('/summary', (req, res) => {
     const introducedToday = db
       .prepare('SELECT count FROM daily_intro_log WHERE date = ? AND language = ?')
       .get(today, language)?.count ?? 0;
-    const settings = db.prepare('SELECT new_cards_per_day FROM intro_settings WHERE language = ?').get(language);
+    const settings = db.prepare('SELECT new_cards_per_day, enabled FROM intro_settings WHERE language = ?').get(language);
 
     return {
       language,
@@ -34,33 +34,51 @@ backlogRouter.get('/summary', (req, res) => {
       active_count: activeCount,
       mastered_count: masteredCount,
       introduced_today: introducedToday,
-      new_cards_per_day: settings?.new_cards_per_day ?? 8
+      new_cards_per_day: settings?.new_cards_per_day ?? 8,
+      enabled: settings ? settings.enabled !== 0 : true
     };
   });
 
-  res.json(summary);
+  res.json(summary.filter((row) => row.enabled));
 });
 
 backlogRouter.get('/settings', (req, res) => {
-  const rows = db.prepare('SELECT language, new_cards_per_day FROM intro_settings ORDER BY language').all();
-  res.json(rows);
+  const rows = db.prepare('SELECT language, new_cards_per_day, enabled FROM intro_settings ORDER BY language').all();
+  res.json(rows.map((row) => ({ ...row, enabled: row.enabled !== 0 })));
 });
 
+// Either field may be sent alone: new_cards_per_day (daily quota) and/or
+// enabled (hide the language entirely without deleting any of its data).
 backlogRouter.put('/settings', (req, res) => {
-  const { language, new_cards_per_day } = req.body;
+  const { language, new_cards_per_day, enabled } = req.body;
   if (!LANGUAGES.includes(language)) {
     return res.status(400).json({ error: `language must be one of: ${LANGUAGES.join(', ')}` });
   }
-  if (!Number.isInteger(new_cards_per_day) || new_cards_per_day < 0) {
+  if (new_cards_per_day !== undefined && (!Number.isInteger(new_cards_per_day) || new_cards_per_day < 0)) {
     return res.status(400).json({ error: 'new_cards_per_day must be a non-negative integer' });
   }
+  if (enabled !== undefined && typeof enabled !== 'boolean') {
+    return res.status(400).json({ error: 'enabled must be a boolean' });
+  }
+  if (enabled === false) {
+    const othersEnabled = db
+      .prepare('SELECT COUNT(*) AS n FROM intro_settings WHERE language != ? AND enabled != 0')
+      .get(language).n;
+    if (othersEnabled === 0) {
+      return res.status(400).json({ error: 'Нельзя отключить последний включённый язык' });
+    }
+  }
 
-  db.prepare(
-    `INSERT INTO intro_settings (language, new_cards_per_day) VALUES (?, ?)
-     ON CONFLICT(language) DO UPDATE SET new_cards_per_day = excluded.new_cards_per_day`
-  ).run(language, new_cards_per_day);
+  db.prepare('INSERT OR IGNORE INTO intro_settings (language) VALUES (?)').run(language);
+  if (new_cards_per_day !== undefined) {
+    db.prepare('UPDATE intro_settings SET new_cards_per_day = ? WHERE language = ?').run(new_cards_per_day, language);
+  }
+  if (enabled !== undefined) {
+    db.prepare('UPDATE intro_settings SET enabled = ? WHERE language = ?').run(enabled ? 1 : 0, language);
+  }
 
-  res.json({ language, new_cards_per_day });
+  const row = db.prepare('SELECT language, new_cards_per_day, enabled FROM intro_settings WHERE language = ?').get(language);
+  res.json({ ...row, enabled: row.enabled !== 0 });
 });
 
 backlogRouter.post('/boost', (req, res) => {
