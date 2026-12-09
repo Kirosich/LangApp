@@ -111,6 +111,18 @@ const MIGRATIONS = [
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (date, language)
   )`,
+  // One row per day per language with the "known words" count (and its
+  // per-CEFR-level split) as of that day's last read of /api/vocab. Card
+  // state only says whether a word is known *now*, not since when -- these
+  // snapshots are what week-over-week vocabulary growth is measured
+  // against. Only accumulates from 2026-12-09 on; no backfill.
+  `CREATE TABLE IF NOT EXISTS vocab_snapshots (
+    date TEXT NOT NULL,
+    language TEXT NOT NULL,
+    known INTEGER NOT NULL,
+    by_level_json TEXT NOT NULL,
+    PRIMARY KEY (date, language)
+  )`,
   `CREATE TABLE IF NOT EXISTS intro_settings (
     language TEXT PRIMARY KEY,
     new_cards_per_day INTEGER NOT NULL DEFAULT 8

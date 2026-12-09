@@ -11,6 +11,7 @@ import RecordsWidget from '../components/progress/RecordsWidget';
 import AccuracyChart from '../components/progress/AccuracyChart';
 import ProblemCards from '../components/progress/ProblemCards';
 import Milestones from '../components/progress/Milestones';
+import VocabWidget from '../components/progress/VocabWidget';
 import Breadcrumbs from '../components/Breadcrumbs';
 
 // IA redesign (2026-09-28): this page holds everything that used to be
@@ -37,12 +38,14 @@ export default function Progress() {
   const [listeningAccuracy, setListeningAccuracy] = useState(null);
   const [problemCards, setProblemCards] = useState(null);
   const [milestones, setMilestones] = useState(null);
+  const [vocab, setVocab] = useState(null);
 
   useEffect(() => {
     api.getStats({ language }).then(setStats).catch((e) => setError(e.message));
     api.getGamificationSummary(language).then(setSummary).catch(() => {});
     api.getBadges(language).then(setBadges).catch(() => {});
     api.getProblemCards(language).then(setProblemCards).catch(() => {});
+    api.getVocab(language).then(setVocab).catch(() => {});
   }, [language]);
 
   useEffect(() => {
@@ -64,6 +67,11 @@ export default function Progress() {
       <h1 className="text-lg font-semibold">Прогресс</h1>
 
       {error && <p className="text-sm text-red-400">{error}</p>}
+
+      <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+        <h2 className="text-sm text-neutral-400 mb-3">Словарь</h2>
+        <VocabWidget vocab={vocab} />
+      </div>
 
       <Link
         to="/known"

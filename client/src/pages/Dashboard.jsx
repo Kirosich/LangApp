@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import WeeklyRecap from '../components/progress/WeeklyRecap';
 import BacklogWidget from '../components/progress/BacklogWidget';
 import QuestsWidget from '../components/progress/QuestsWidget';
+import VocabWidget from '../components/progress/VocabWidget';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 
@@ -40,6 +41,7 @@ export default function Dashboard() {
   const [weeklyRecap, setWeeklyRecap] = useState(null);
   const [backlogSummary, setBacklogSummary] = useState(null);
   const [quests, setQuests] = useState(null);
+  const [vocab, setVocab] = useState(null);
 
   function loadBacklogSummary() {
     api.getBacklogSummary().then(setBacklogSummary).catch(() => {});
@@ -55,6 +57,7 @@ export default function Dashboard() {
   useEffect(() => {
     api.getStats({ language }).then(setStats).catch((e) => setError(e.message));
     api.getQuests(language).then(setQuests).catch(() => {});
+    api.getVocab(language).then(setVocab).catch(() => {});
   }, [language]);
 
   useEffect(() => {
@@ -85,6 +88,11 @@ export default function Dashboard() {
         <Button to="/daily-challenge" variant="secondary" className="order-1 w-full py-3 font-medium text-center">
           🎯 Тренировка дня
         </Button>
+
+        <Link to="/progress" className="order-4 block rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors">
+          <h2 className="text-sm text-neutral-400 mb-2">Словарь</h2>
+          <VocabWidget vocab={vocab} compact />
+        </Link>
 
         <div className="order-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatCard label="К повторению сегодня" value={stats?.due_today ?? '—'} accent />

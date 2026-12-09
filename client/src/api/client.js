@@ -104,6 +104,7 @@ export const api = {
   getListeningAccuracyTrend: () => apiFetch('/api/gamification/listening-accuracy-trend'),
   getProblemCards: (language) => apiFetch(withQuery('/api/gamification/problem-cards', { language })),
   getMilestones: () => apiFetch('/api/gamification/milestones'),
+  getVocab: (language) => apiFetch(withQuery('/api/vocab', { language })),
   getWeeklyRecap: () => apiFetch('/api/gamification/weekly-recap'),
   getTheoryTopics: (language) => apiFetch(withQuery('/api/theory', { language })),
   getTheoryThemeLinks: () => apiFetch('/api/theory/theme-links'),
