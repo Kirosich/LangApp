@@ -7,13 +7,24 @@ import { api, endSessionOnUnload } from '../api/client';
 // it, the elapsed wall-clock time would otherwise get counted as study
 // minutes even though nothing was happening (started_at/ended_at is a
 // plain timestamp diff on the server, no activity tracking there).
-const HIDDEN_TIMEOUT_MS = 3 * 60 * 1000;
+//
+// The timer alone isn't enough: mobile browsers freeze JS timers while
+// the app is backgrounded, so the timeout often never fires and the
+// session was closed only on return -- counting the whole gap anyway.
+// So we also remember when the tab went hidden and, on return, close the
+// session as of that moment (idle_seconds backdates ended_at).
+export const HIDDEN_TIMEOUT_MS = 3 * 60 * 1000;
+
+export function idleSecondsSince(hiddenAt) {
+  return hiddenAt ? Math.max(0, Math.round((Date.now() - hiddenAt) / 1000)) : 0;
+}
 
 export function useStudySession(sessionType, language) {
   const sessionIdRef = useRef(null);
   const countRef = useRef(0);
   const endedRef = useRef(false);
   const hiddenTimerRef = useRef(null);
+  const hiddenAtRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,9 +46,9 @@ export function useStudySession(sessionType, language) {
         .catch(() => {});
     }
 
-    function endCurrentSession() {
+    function endCurrentSession(idleSeconds = 0) {
       if (!endedRef.current && sessionIdRef.current) {
-        api.endSession(sessionIdRef.current, countRef.current).catch(() => {});
+        api.endSession(sessionIdRef.current, countRef.current, null, idleSeconds).catch(() => {});
         endedRef.current = true;
       }
     }
@@ -52,12 +63,23 @@ export function useStudySession(sessionType, language) {
     function handleVisibilityChange() {
       if (document.hidden) {
         clearHiddenTimer();
-        hiddenTimerRef.current = setTimeout(endCurrentSession, HIDDEN_TIMEOUT_MS);
+        hiddenAtRef.current = Date.now();
+        hiddenTimerRef.current = setTimeout(
+          () => endCurrentSession(idleSecondsSince(hiddenAtRef.current)),
+          HIDDEN_TIMEOUT_MS
+        );
       } else {
         clearHiddenTimer();
-        // Was away long enough that the previous session already got
-        // closed out -- pick back up with a fresh one instead of letting
-        // the idle gap silently inflate the old session's minutes.
+        const hiddenAt = hiddenAtRef.current;
+        hiddenAtRef.current = null;
+        // Timer may never have fired (frozen in background) -- check the
+        // actual time away and close the old session as of when it hid.
+        if (hiddenAt && Date.now() - hiddenAt >= HIDDEN_TIMEOUT_MS) {
+          endCurrentSession(idleSecondsSince(hiddenAt));
+        }
+        // Was away long enough that the previous session got closed out
+        // -- pick back up with a fresh one instead of letting the idle
+        // gap silently inflate the old session's minutes.
         if (endedRef.current) startSession();
       }
     }
@@ -65,7 +87,7 @@ export function useStudySession(sessionType, language) {
     function handlePageHide() {
       clearHiddenTimer();
       if (!endedRef.current && sessionIdRef.current) {
-        endSessionOnUnload(sessionIdRef.current, countRef.current);
+        endSessionOnUnload(sessionIdRef.current, countRef.current, null, idleSecondsSince(hiddenAtRef.current));
         endedRef.current = true;
       }
     }

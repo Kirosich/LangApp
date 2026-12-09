@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import Button from '../ui/Button';
 
 function shuffle(array) {
   const arr = [...array];
@@ -115,9 +116,9 @@ export default function MatchingQuiz({ rounds, onFinish, onProgress }) {
       </div>
 
       {roundComplete && (
-        <button onClick={nextRound} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+        <Button onClick={nextRound} className="py-3 font-medium">
           {roundIndex + 1 >= rounds.length ? 'Завершить' : 'Следующий раунд'}
-        </button>
+        </Button>
       )}
     </div>
   );

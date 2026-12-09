@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { celebrateLevelUp, celebrateBadge } from '../utils/confetti';
 import { useStudySession } from '../hooks/useStudySession';
 import SpeakButton from '../components/SpeakButton';
+import Breadcrumbs from '../components/Breadcrumbs';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
 
 export default function ReadingDetail() {
   const { slug } = useParams();
@@ -33,6 +36,7 @@ function ReadingDetailBody({ text, onReload }) {
   const [result, setResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [translationShown, setTranslationShown] = useState(false);
 
   const { endNow } = useStudySession('reading', text.language);
 
@@ -73,16 +77,21 @@ function ReadingDetailBody({ text, onReload }) {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Link to="/theory?tab=reading" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← К списку чтения
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'Обучение', to: '/learn' },
+          { label: 'Словарный запас', to: '/learn/vocabulary' },
+          { label: 'Чтение', to: '/theory?tab=reading' },
+          { label: text.title }
+        ]}
+      />
 
       <div>
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs uppercase tracking-wide text-neutral-500">
             {text.theme} · {text.level}
           </span>
-          {text.read && <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5">прочитано</span>}
+          {text.read && <Badge tone="emerald">прочитано</Badge>}
         </div>
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-semibold">{text.title}</h1>
@@ -95,6 +104,21 @@ function ReadingDetailBody({ text, onReload }) {
       <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 whitespace-pre-line leading-relaxed text-[15px]">
         {text.body}
       </div>
+
+      {text.translation_ru && (
+        translationShown ? (
+          <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 whitespace-pre-line leading-relaxed text-[15px] text-neutral-400">
+            {text.translation_ru}
+          </div>
+        ) : (
+          <button
+            onClick={() => setTranslationShown(true)}
+            className="text-xs text-indigo-400 hover:text-indigo-300"
+          >
+            Показать перевод
+          </button>
+        )
+      )}
 
       {text.new_words.length > 0 && (
         <div>
@@ -110,13 +134,9 @@ function ReadingDetailBody({ text, onReload }) {
         </div>
       )}
 
-      <button
-        onClick={markRead}
-        disabled={marking}
-        className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 py-3 font-medium"
-      >
+      <Button onClick={markRead} disabled={marking} className="w-full py-3 font-medium">
         {text.read ? 'Понятно, прочитать ещё раз ✓' : 'Понятно, отметить как изученное'}
-      </button>
+      </Button>
 
       {text.exercises.length > 0 && (
         <div className="space-y-3 pt-2 border-t border-neutral-800">
@@ -153,13 +173,9 @@ function ReadingDetailBody({ text, onReload }) {
           ))}
 
           {!result ? (
-            <button
-              onClick={submitExercises}
-              disabled={!allAnswered || submitting}
-              className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 py-3 font-medium"
-            >
+            <Button onClick={submitExercises} disabled={!allAnswered || submitting} className="w-full py-3 font-medium">
               {submitting ? 'Проверяю…' : 'Проверить'}
-            </button>
+            </Button>
           ) : (
             <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-center">
               <div className="text-lg font-semibold">

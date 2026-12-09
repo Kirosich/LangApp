@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import compression from 'compression';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { basicAuth } from './middleware/basicAuth.js';
@@ -25,8 +26,20 @@ const PORT = process.env.PORT || 3000;
 const CLIENT_DIST = path.resolve(__dirname, '..', 'client', 'dist');
 
 const app = express();
+// gzip for everything (the main JS bundle is ~800 KB raw, ~230 KB gzipped)
+// -- nginx in front only proxies, it doesn't compress.
+app.use(compression());
 app.use(express.json());
-app.use(basicAuth);
+// Scoped to /api only (not the SPA shell/static assets below) -- gating
+// everything used to make the browser/OS's own native "Enter password"
+// dialog challenge the very first page load, before the app's own
+// Login.jsx ever got a chance to render. That native prompt doesn't
+// reliably persist across app restarts (especially iOS PWA standalone
+// mode), which is what "постоянно выкидывает" was. A fetch() 401 with
+// WWW-Authenticate does NOT trigger that native dialog -- only a
+// top-level navigation does -- so scoping this to /api keeps the same
+// server-side check but only ever surfaces as a normal in-app login.
+app.use('/api', basicAuth);
 
 app.use('/api/cards', cardsRouter);
 app.use('/api/quiz', quizRouter);
@@ -44,7 +57,15 @@ app.use('/api/reading', readingRouter);
 app.use('/api/media', mediaRouter);
 app.use('/api/proficiency-tests', proficiencyTestRouter);
 
+// Content-hashed build files never change, so they can be cached for good.
+app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { immutable: true, maxAge: '1y' }));
 app.use(express.static(CLIENT_DIST));
+// A missing file (e.g. an old build's /assets/index-<hash>.js requested by a
+// stale cached shell) must be a real 404, not index.html with a 200 -- the
+// HTML would be run as JS and the app would hang on a blank screen.
+app.get(['/assets/*', /\.[a-z0-9]+$/i], (req, res) => {
+  res.sendStatus(404);
+});
 app.get('*', (req, res) => {
   res.sendFile(path.join(CLIENT_DIST, 'index.html'));
 });

@@ -16,3 +16,41 @@ body {
   color: #e5e7eb;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
+
+/*
+ * Light theme. The UI is written dark-first with Tailwind's neutral
+ * scale (950 = page, 900 = cards, 800 = borders, 500/400 = muted text,
+ * 100 = main text), so light mode inverts that scale instead of adding
+ * dark: variants to every class. The pale 300/400 accent tints used for
+ * text on dark backgrounds are swapped for deeper shades so they stay
+ * readable on white. Unlayered, so it wins over Tailwind's @layer theme.
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-neutral-50: oklch(14.5% 0 none);
+  --color-neutral-100: oklch(20.5% 0 none);
+  --color-neutral-200: oklch(26.9% 0 none);
+  --color-neutral-300: oklch(37.1% 0 none);
+  --color-neutral-400: oklch(43.9% 0 none);
+  --color-neutral-500: oklch(55.6% 0 none);
+  --color-neutral-600: oklch(70.8% 0 none);
+  --color-neutral-700: oklch(87% 0 none);
+  --color-neutral-800: oklch(92.2% 0 none);
+  --color-neutral-900: oklch(100% 0 none);
+  --color-neutral-950: oklch(97% 0 none);
+
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+  --color-emerald-300: oklch(43.2% 0.095 166.913);
+  --color-emerald-400: oklch(50.8% 0.118 165.612);
+  --color-indigo-300: oklch(45.7% 0.24 277.023);
+  --color-indigo-400: oklch(51.1% 0.262 276.966);
+  --color-amber-300: oklch(47.3% 0.137 46.201);
+  --color-amber-400: oklch(55.5% 0.163 48.998);
+}
+
+:root[data-theme='light'] body {
+  background-color: oklch(97% 0 none);
+  color: oklch(20.5% 0 none);
+}

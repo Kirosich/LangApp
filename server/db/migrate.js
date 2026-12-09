@@ -451,6 +451,101 @@ function ensureBadgesAllowPerLanguage(db) {
   `);
 }
 
+// Full-text Russian translations for reading texts, revealed behind a
+// "Показать перевод" button (matching the dialogue-line pattern) instead
+// of always shown -- keeps the initial read an actual comprehension check.
+// Keyed by slug and only backfilled where still NULL, so a translation
+// tweaked by hand later doesn't get silently overwritten on next boot.
+// New reading texts should get their translation_ru at insert time instead
+// of relying on this backfill.
+const READING_TRANSLATIONS_RU = {
+  'kz-family-trip': `Летом наша семья отправилась в путешествие. Мы на самолёте прилетели в Алматы. В аэропорту было много людей. Мой папа и мама были рады.
+
+В Алматы мы остановились в гостинице. Гостиница была большая и чистая. Утром мы завтракали: хлеб, сыр, чай и кофе.
+
+Днём мы поехали в горы. Гора была очень высокой и красивой. Погода была тёплой, светило солнце. Мы гуляли в парке и фотографировались.
+
+Вечером мы пошли на базар. На базаре продают фрукты, овощи и сувениры. Я купил маме цветы, она очень обрадовалась.
+
+Через пять дней мы вернулись домой. Путешествие было замечательным! Мы увидели много нового и узнали новые места.`,
+  'kz-fox-and-hare': `Давным-давно в одном лесу жили лиса и заяц. Лиса была известна своей хитростью, а заяц — быстрым бегом.
+
+Однажды заяц ел травку в поле. Вдруг он увидел лису. Лиса подошла к нему ближе.
+
+— Привет, заяц! — сказала лиса. — Почему ты один?
+
+Заяц испугался, но ответил:
+
+— Я ищу еду. В лесу осталось мало ягод.
+
+Лиса подумала: «Обману его и сделаю своим обедом». Но заяц был не глуп. Он заметил хитрость в глазах лисы.
+
+— Мне нужна твоя помощь, — сказал заяц. — На горе растёт большая яблоня. Пойдём вместе?
+
+Лиса согласилась. Но по дороге к горе заяц быстро убежал. Лиса не смогла его догнать — заяц был быстрее.
+
+Так заяц спас себя хитростью. Он благополучно добрался домой.`,
+  'en-marketing-agency-day': `Сара работает в маркетинговом агентстве в центре города. Каждое утро она проверяет почту и готовится к ежедневной встрече со своей командой.
+
+Сегодня стартовая встреча по новому проекту. Её руководитель хочет распределить несколько задач между разными членами команды. Сара отвечает за стратегию клиента в соцсетях, поэтому ей нужно согласовать сроки с креативным отделом.
+
+Во время встречи коллега поднимает вопрос о дедлайне. Он кажется слишком сжатым, учитывая объём работы. Команда решает взвесить все плюсы и минусы, прежде чем принять окончательное решение. В итоге они договариваются обсудить с клиентом немного более долгий срок.
+
+После встречи у Сары личная беседа с руководителем. Они обсуждают её недавнюю оценку эффективности. Руководитель говорит, что она сильно продвинулась в этом квартале, и упоминает о возможном повышении в ближайшее время.
+
+К концу дня Сара чувствует ответственность за свою часть проекта, но и радостное предвкушение того, что впереди.`,
+  'en-brand-digital-detox': `Рано или поздно любая маркетинговая команда упирается в стену: вовлечённость падает, алгоритм меняется за одну ночь, а вчерашний виральный пост уже кажется древней историей. Так и тянет гнаться за каждым трендом и вскакивать в уходящий поезд того, что в моде на этой неделе. Но вот неприятная правда: постоянная реакция на происходящее — это скользкий путь к выгоранию, причём и для команды, и для идентичности бренда.
+
+Подумайте об этом так. Бренд, который никогда не останавливается, чтобы отрефлексировать, похож на человека, листающего тревожные новости в два часа ночи — технически активен, но по факту никуда не движется. Самые устойчивые бренды — не самые громкие, а те, что искренне осознают, за что они стоят.
+
+Так как же выглядит «цифровой детокс» для бренда? Это значит отступить от шума, считывать настроение аудитории, а не просто постить в пустоту, и быть честным с собой насчёт того, что реально работает, а что лишь создаёт ощущение продуктивности.
+
+В конце концов, аудитория способна отличить бренд, который присутствует искренне, от того, что просто изображает активность. Можно сказать, что эта искренность — единственное, что алгоритм не способен подделать.`,
+  'kz-shettegi-kezdesu': `Айгерим учится в Стамбуле. Она приехала сюда год назад. Сначала было трудно: язык чужой, люди незнакомые, каждый день накатывала тоска по дому.
+
+Однажды в библиотеке она услышала знакомый голос — кто-то говорил по-казахски. Айгерим резко обернулась.
+
+— Извините, вы тоже казашка? — спросила она радостно.
+
+— Да! — засмеялась девушка. — Меня зовут Дана. Здесь казахов очень мало, поэтому, услышав знакомый голос, я обрадовалась.
+
+Они сблизились и стали подругами. Дана рассказала, что каждый день читает книги на казахском, чтобы не забыть родной язык. Айгерим тоже пообещала себе делать так же.
+
+— А ты почему приехала именно сюда? — спросила Дана.
+
+— Моя бабушка была поэтессой, — сказала Айгерим. — Она заставляла меня учить казахские стихи наизусть. Я росла, видя, как она чтит родной язык, поэтому и я стараюсь не забывать свой.
+
+Теперь они встречаются каждую неделю: говорят по-казахски, поют песни, делятся новостями с родины. Даже находясь далеко, они не дают своему родному языку и своей культуре раствориться.`,
+  'kz-a1-menin-otbasym': 'Меня зовут Айгуль. Моя семья небольшая. Мой папа — врач, а мама — учительница. У меня есть старший брат, его зовут Ерлан. Мы живём вместе. Я люблю свою семью.',
+  'kz-a1-menin-uyim': 'Мой дом небольшой, но тёплый. В доме три комнаты: кухня, спальня и гостиная. На кухне стоят стол и стулья. В спальне есть диван. Из окна видна улица.',
+  'kz-a1-tangy-as': 'Я встаю в семь часов. Утром я ем хлеб, сыр и пью чай. Иногда я ем банан. Моя мама пьёт кофе, а папа пьёт чай. Завтрак очень вкусный.',
+  'kz-a1-dukende': 'Сегодня я ходил в магазин. Я купил хлеб, молоко и яблоки. В магазине было много людей. Кассир был добрым. Я заплатил и вернулся домой.',
+  'kz-a1-ava-rayy': 'Сегодня холодная погода. На небе много облаков, дует ветер. Вчера шёл дождь, а сегодня идёт снег. Я надел тёплую одежду. Думаю, завтра погода будет тёплой.',
+  'kz-a1-menin-dosym': 'Моего друга зовут Нурлан. Он среднего роста, у него чёрные глаза. Нурлан — мой соседь. Мы встречаемся каждый день. Он весёлый и добрый. Я люблю с ним разговаривать.',
+  'kz-a1-mektepte': 'Моя младшая сестра — школьница. Она идёт в школу в восемь часов. Её учитель — очень хороший человек. Уроки заканчиваются в шесть. Вечером она делает домашнее задание.',
+  'kz-a1-darigerde': 'Вчера у меня болела голова. Я пошёл к врачу. Врач дал мне лекарство. Сегодня я чувствую себя хорошо. Когда болеешь, нужно отдыхать.',
+  'kz-a1-demalys-kuni': 'Суббота — выходной день. Я долго спал, потом пошёл в парк. Светило солнце, погода была тёплой. Я был счастлив. Вечером я встретился с друзьями.',
+  'kz-a1-sayahat': 'Завтра я отправляюсь в путешествие. Я положил в сумку одежду, паспорт и билет. Самолёт летит в девять часов. В аэропорт нужно приехать заранее. Я с нетерпением жду это путешествие.',
+  'kz-a1-uy-zhanuary': 'У меня дома есть кот. Его зовут Мурзик. Он белого цвета. Мурзик каждый день пьёт молоко. Вечером он спит на диване. Я его люблю.',
+  'kz-a1-kiim-dukeninde': 'Мне понадобилась новая куртка. Я пошёл в магазин одежды. Там было много платьев, брюк и обуви. Я выбрал куртку чёрного цвета. Она мне подошла.',
+  'kz-a1-apta-kunderi': 'С понедельника по пятницу я работаю. Субботa и воскресенье — выходные дни. По средам я занимаюсь спортом. В пятницу я встречаюсь с друзьями. Неделя проходит быстро.',
+  'kz-a1-auyrdym': 'Вчера вечером у меня поднялась температура. Ночью я плохо спал. Утром я сказал маме, и она отвела меня к врачу. Врач осмотрел меня и выписал лекарство. Через три дня я выздоровел.',
+  'kz-a1-konakka-keldi': 'Сегодня вечером к нам домой пришли гости — наши друзья. Мама приготовила вкусную еду: мясо, хлеб и чай. Мы сидели вместе и много разговаривали. Дети играли, взрослые беседовали. Вечер прошёл очень интересно.',
+  'kz-a1-zhaz-demalysy': 'Летом погода бывает жаркой. Я люблю ездить на море. В этом году мы с семьёй поехали на море. Гремел гром, иногда шёл дождь, но в основном погода была тёплой. Это был замечательный отдых.',
+  'kz-a1-menin-zhumysym': 'Я работаю инженером. Моя работа интересная, но иногда сложная. Каждый день я иду на работу в девять часов. Мои коллеги добрые. Вечером я возвращаюсь домой и провожу время с семьёй.',
+  'kz-a1-telefon-internet': 'У меня новый телефон. На нём интернет работает быстро. Каждый день я разговариваю с друзьями по телефону. Иногда я читаю интересные статьи на сайтах. Жить без телефона стало трудно.',
+  'kz-a1-tangertengi-zhattygu': 'Я каждое утро делаю зарядку. Сначала бегаю, потом прыгаю. Это очень полезно для здоровья. После зарядки я чувствую себя бодрым. Физкультура поднимает мне настроение.',
+  'kz-a1-bazarda-satyp-alu': 'Каждую неделю я хожу на базар. Там фрукты и овощи дешёвые. Я купил яблоки, бананы и рыбу. Мне нравится разговаривать с продавцами. С базара я принёс домой много вещей.'
+};
+
+function backfillReadingTranslations(db) {
+  addColumnIfMissing(db, 'reading_texts', 'translation_ru', 'TEXT');
+  const update = db.prepare('UPDATE reading_texts SET translation_ru = ? WHERE slug = ? AND translation_ru IS NULL');
+  for (const [slug, translation] of Object.entries(READING_TRANSLATIONS_RU)) {
+    update.run(translation, slug);
+  }
+}
+
 export function runMigrations(db) {
   db.pragma('foreign_keys = ON');
   const migrate = db.transaction(() => {
@@ -504,6 +599,42 @@ export function runMigrations(db) {
     // category's own level range is computed from its topics rather than
     // stored, so it can't drift out of sync.
     addColumnIfMissing(db, 'theory_topics', 'category', 'TEXT');
+
+    // Image slots for the grammar reference ("Карта освоения"): one per
+    // topic, one per category. Both nullable -- the UI renders a
+    // gradient placeholder until a real picture is dropped into
+    // client/public/theory/ and its path written here.
+    addColumnIfMissing(db, 'theory_topics', 'image_url', 'TEXT');
+
+    // Structured "laws" for a reference topic («Законы и формы» on the
+    // topic page): a short rule, an optional table of forms, examples and
+    // a comparison with Russian. Separate table rather than another
+    // theory_sections.section_type, since it carries structured JSON and
+    // section_type has a CHECK constraint that would need a recreate.
+    //   table_json:    {"headers": [...], "rows": [[...], ...]}
+    //   examples_json: [{"text": "балам", "translation": "мой ребёнок"}, ...]
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS theory_rules (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        topic_id INTEGER NOT NULL REFERENCES theory_topics(id) ON DELETE CASCADE,
+        order_index INTEGER NOT NULL DEFAULT 0,
+        title TEXT NOT NULL,
+        body TEXT,
+        table_json TEXT,
+        examples_json TEXT,
+        compare_note TEXT
+      )
+    `);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_theory_rules_topic ON theory_rules(topic_id)');
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS theory_category_meta (
+        language TEXT NOT NULL,
+        category TEXT NOT NULL,
+        image_url TEXT,
+        description TEXT,
+        PRIMARY KEY (language, category)
+      )
+    `);
 
     // Must run after the `language` column above -- it needs to carry that
     // column through the table recreate.
@@ -713,6 +844,8 @@ export function runMigrations(db) {
     ensureBadgesAllowPerLanguage(db);
     ensureSessionTypeAllowsTheoryReadAndDialogue(db);
     ensureSessionTypeAllowsTypingReverse(db);
+    ensureSessionTypeAllowsLeechDrill(db);
+    ensureSessionTypeAllowsDailyChallenge(db);
 
     // "Table" exercises (Stage: full declension/conjugation tables) --
     // independent of theory_topics granularity on purpose: a case-table
@@ -733,6 +866,78 @@ export function runMigrations(db) {
       );
       CREATE INDEX IF NOT EXISTS idx_theory_paradigms_lookup ON theory_paradigms(language, paradigm_type);
     `);
+
+    // "Добивка слов" (2026-09-28): a sub-SRS reinforcement loop over the
+    // leech pool (LEECH_CONDITION_SQL in gamification.js), separate from
+    // the real FSRS schedule -- like the existing no-schedule-impact
+    // "Тренировка" practice mode, rating a card here never touches
+    // progress.fsrs_*/easiness_factor. Its own bar for "this word is
+    // done": 5 lifetime Easy ratings *within this mode specifically*,
+    // deliberately independent of (and stricter than) the real FSRS
+    // difficulty threshold -- once easy_count reaches 5 the card is
+    // excluded from future leech-drill sessions regardless of what FSRS
+    // itself thinks, per the user's explicit ask for a higher bar here.
+    // Not reset on a non-easy rating (see server/routes/cards.js) -- an
+    // occasional slip doesn't erase prior progress toward graduating.
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS leech_drill_state (
+        card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+        easy_count INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+    `);
+
+    backfillReadingTranslations(db);
   });
   migrate();
+}
+
+// See ensureSessionTypeAllowsTypingReverse above for the pattern this
+// follows -- SQLite CHECK constraints can't be altered in place.
+function ensureSessionTypeAllowsLeechDrill(db) {
+  const row = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'study_sessions'`).get();
+  if (!row || row.sql.includes("'leech_drill'")) return;
+
+  db.exec(`
+    ALTER TABLE study_sessions RENAME TO study_sessions_old;
+    CREATE TABLE study_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_type TEXT NOT NULL CHECK (session_type IN ('study', 'quiz_choice', 'quiz_typing', 'quiz_matching', 'quiz_sentence', 'theory_drill', 'quiz_listening', 'level_exam', 'reading', 'media_exam', 'proficiency_test', 'theory_read', 'dialogue', 'quiz_typing_reverse', 'leech_drill')),
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      ended_at TEXT,
+      cards_reviewed INTEGER NOT NULL DEFAULT 0,
+      correct_count INTEGER,
+      language TEXT
+    );
+    INSERT INTO study_sessions (id, session_type, started_at, ended_at, cards_reviewed, correct_count, language)
+      SELECT id, session_type, started_at, ended_at, cards_reviewed, correct_count, language FROM study_sessions_old;
+    DROP TABLE study_sessions_old;
+    CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON study_sessions(started_at);
+  `);
+}
+
+// New "Тренировка дня" (2026-09-28 Stage 2): a single composite session
+// spanning 5 different exercise-runner components in sequence (grammar
+// drills, vocab choice, vocab typing, sentence-building, matching) --
+// tracked as one session_type covering the whole thing, not five.
+function ensureSessionTypeAllowsDailyChallenge(db) {
+  const row = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'study_sessions'`).get();
+  if (!row || row.sql.includes("'daily_challenge'")) return;
+
+  db.exec(`
+    ALTER TABLE study_sessions RENAME TO study_sessions_old;
+    CREATE TABLE study_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_type TEXT NOT NULL CHECK (session_type IN ('study', 'quiz_choice', 'quiz_typing', 'quiz_matching', 'quiz_sentence', 'theory_drill', 'quiz_listening', 'level_exam', 'reading', 'media_exam', 'proficiency_test', 'theory_read', 'dialogue', 'quiz_typing_reverse', 'leech_drill', 'daily_challenge')),
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      ended_at TEXT,
+      cards_reviewed INTEGER NOT NULL DEFAULT 0,
+      correct_count INTEGER,
+      language TEXT
+    );
+    INSERT INTO study_sessions (id, session_type, started_at, ended_at, cards_reviewed, correct_count, language)
+      SELECT id, session_type, started_at, ended_at, cards_reviewed, correct_count, language FROM study_sessions_old;
+    DROP TABLE study_sessions_old;
+    CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON study_sessions(started_at);
+  `);
 }

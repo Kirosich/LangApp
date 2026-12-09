@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import Button from '../components/ui/Button';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const STATUS_OPTIONS = [
   { value: 'not_started', label: 'Не начато' },
@@ -86,9 +88,9 @@ export default function TheoryBlock() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Link to="/theory" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← К курсам
-      </Link>
+      <Breadcrumbs
+        items={[{ label: 'Обучение', to: '/learn' }, { label: 'Мой план', to: '/theory?tab=plan' }, { label: block.title }]}
+      />
       <h1 className="text-lg font-semibold">{block.title}</h1>
 
       <div className="flex gap-2">
@@ -157,13 +159,9 @@ export default function TheoryBlock() {
           placeholder="Новый пункт…"
           className="flex-1 rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
         />
-        <button
-          type="submit"
-          disabled={adding}
-          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2 text-sm font-medium"
-        >
+        <Button type="submit" disabled={adding} radius="lg" className="px-4 py-2 text-sm font-medium">
           +
-        </button>
+        </Button>
       </form>
     </div>
   );

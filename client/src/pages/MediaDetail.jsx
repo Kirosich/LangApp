@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import MediaExamRound from '../components/media/MediaExamRound';
+import Button from '../components/ui/Button';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const TYPE_LABEL = { movie: 'фильм', series: 'сериал' };
 
@@ -39,9 +41,14 @@ export default function MediaDetail() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Link to="/media" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← К списку
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'Обучение', to: '/learn' },
+          { label: 'Словарный запас', to: '/learn/vocabulary' },
+          { label: 'Фильмы и сериалы', to: '/media' },
+          { label: entry.title }
+        ]}
+      />
 
       <div>
         <div className="text-xs uppercase tracking-wide text-neutral-500 mb-1">
@@ -62,9 +69,9 @@ export default function MediaDetail() {
           </div>
         </div>
         {cardIds && (
-          <Link to={`/study?cards=${cardIds}`} className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-sm font-medium">
+          <Button to={`/study?cards=${cardIds}`} radius="lg" className="shrink-0 px-3 py-2 text-sm font-medium">
             Учить
-          </Link>
+          </Button>
         )}
       </div>
 
@@ -83,13 +90,14 @@ export default function MediaDetail() {
               {entry.exam.passed && ' · сдан'}
             </div>
           </div>
-          <button
+          <Button
             onClick={() => setShowExam(true)}
             disabled={entry.exam.pool_size === 0}
-            className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 px-3 py-2 text-sm font-medium"
+            radius="lg"
+            className="shrink-0 px-3 py-2 text-sm font-medium"
           >
             {entry.exam.passed ? 'Пересдать' : 'Сдать'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-const LEVEL_COLORS = ['bg-neutral-800', 'bg-indigo-900', 'bg-indigo-700', 'bg-indigo-500', 'bg-indigo-400'];
+const LEVEL_COLORS = ['bg-neutral-800', 'bg-indigo-500/30', 'bg-indigo-500/55', 'bg-indigo-500/80', 'bg-indigo-500'];
 const WEEKDAY_LABELS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
 function levelFor(count, max) {

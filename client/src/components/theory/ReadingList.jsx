@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import { useLanguage } from '../../context/LanguageContext';
+import Badge from '../ui/Badge';
 
 const STYLE_LABEL = { textbook: 'учебный', genre: 'жанровый' };
 
@@ -36,11 +37,11 @@ export default function ReadingList() {
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               {t.best_score !== null && t.best_score !== undefined && (
-                <span className="text-[10px] rounded-full bg-neutral-800 text-neutral-400 px-2 py-0.5">
+                <Badge>
                   {t.best_score}/{t.best_score_total}
-                </span>
+                </Badge>
               )}
-              {t.read && <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5">прочитано</span>}
+              {t.read && <Badge tone="emerald">прочитано</Badge>}
             </div>
           </Link>
         ))}

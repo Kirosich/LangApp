@@ -4,6 +4,8 @@ import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
 import SpeakButton from '../components/SpeakButton';
+import Button from '../components/ui/Button';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const LANGUAGE_LABEL = { kz: 'KZ', en: 'EN' };
 const STATUS_OPTIONS = [
@@ -28,9 +30,18 @@ export default function Browse() {
   const [themes, setThemes] = useState([]);
   const [theme, setTheme] = useState('');
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const themeLinks = useTheoryThemeLinks();
+
+  // Client-side, not a server round-trip -- the deck is small enough
+  // (hundreds, not thousands, of cards) that filtering the already-loaded
+  // theme/status-filtered list as you type is both simpler and instant.
+  const query = search.trim().toLowerCase();
+  const filteredCards = query
+    ? cards.filter((c) => c.term.toLowerCase().includes(query) || c.translation_ru.toLowerCase().includes(query))
+    : cards;
 
   useEffect(() => {
     setTheme('');
@@ -78,14 +89,22 @@ export default function Browse() {
 
   return (
     <div className="p-4 max-w-3xl mx-auto">
-      <div className="flex items-center justify-between mb-4">
+      <Breadcrumbs items={[{ label: 'Карточки' }]} />
+      <div className="flex items-center justify-between mb-4 mt-2">
         <h1 className="text-lg font-semibold">Все карточки</h1>
-        <Link to="/cards/new" className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm">
+        <Button to="/cards/new" radius="lg" className="px-3 py-1.5 text-sm">
           + Добавить
-        </Link>
+        </Button>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Поиск по слову или переводу…"
+          className="flex-1 min-w-[180px] rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
+        />
         <select
           value={theme}
           onChange={(e) => setTheme(e.target.value)}
@@ -116,7 +135,7 @@ export default function Browse() {
 
       {/* Mobile: stacked cards */}
       <div className="sm:hidden space-y-2">
-        {cards.map((card) => (
+        {filteredCards.map((card) => (
           <div
             key={card.id}
             className={`rounded-xl border p-3 ${
@@ -158,7 +177,7 @@ export default function Browse() {
             </div>
           </div>
         ))}
-        {!loading && cards.length === 0 && (
+        {!loading && filteredCards.length === 0 && (
           <div className="p-6 text-center text-neutral-500 text-sm rounded-xl border border-neutral-800">
             Карточек не найдено
           </div>
@@ -180,7 +199,7 @@ export default function Browse() {
             </tr>
           </thead>
           <tbody>
-            {cards.map((card) => (
+            {filteredCards.map((card) => (
               <tr
                 key={card.id}
                 className={`border-t border-neutral-800 hover:bg-neutral-900/50 ${card.mastered_at ? 'opacity-60' : ''}`}
@@ -221,7 +240,7 @@ export default function Browse() {
             ))}
           </tbody>
         </table>
-        {!loading && cards.length === 0 && (
+        {!loading && filteredCards.length === 0 && (
           <div className="p-6 text-center text-neutral-500 text-sm">Карточек не найдено</div>
         )}
       </div>

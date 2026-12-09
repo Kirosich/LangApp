@@ -1,8 +1,10 @@
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import { useChartColors } from '../../context/ThemeContext';
 
-const COLORS = ['#818cf8', '#27272a'];
 
 function DonutRing({ theme, total, learned }) {
+  const c = useChartColors();
+  const colors = [c.accent, c.track];
   const pct = total > 0 ? Math.round((learned / total) * 100) : 0;
   const data = [
     { name: 'learned', value: learned },
@@ -16,7 +18,7 @@ function DonutRing({ theme, total, learned }) {
           <PieChart>
             <Pie data={data} dataKey="value" innerRadius={26} outerRadius={36} startAngle={90} endAngle={-270} stroke="none">
               {data.map((entry, i) => (
-                <Cell key={i} fill={COLORS[i]} />
+                <Cell key={i} fill={colors[i]} />
               ))}
             </Pie>
           </PieChart>

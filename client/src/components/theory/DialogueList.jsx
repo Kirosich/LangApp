@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import { useLanguage } from '../../context/LanguageContext';
+import Badge from '../ui/Badge';
 
 export default function DialogueList() {
   const { language } = useLanguage();
@@ -32,7 +33,7 @@ export default function DialogueList() {
                 {d.scenario} · {d.level}
               </div>
             </div>
-            {d.read && <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5">прочитано</span>}
+            {d.read && <Badge tone="emerald">прочитано</Badge>}
           </Link>
         ))}
       </div>

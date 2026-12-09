@@ -19,6 +19,22 @@ function quest(code, title, progress, goal) {
   return { code, title, progress: Math.min(progress, goal), goal, done: progress >= goal };
 }
 
+// One rotating "practice something other than cards" slot, cycling daily
+// through grammar drills / reading / dialogues so all three show up over
+// time without permanently adding 3 more quests to grind every single day.
+// Deterministic on the date (not random per request) so it doesn't flicker
+// across reloads or multiple sessions in the same day.
+const ROTATING_ACTIVITIES = [
+  { code: 'daily_grammar', title: 'Пройти дриллы по грамматике', sessionType: 'theory_drill' },
+  { code: 'daily_reading', title: 'Пройти текст для чтения', sessionType: 'reading' },
+  { code: 'daily_dialogue', title: 'Пройти диалог', sessionType: 'dialogue' }
+];
+
+function daysSinceEpoch(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+
 // language omitted -> exact old behavior (mixed across both languages).
 // Passed -> every underlying query is scoped to study_sessions.language
 // (session-level metrics: cards/minutes/session-count) or cards.language
@@ -46,6 +62,14 @@ questsRouter.get('/', (req, res) => {
     )
     .get(today, ...languageParam).c;
 
+  const todaysActivity = ROTATING_ACTIVITIES[daysSinceEpoch(today) % ROTATING_ACTIVITIES.length];
+  const rotatingCount = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM study_sessions
+       WHERE ended_at IS NOT NULL AND session_type = ? AND date(started_at) = ? ${languageClause}`
+    )
+    .get(todaysActivity.sessionType, today, ...languageParam).c;
+
   const week = weekTotals(db, thisWeekMonday, today, language);
   const cardsThisWeek = db
     .prepare(
@@ -64,7 +88,8 @@ questsRouter.get('/', (req, res) => {
     daily: [
       quest('daily_cards', `Повторить ${DAILY_CARDS_GOAL} карточек сегодня`, cardsToday, DAILY_CARDS_GOAL),
       quest('daily_minutes', `Позаниматься ${DAILY_MINUTES_GOAL} минут сегодня`, minutesToday, DAILY_MINUTES_GOAL),
-      quest('daily_session', 'Завершить хотя бы одно занятие сегодня', sessionsToday, 1)
+      quest('daily_session', 'Завершить хотя бы одно занятие сегодня', sessionsToday, 1),
+      quest(todaysActivity.code, todaysActivity.title, rotatingCount, 1)
     ],
     weekly: [
       quest('weekly_days', `Заниматься ${WEEKLY_DAYS_GOAL} дней на этой неделе`, daysActiveThisWeek, WEEKLY_DAYS_GOAL),

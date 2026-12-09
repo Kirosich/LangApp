@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Button from '../ui/Button';
 
 // Tap words in the right order to rebuild the example sentence. Each
 // word's `id` is its correct position in the sentence, so a fully
@@ -95,9 +96,9 @@ export default function SentenceQuiz({ questions, onFinish, onProgress }) {
       )}
 
       {answered && (
-        <button onClick={next} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+        <Button onClick={next} className="py-3 font-medium">
           {isLast ? 'Завершить' : 'Далее'}
-        </button>
+        </Button>
       )}
     </div>
   );

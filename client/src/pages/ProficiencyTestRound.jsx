@@ -5,6 +5,8 @@ import { useStudySession } from '../hooks/useStudySession';
 import { useSpeech } from '../hooks/useSpeech';
 import { findVoice } from '../utils/tts';
 import { celebrateBadge } from '../utils/confetti';
+import Button from '../components/ui/Button';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const SECTION_ORDER = ['vocabulary', 'grammar', 'listening'];
 const SECTION_LABEL = { vocabulary: 'Словарь', grammar: 'Грамматика', listening: 'Аудирование' };
@@ -48,6 +50,16 @@ function ProficiencyTestBody({ test, onReload }) {
   const [value, setValue] = useState('');
   const [answers, setAnswers] = useState([]);
   const [finishing, setFinishing] = useState(false);
+  // Which section `questions`/`sectionState` actually belong to. `nextSection`
+  // is derived straight from `test` props every render, but `questions` only
+  // catches up once the effect below resolves -- without this, the one
+  // render in between (test just advanced to a new section, effect hasn't
+  // run yet) renders the new section's component against the previous
+  // section's leftover `questions`/`index`, which can lack fields the new
+  // component expects (e.g. a vocab "typing" question has no `options`,
+  // but GrammarQuestion reads `question.options.map` unconditionally) and
+  // crashes the whole page with no error boundary to catch it.
+  const [loadedSection, setLoadedSection] = useState(null);
 
   useEffect(() => {
     if (test.completed_at) return;
@@ -56,6 +68,7 @@ function ProficiencyTestBody({ test, onReload }) {
       return;
     }
     setSectionState('loading');
+    setLoadedSection(null);
     setQuestions(null);
     setIndex(0);
     setValue('');
@@ -86,8 +99,10 @@ function ProficiencyTestBody({ test, onReload }) {
         const data = await fetcher(test.id);
         setQuestions(data.questions);
         setSectionState('active');
+        setLoadedSection(nextSection);
       } catch {
         setSectionState('empty');
+        setLoadedSection(nextSection);
       }
     }
 
@@ -110,9 +125,9 @@ function ProficiencyTestBody({ test, onReload }) {
     }
   }
 
-  async function submitVocabAnswer() {
+  async function submitVocabAnswer(choiceResponse) {
     const q = questions[index];
-    const response = q.type === 'choice' ? value : value.trim();
+    const response = q.type === 'choice' ? choiceResponse : value.trim();
     const updated = [...answers, { card_id: q.card_id, type: q.type, response }];
     setAnswers(updated);
     setValue('');
@@ -159,7 +174,7 @@ function ProficiencyTestBody({ test, onReload }) {
     return <TestSummary test={test} onExit={() => navigate('/proficiency-test')} />;
   }
 
-  if (finishing || sectionState === 'loading') {
+  if (finishing || sectionState === 'loading' || loadedSection !== nextSection) {
     return (
       <div className="p-4 max-w-lg mx-auto">
         <p className="text-sm text-neutral-400">Загрузка…</p>
@@ -175,12 +190,9 @@ function ProficiencyTestBody({ test, onReload }) {
         <p className="text-sm text-neutral-500">
           Раздел «{SECTION_LABEL[nextSection]}» пока недоступен — нет материала для {test.target_level}.
         </p>
-        <button
-          onClick={() => setLocallySkipped((prev) => new Set(prev).add(nextSection))}
-          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm"
-        >
+        <Button onClick={() => setLocallySkipped((prev) => new Set(prev).add(nextSection))} radius="lg" className="px-4 py-2 text-sm">
           Дальше
-        </button>
+        </Button>
       </div>
     );
   }
@@ -190,6 +202,14 @@ function ProficiencyTestBody({ test, onReload }) {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
+      <Breadcrumbs
+        items={[
+          { label: 'Обучение', to: '/learn' },
+          { label: 'Экзамены', to: '/learn/exams' },
+          { label: 'Тест на уровень', to: '/proficiency-test' },
+          { label: test.language === 'kz' ? 'Казахский' : 'English' }
+        ]}
+      />
       <div>
         <div className="flex items-center justify-between text-xs text-neutral-500 mb-1.5">
           <span>{SECTION_LABEL[nextSection]}</span>
@@ -226,10 +246,7 @@ function VocabQuestion({ question, value, setValue, onSubmit }) {
           {question.options.map((option) => (
             <button
               key={option}
-              onClick={() => {
-                setValue(option);
-                setTimeout(onSubmit, 0);
-              }}
+              onClick={() => onSubmit(option)}
               className="rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 px-4 py-3 text-left transition-colors"
             >
               {option}
@@ -251,9 +268,9 @@ function VocabQuestion({ question, value, setValue, onSubmit }) {
             placeholder="Ваш ответ…"
             className="w-full rounded-xl border border-neutral-800 px-4 py-3 bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
-          <button type="submit" className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+          <Button type="submit" className="py-3 font-medium">
             Дальше
-          </button>
+          </Button>
         </form>
       )}
     </div>
@@ -325,9 +342,9 @@ function ListeningQuestion({ language, question, value, setValue, onSubmit }) {
             placeholder="Ваш ответ…"
             className="w-full rounded-xl border border-neutral-800 px-4 py-3 bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
-          <button type="submit" className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+          <Button type="submit" className="py-3 font-medium">
             Дальше
-          </button>
+          </Button>
         </form>
       ) : (
         <div className="grid grid-cols-1 gap-2">
@@ -349,6 +366,14 @@ function ListeningQuestion({ language, question, value, setValue, onSubmit }) {
 function TestSummary({ test, onExit }) {
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
+      <Breadcrumbs
+        items={[
+          { label: 'Обучение', to: '/learn' },
+          { label: 'Экзамены', to: '/learn/exams' },
+          { label: 'Тест на уровень', to: '/proficiency-test' },
+          { label: test.language === 'kz' ? 'Казахский' : 'English' }
+        ]}
+      />
       <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-center space-y-2">
         <div className="text-xs text-neutral-500">
           {test.language === 'kz' ? 'Казахский' : 'English'} · {test.target_level}
@@ -370,9 +395,9 @@ function TestSummary({ test, onExit }) {
         ))}
       </div>
 
-      <button onClick={onExit} className="w-full rounded-xl bg-neutral-800 hover:bg-neutral-700 py-3 text-sm font-medium">
+      <Button onClick={onExit} variant="secondary" className="w-full py-3 text-sm font-medium">
         К списку тестов
-      </button>
+      </Button>
     </div>
   );
 }

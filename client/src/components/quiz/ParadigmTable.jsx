@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { isCloseEnough } from '../../utils/levenshtein';
+import Button from '../ui/Button';
 
 export default function ParadigmTable({ language, paradigmType, onProgress, onFinish }) {
   const [paradigm, setParadigm] = useState(null);
@@ -88,25 +89,17 @@ export default function ParadigmTable({ language, paradigmType, onProgress, onFi
         })}
 
         {!checked ? (
-          <button type="submit" className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+          <Button type="submit" className="w-full py-3 font-medium">
             Проверить
-          </button>
+          </Button>
         ) : (
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={next}
-              className="flex-1 rounded-xl bg-neutral-800 hover:bg-neutral-700 py-3 font-medium"
-            >
+            <Button type="button" onClick={next} variant="secondary" className="flex-1 py-3 font-medium">
               Другое слово
-            </button>
-            <button
-              type="button"
-              onClick={finish}
-              className="flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium"
-            >
+            </Button>
+            <Button type="button" onClick={finish} className="flex-1 py-3 font-medium">
               Закончить
-            </button>
+            </Button>
           </div>
         )}
       </form>

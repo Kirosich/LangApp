@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import Button from '../ui/Button';
 
 const LANGUAGE_LABEL = { kz: 'KZ', en: 'EN' };
 
@@ -47,12 +48,9 @@ export default function ProblemCards({ cards, onChange }) {
           </div>
         </div>
       ))}
-      <Link
-        to={`/study?cards=${ids}`}
-        className="block text-center rounded-lg bg-indigo-600 hover:bg-indigo-500 py-2 text-sm font-medium"
-      >
+      <Button to={`/study?cards=${ids}`} radius="lg" className="block text-center py-2 text-sm font-medium">
         Потренировать отдельно
-      </Link>
+      </Button>
     </div>
   );
 }

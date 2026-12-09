@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { useLanguage } from '../../context/LanguageContext';
 import LevelExamRound from './LevelExamRound';
+import Button from '../ui/Button';
+import Badge from '../ui/Badge';
 
 export default function LevelExamPicker() {
   const { language } = useLanguage();
@@ -48,19 +50,16 @@ export default function LevelExamPicker() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-semibold">{l.level}</span>
-                {l.passed && <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5">сдано</span>}
+                {l.passed && <Badge tone="emerald">сдано</Badge>}
               </div>
               <div className="text-xs text-neutral-500 mt-0.5">
                 {l.exam_size} вопрос{l.exam_size === 1 ? '' : l.exam_size < 5 ? 'а' : 'ов'} в экзамене (из пула {l.pool_size})
                 {l.attempts > 0 && ` · попыток: ${l.attempts}`}
               </div>
             </div>
-            <button
-              onClick={() => setActiveLevel(l.level)}
-              className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-sm font-medium"
-            >
+            <Button onClick={() => setActiveLevel(l.level)} radius="lg" className="shrink-0 px-3 py-2 text-sm font-medium">
               {l.passed ? 'Пересдать' : 'Сдать'}
-            </button>
+            </Button>
           </div>
         ))}
         {levels?.length === 0 && <p className="text-sm text-neutral-500">Для этого языка пока нет тем с дриллами.</p>}

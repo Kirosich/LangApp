@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Button from '../ui/Button';
 
 const LANGUAGE_LABEL = { kz: 'Казахский', en: 'English' };
 
@@ -30,13 +31,9 @@ function LanguageRow({ row, onBoost }) {
         <span>
           На складе: {row.backlog_count} · Уже знаю: {row.mastered_count}
         </span>
-        <button
-          onClick={boost}
-          disabled={boosting || row.backlog_count === 0}
-          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white px-2 py-1 text-xs font-medium"
-        >
+        <Button onClick={boost} disabled={boosting || row.backlog_count === 0} radius="lg" className="px-2 py-1 text-xs font-medium">
           Учить больше сегодня
-        </button>
+        </Button>
       </div>
     </div>
   );

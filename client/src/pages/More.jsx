@@ -1,5 +1,11 @@
 import { Link } from 'react-router-dom';
 
+// IA redesign (2026-09-28): no longer linked from the bottom nav (see
+// Layout.jsx) -- its four destinations are now reached directly
+// (Карточки, Настройки are their own nav tabs) or from elsewhere
+// (Фильмы is under Обучение → Словарный запас, Знания is linked from
+// Прогресс). Route is left mounted, not deleted, in case anything still
+// deep-links here.
 const ITEMS = [
   { to: '/browse', label: 'Карточки', icon: '🗂️' },
   { to: '/media', label: 'Фильмы', icon: '🎬' },

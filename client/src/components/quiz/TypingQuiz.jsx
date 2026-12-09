@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { levenshtein } from '../../utils/levenshtein';
+import Button from '../ui/Button';
 
 // translation_ru often lists more than one accepted answer -- "вариант1 /
 // вариант2" or "вариант1, вариант2" (both conventions are already used
@@ -35,6 +36,15 @@ export default function TypingQuiz({ questions, onFinish, onProgress }) {
     setChecked(result);
     if (result !== 'incorrect') setScore((s) => s + 1);
     onProgress?.(result !== 'incorrect');
+    // Tapping the "Проверить" button itself moves focus onto the button
+    // and closes the on-screen keyboard, same as "Далее" below -- pull
+    // focus back to the (now edit-blocked but not readOnly/disabled) input
+    // so the keyboard stays open through to the next question. Must be
+    // synchronous (not requestAnimationFrame/setTimeout): iOS Safari only
+    // honors a programmatic focus() as "keyboard-worthy" while it's still
+    // inside the original tap's call stack -- deferred by even one frame,
+    // it silently sets DOM focus but leaves the keyboard closed.
+    inputRef.current?.focus();
   }
 
   function next() {
@@ -45,11 +55,11 @@ export default function TypingQuiz({ questions, onFinish, onProgress }) {
     setValue('');
     setChecked(null);
     setIndex((i) => i + 1);
-    // readOnly (not disabled) keeps the input focusable, but tapping the
-    // "Далее" button still moves focus there and closes the on-screen
+    // Tapping "Далее" moves focus to the button and closes the on-screen
     // keyboard on mobile -- pull focus back so it's already open for the
     // next question instead of the user having to tap the field again.
-    requestAnimationFrame(() => inputRef.current?.focus());
+    // Synchronous for the same reason as in submit() above.
+    inputRef.current?.focus();
   }
 
   return (
@@ -71,8 +81,16 @@ export default function TypingQuiz({ questions, onFinish, onProgress }) {
           autoFocus
           ref={inputRef}
           value={value}
-          readOnly={Boolean(checked)}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            // Blocking edits via onChange (instead of readOnly/disabled) is
+            // deliberate: marking a focused input readOnly hides the
+            // on-screen keyboard on mobile even though DOM focus stays put,
+            // so "Проверить" would close the keyboard immediately. Silently
+            // ignoring changes keeps the input fully interactive and the
+            // keyboard open through to the next question.
+            if (checked) return;
+            setValue(e.target.value);
+          }}
           placeholder="Ваш ответ…"
           className={`w-full rounded-xl border px-4 py-3 bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
             checked === 'correct'
@@ -94,13 +112,13 @@ export default function TypingQuiz({ questions, onFinish, onProgress }) {
         {checked === 'correct' && <div className="text-sm text-emerald-400">Верно!</div>}
 
         {!checked ? (
-          <button type="submit" className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+          <Button type="submit" className="py-3 font-medium">
             Проверить
-          </button>
+          </Button>
         ) : (
-          <button type="button" onClick={next} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+          <Button type="button" onClick={next} className="py-3 font-medium">
             {isLast ? 'Завершить' : 'Далее'}
-          </button>
+          </Button>
         )}
       </form>
     </div>

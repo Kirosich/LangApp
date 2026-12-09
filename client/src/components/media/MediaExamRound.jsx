@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { useStudySession } from '../../hooks/useStudySession';
 import { celebrateBadge } from '../../utils/confetti';
+import Button from '../ui/Button';
 
 // Same shape as LevelExamRound: no per-question reveal, score/pass only
 // at the end, server re-checks every answer -- this is a graded record
@@ -65,9 +66,9 @@ export default function MediaExamRound({ entryId, language, onExit }) {
         <div className={`text-sm ${result.passed ? 'text-emerald-400' : 'text-neutral-400'}`}>
           {result.passed ? 'Экзамен по теме сдан!' : 'Нужно 100% правильных ответов — попробуй ещё раз.'}
         </div>
-        <button onClick={onExit} className="rounded-lg bg-neutral-800 hover:bg-neutral-700 px-4 py-2 text-sm">
+        <Button onClick={onExit} variant="secondary" radius="lg" className="px-4 py-2 text-sm">
           Назад
-        </button>
+        </Button>
       </div>
     );
   }
@@ -97,13 +98,9 @@ export default function MediaExamRound({ entryId, language, onExit }) {
       </div>
 
       {selected && (
-        <button
-          onClick={next}
-          disabled={submitting}
-          className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 py-3 font-medium"
-        >
+        <Button onClick={next} disabled={submitting} className="py-3 font-medium">
           {submitting ? 'Проверяю…' : index + 1 >= questions.length ? 'Завершить экзамен' : 'Далее'}
-        </button>
+        </Button>
       )}
     </div>
   );

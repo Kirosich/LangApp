@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
+import Button from '../components/ui/Button';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const DEFAULT_THEMES = ['еда', 'природа', 'числа/время', 'глаголы', 'бытовое'];
 
@@ -88,7 +90,10 @@ export default function AddCard() {
 
   return (
     <div className="p-4 max-w-lg mx-auto">
-      <h1 className="text-lg font-semibold mb-4">{isEdit ? 'Редактировать карточку' : 'Добавить карточку'}</h1>
+      <Breadcrumbs
+        items={[{ label: 'Карточки', to: '/browse' }, { label: isEdit ? 'Редактировать карточку' : 'Добавить карточку' }]}
+      />
+      <h1 className="text-lg font-semibold mb-4 mt-2">{isEdit ? 'Редактировать карточку' : 'Добавить карточку'}</h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -135,13 +140,9 @@ export default function AddCard() {
 
         {error && <p className="text-sm text-red-400">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 py-3 font-medium"
-        >
+        <Button type="submit" disabled={saving} className="w-full py-3 font-medium">
           {saving ? 'Сохранение…' : isEdit ? 'Сохранить' : 'Добавить'}
-        </button>
+        </Button>
       </form>
     </div>
   );

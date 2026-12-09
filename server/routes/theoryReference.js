@@ -22,7 +22,7 @@ theoryReferenceRouter.get('/', (req, res) => {
 
   const rows = db
     .prepare(
-      `SELECT t.id, t.language, t.slug, t.title, t.level, t.category, t.order_index, t.summary, p.read_at, p.read_count
+      `SELECT t.id, t.language, t.slug, t.title, t.level, t.category, t.order_index, t.summary, t.image_url, p.read_at, p.read_count
        FROM theory_topics t
        LEFT JOIN theory_progress p ON p.topic_id = t.id
        ${where}
@@ -39,6 +39,7 @@ theoryReferenceRouter.get('/', (req, res) => {
       level: r.level,
       category: r.category,
       summary: r.summary,
+      image_url: r.image_url,
       read: Boolean(r.read_at),
       read_count: r.read_count ?? 0
     }))
@@ -46,6 +47,60 @@ theoryReferenceRouter.get('/', (req, res) => {
 });
 
 // Registered before '/:slug' so "theme-links" isn't swallowed as a slug.
+// Mixed grammar review ("Грамматика вперемешку" in Упражнения): random
+// drills across every topic of a language, optionally narrowed to one
+// category or to topics already marked as read. Each drill carries its
+// topic so the client can point back to the rule after answering.
+theoryReferenceRouter.get('/drills/random', (req, res) => {
+  const { language, category } = req.query;
+  if (language !== 'kz' && language !== 'en') return res.status(400).json({ error: 'language must be kz or en' });
+  const count = Math.min(Math.max(parseInt(req.query.count, 10) || 20, 1), 100);
+  const onlyRead = req.query.onlyRead === 'true';
+
+  const conditions = ['t.language = ?'];
+  const params = [language];
+  if (category) {
+    conditions.push('t.category = ?');
+    params.push(category);
+  }
+  if (onlyRead) conditions.push('p.read_at IS NOT NULL');
+
+  const rows = db
+    .prepare(
+      `SELECT d.id, d.prompt, d.correct_answer, d.distractors, d.explanation, t.slug AS topic_slug, t.title AS topic_title
+       FROM theory_drills d
+       JOIN theory_topics t ON t.id = d.topic_id
+       LEFT JOIN theory_progress p ON p.topic_id = t.id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY RANDOM()
+       LIMIT ?`
+    )
+    .all(...params, count);
+
+  res.json({
+    drills: rows.map((row) => ({
+      id: row.id,
+      prompt: row.prompt,
+      options: shuffle([row.correct_answer, ...JSON.parse(row.distractors)]),
+      correct_answer: row.correct_answer,
+      explanation: row.explanation,
+      topic_slug: row.topic_slug,
+      topic_title: row.topic_title
+    }))
+  });
+});
+
+// Optional per-category image/description (theory_category_meta). Only
+// categories that have a row come back; the client falls back to a
+// placeholder for the rest.
+theoryReferenceRouter.get('/categories', (req, res) => {
+  const { language } = req.query;
+  const rows = language
+    ? db.prepare('SELECT language, category, image_url, description FROM theory_category_meta WHERE language = ?').all(language)
+    : db.prepare('SELECT language, category, image_url, description FROM theory_category_meta').all();
+  res.json(rows);
+});
+
 theoryReferenceRouter.get('/theme-links', (req, res) => {
   const { language } = req.query;
   const conditions = [];
@@ -117,6 +172,17 @@ theoryReferenceRouter.get('/:slug', (req, res) => {
     .prepare('SELECT section_type, content, order_index FROM theory_sections WHERE topic_id = ? ORDER BY order_index ASC')
     .all(topic.id);
 
+  const rules = db
+    .prepare('SELECT title, body, table_json, examples_json, compare_note FROM theory_rules WHERE topic_id = ? ORDER BY order_index ASC')
+    .all(topic.id)
+    .map((r) => ({
+      title: r.title,
+      body: r.body,
+      table: r.table_json ? JSON.parse(r.table_json) : null,
+      examples: r.examples_json ? JSON.parse(r.examples_json) : [],
+      compare_note: r.compare_note
+    }));
+
   const linkedThemes = db.prepare('SELECT theme FROM theory_theme_links WHERE topic_slug = ?').all(topic.slug);
   const countStmt = db.prepare('SELECT COUNT(*) AS c FROM cards WHERE language = ? AND theme = ?');
   const learnedStmt = db.prepare(
@@ -137,10 +203,13 @@ theoryReferenceRouter.get('/:slug', (req, res) => {
     slug: topic.slug,
     title: topic.title,
     level: topic.level,
+    category: topic.category,
     summary: topic.summary,
+    image_url: topic.image_url,
     read: Boolean(topic.read_at),
     read_count: topic.read_count ?? 0,
     sections,
+    rules,
     practice,
     drill_count: drillCount
   });
@@ -151,7 +220,7 @@ theoryReferenceRouter.get('/:slug', (req, res) => {
 // this is a personal single-user app, there's no anti-cheat concern, and
 // it keeps the client dumb (no separate "check answer" round trip).
 theoryReferenceRouter.get('/:slug/drills', (req, res) => {
-  const topic = db.prepare('SELECT id FROM theory_topics WHERE slug = ?').get(req.params.slug);
+  const topic = db.prepare('SELECT id, slug, title FROM theory_topics WHERE slug = ?').get(req.params.slug);
   if (!topic) return res.status(404).json({ error: 'Topic not found' });
 
   const rows = db
@@ -163,7 +232,9 @@ theoryReferenceRouter.get('/:slug/drills', (req, res) => {
     prompt: row.prompt,
     options: shuffle([row.correct_answer, ...JSON.parse(row.distractors)]),
     correct_answer: row.correct_answer,
-    explanation: row.explanation
+    explanation: row.explanation,
+    topic_slug: topic.slug,
+    topic_title: topic.title
   }));
 
   // Drill order (not just each drill's options) is shuffled too -- with

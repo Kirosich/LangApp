@@ -82,6 +82,7 @@ readingRouter.get('/:slug', (req, res) => {
     level: text.level,
     style: text.style,
     body: text.body,
+    translation_ru: text.translation_ru,
     read: Boolean(text.read_at),
     read_count: text.read_count ?? 0,
     best_score: text.best_score,

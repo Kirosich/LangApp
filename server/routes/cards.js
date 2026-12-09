@@ -149,6 +149,78 @@ cardsRouter.get('/workout', (req, res) => {
 
   res.json({ card_ids: ids });
 });
+// ^ Superseded as the Dashboard's hero action by "Добивка слов"
+// (/leech-drill below) on 2026-09-28 -- the Dashboard now leads with a
+// plain "Учить слова" (→ /study) instead. Left working, not deleted:
+// nothing currently links to it, but the leech+due mix it computes is
+// still a reasonable one-shot session if something needs it again.
+
+// "Добивка слов" (2026-09-28): up to `count` cards from the leech pool
+// (LEECH_CONDITION_SQL, same definition the dashboard's problem-cards
+// widget uses) that haven't yet reached this mode's own graduation bar
+// (leech_drill_state.easy_count < 5 -- see migrate.js for why that's a
+// separate, stricter bar than the real FSRS leech signal). Ordered
+// worst-first so a pool larger than `count` (e.g. 80 leeches) surfaces
+// its hardest ~20 each session, and which 20 those are shifts over time
+// as ratings/graduations change the ordering.
+cardsRouter.get('/leech-drill', (req, res) => {
+  const { language } = req.query;
+  const count = Math.min(Math.max(parseInt(req.query.count, 10) || 20, 1), 50);
+
+  const langClause = language ? 'AND c.language = ?' : '';
+  const langParams = language ? [language] : [];
+
+  const rows = db
+    .prepare(
+      `SELECT c.*, p.easiness_factor, p.interval_days, p.repetitions, p.due_date, p.last_reviewed,
+              p.fsrs_stability, p.fsrs_difficulty, p.fsrs_state, p.fsrs_due, l.easy_count
+       FROM cards c
+       LEFT JOIN progress p ON p.card_id = c.id
+       LEFT JOIN leech_drill_state l ON l.card_id = c.id
+       WHERE (p.last_reviewed IS NOT NULL OR p.fsrs_last_review IS NOT NULL)
+         AND c.mastered_at IS NULL AND ${LEECH_CONDITION_SQL}
+         AND COALESCE(l.easy_count, 0) < 5 ${langClause}
+       ORDER BY ${LEECH_ORDER_SQL}
+       LIMIT ?`
+    )
+    .all(...langParams, count);
+
+  res.json(
+    rows.map((row) => ({
+      ...cardWithProgress(row),
+      leech_drill_easy_count: row.easy_count ?? 0
+    }))
+  );
+});
+
+// Only 'easy' ever moves the counter -- a slip on 'again'/'hard'/'good'
+// doesn't reset progress already made toward the 5-easy graduation bar
+// (see migrate.js). Never touches progress.fsrs_*/easiness_factor: this
+// mode is deliberately outside the real SRS schedule, same as the
+// existing no-schedule-impact "Тренировка" practice mode.
+cardsRouter.post('/:id/leech-drill-rating', (req, res) => {
+  const { id } = req.params;
+  const { rating } = req.body;
+  if (!['again', 'hard', 'good', 'easy'].includes(rating)) {
+    return res.status(400).json({ error: 'rating must be one of: again, hard, good, easy' });
+  }
+
+  const card = db.prepare('SELECT id FROM cards WHERE id = ?').get(id);
+  if (!card) return res.status(404).json({ error: 'Card not found' });
+
+  if (rating !== 'easy') {
+    const existing = db.prepare('SELECT easy_count FROM leech_drill_state WHERE card_id = ?').get(id);
+    return res.json({ easy_count: existing?.easy_count ?? 0, graduated: false });
+  }
+
+  db.prepare(
+    `INSERT INTO leech_drill_state (card_id, easy_count, updated_at) VALUES (?, 1, datetime('now'))
+     ON CONFLICT(card_id) DO UPDATE SET easy_count = easy_count + 1, updated_at = datetime('now')`
+  ).run(id);
+  const { easy_count } = db.prepare('SELECT easy_count FROM leech_drill_state WHERE card_id = ?').get(id);
+
+  res.json({ easy_count, graduated: easy_count >= 5 });
+});
 
 cardsRouter.get('/known', (req, res) => {
   const { language } = req.query;

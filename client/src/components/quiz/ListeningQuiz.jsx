@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSpeech } from '../../hooks/useSpeech';
+import Button from '../ui/Button';
 
 // Same question shape as ChoiceQuiz (term + options), but the term is
 // heard, not read: it stays hidden until the question is answered, and
@@ -96,9 +97,9 @@ export default function ListeningQuiz({ questions, onFinish, onProgress }) {
       </div>
 
       {selected && (
-        <button onClick={next} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+        <Button onClick={next} className="py-3 font-medium">
           {isLast ? 'Завершить' : 'Далее'}
-        </button>
+        </Button>
       )}
     </div>
   );

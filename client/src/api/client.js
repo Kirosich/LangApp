@@ -66,6 +66,8 @@ export const api = {
   getStats: (params = {}) => apiFetch(withQuery('/api/stats', params)),
   getDueCards: (params = {}) => apiFetch(withQuery('/api/cards/due', params)),
   getWorkout: (params = {}) => apiFetch(withQuery('/api/cards/workout', params)),
+  getLeechDrillCards: (params = {}) => apiFetch(withQuery('/api/cards/leech-drill', params)),
+  rateLeechDrillCard: (id, rating) => apiFetch(`/api/cards/${id}/leech-drill-rating`, { method: 'POST', body: JSON.stringify({ rating }) }),
   getCards: (params = {}) => apiFetch(withQuery('/api/cards', params)),
   createCard: (card) => apiFetch('/api/cards', { method: 'POST', body: JSON.stringify(card) }),
   updateCard: (id, card) => apiFetch(`/api/cards/${id}`, { method: 'PUT', body: JSON.stringify(card) }),
@@ -74,10 +76,10 @@ export const api = {
   getQuiz: (params = {}) => apiFetch(withQuery('/api/quiz', params)),
   startSession: (sessionType, language) =>
     apiFetch('/api/sessions/start', { method: 'POST', body: JSON.stringify({ session_type: sessionType, language }) }),
-  endSession: (id, cardsReviewed, correctCount = null) =>
+  endSession: (id, cardsReviewed, correctCount = null, idleSeconds = 0) =>
     apiFetch(`/api/sessions/${id}/end`, {
       method: 'POST',
-      body: JSON.stringify({ cards_reviewed: cardsReviewed, correct_count: correctCount })
+      body: JSON.stringify({ cards_reviewed: cardsReviewed, correct_count: correctCount, idle_seconds: idleSeconds })
     }),
   getTheoryCourses: () => apiFetch('/api/theory/courses'),
   getTheoryCourse: (id) => apiFetch(`/api/theory/courses/${id}`),
@@ -112,6 +114,8 @@ export const api = {
   getDialogue: (slug) => apiFetch(`/api/dialogues/${slug}`),
   markDialogueRead: (slug) => apiFetch(`/api/dialogues/${slug}/read`, { method: 'POST' }),
   getQuests: (language) => apiFetch(withQuery('/api/quests', { language })),
+  getRandomTheoryDrills: (params) => apiFetch(withQuery('/api/theory/drills/random', params)),
+  getTheoryCategories: (language) => apiFetch(withQuery('/api/theory/categories', { language })),
   getTheoryTopic: (slug) => apiFetch(`/api/theory/${slug}`),
   markTheoryTopicRead: (slug) => apiFetch(`/api/theory/${slug}/read`, { method: 'POST' }),
   getKnownCards: (language) => apiFetch(withQuery('/api/cards/known', { language })),
@@ -157,14 +161,14 @@ export const api = {
     apiFetch(`/api/proficiency-tests/${id}/sections/listening/skip`, { method: 'POST', body: JSON.stringify({ reason }) })
 };
 
-export function endSessionOnUnload(id, cardsReviewed, correctCount = null) {
+export function endSessionOnUnload(id, cardsReviewed, correctCount = null, idleSeconds = 0) {
   const credentials = getStoredCredentials();
   if (!credentials) return;
   fetch(`/api/sessions/${id}/end`, {
     method: 'POST',
     keepalive: true,
     headers: { Authorization: `Basic ${credentials}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ cards_reviewed: cardsReviewed, correct_count: correctCount })
+    body: JSON.stringify({ cards_reviewed: cardsReviewed, correct_count: correctCount, idle_seconds: idleSeconds })
   }).catch(() => {});
 }
 

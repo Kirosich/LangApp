@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const LANGUAGE_LABEL = { kz: 'Казахский', en: 'English' };
-const VERDICT_STYLE = {
-  прочно: 'text-emerald-400 bg-emerald-500/20',
-  шатко: 'text-amber-400 bg-amber-500/20',
-  'не дотягивает': 'text-red-400 bg-red-500/20'
-};
+const VERDICT_TONE = { прочно: 'emerald', шатко: 'amber', 'не дотягивает': 'red' };
 
 export default function ProficiencyTestList() {
   const navigate = useNavigate();
@@ -38,9 +37,7 @@ export default function ProficiencyTestList() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Link to="/" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← На дашборд
-      </Link>
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Экзамены', to: '/learn/exams' }, { label: 'Тест на уровень' }]} />
       <div>
         <h1 className="text-lg font-semibold">Тест на уровень</h1>
         <p className="text-xs text-neutral-500 mt-1">
@@ -60,9 +57,7 @@ export default function ProficiencyTestList() {
                   {LANGUAGE_LABEL[def.language]} · {def.target_level}
                 </span>
                 {def.last_result?.overall_verdict && (
-                  <span className={`text-[10px] rounded-full px-2 py-0.5 ${VERDICT_STYLE[def.last_result.overall_verdict] || ''}`}>
-                    {def.last_result.overall_verdict}
-                  </span>
+                  <Badge tone={VERDICT_TONE[def.last_result.overall_verdict]}>{def.last_result.overall_verdict}</Badge>
                 )}
               </div>
               <div className="text-xs text-neutral-500 mb-3">
@@ -73,20 +68,22 @@ export default function ProficiencyTestList() {
               {noPool ? (
                 <p className="text-xs text-neutral-600">Пока нет материала для этого уровня.</p>
               ) : def.in_progress_test_id ? (
-                <Link
+                <Button
                   to={`/proficiency-test/${def.in_progress_test_id}`}
-                  className="block text-center rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-sm font-medium"
+                  radius="lg"
+                  className="block text-center px-3 py-2 text-sm font-medium"
                 >
                   Продолжить
-                </Link>
+                </Button>
               ) : (
-                <button
+                <Button
                   onClick={() => start(def)}
                   disabled={starting === key}
-                  className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-3 py-2 text-sm font-medium"
+                  radius="lg"
+                  className="w-full px-3 py-2 text-sm font-medium"
                 >
                   {starting === key ? 'Начинаю…' : def.last_result ? 'Пройти заново' : 'Начать'}
-                </button>
+                </Button>
               )}
             </div>
           );

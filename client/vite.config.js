@@ -24,14 +24,14 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // The whole server (server/middleware/basicAuth.js) sits behind
-        // Basic Auth -- there is no publicly-reachable static asset, not
-        // even the manifest or icons. That means nothing can be safely
-        // precached at service-worker-install time: a precache fetch
-        // firing before the browser has ever presented credentials would
-        // just 401. So precaching is switched off entirely and every
-        // cache entry is populated at runtime, only from requests that
-        // have already succeeded (i.e. already carried valid Basic Auth).
+        // As of 2026-09-28, only /api/* sits behind Basic Auth
+        // (server/middleware/basicAuth.js is scoped there in
+        // server/index.js) -- the static assets, manifest, and icons
+        // this section covers are public, so they COULD be precached at
+        // service-worker-install time now. Left as runtime-only for now
+        // (not part of that change): every cache entry is still
+        // populated only from requests that have already succeeded, kept
+        // simple rather than re-verified against a real device.
         globPatterns: [],
         navigateFallback: undefined,
         runtimeCaching: [

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 function QuestRow({ quest }) {
   const percent = quest.goal > 0 ? Math.round((quest.progress / quest.goal) * 100) : 0;
   return (
@@ -21,13 +23,20 @@ function QuestRow({ quest }) {
   );
 }
 
-export default function QuestsWidget({ quests }) {
+// `compact` (IA redesign, 2026-09-28): the trimmed Дашборд shows only
+// today's quests and collapses the weekly ones behind a toggle, so they
+// don't compete for space on the "at a glance" screen -- full detail
+// (both sections always open) stays the default for any other caller.
+export default function QuestsWidget({ quests, compact = false }) {
+  const [weeklyOpen, setWeeklyOpen] = useState(false);
   if (!quests) return <p className="text-sm text-neutral-500">Загрузка…</p>;
+
+  const showWeekly = !compact || weeklyOpen;
 
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-xs text-neutral-500 mb-2">Сегодня</div>
+        {!compact && <div className="text-xs text-neutral-500 mb-2">Сегодня</div>}
         <div className="space-y-2">
           {quests.daily.map((q) => (
             <QuestRow key={q.code} quest={q} />
@@ -35,12 +44,23 @@ export default function QuestsWidget({ quests }) {
         </div>
       </div>
       <div>
-        <div className="text-xs text-neutral-500 mb-2">На этой неделе</div>
-        <div className="space-y-2">
-          {quests.weekly.map((q) => (
-            <QuestRow key={q.code} quest={q} />
-          ))}
-        </div>
+        {compact ? (
+          <button
+            onClick={() => setWeeklyOpen((o) => !o)}
+            className="text-xs text-indigo-400 hover:text-indigo-300"
+          >
+            {weeklyOpen ? '– скрыть недельные' : `+ ${quests.weekly.length} ещё на этой неделе`}
+          </button>
+        ) : (
+          <div className="text-xs text-neutral-500 mb-2">На этой неделе</div>
+        )}
+        {showWeekly && (
+          <div className={`space-y-2 ${compact ? 'mt-2' : ''}`}>
+            {quests.weekly.map((q) => (
+              <QuestRow key={q.code} quest={q} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { celebrateLevelUp } from '../utils/confetti';
 import { useStudySession } from '../hooks/useStudySession';
 import SpeakButton from '../components/SpeakButton';
+import Breadcrumbs from '../components/Breadcrumbs';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
 
 export default function DialogueDetail() {
   const { slug } = useParams();
@@ -55,16 +58,21 @@ function DialogueDetailBody({ slug, dialogue, onReload }) {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Link to="/theory?tab=dialogues" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← К списку диалогов
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'Обучение', to: '/learn' },
+          { label: 'Словарный запас', to: '/learn/vocabulary' },
+          { label: 'Диалоги', to: '/theory?tab=dialogues' },
+          { label: dialogue.title }
+        ]}
+      />
 
       <div>
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs uppercase tracking-wide text-neutral-500">
             {dialogue.scenario} · {dialogue.level}
           </span>
-          {dialogue.read && <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5">прочитано</span>}
+          {dialogue.read && <Badge tone="emerald">прочитано</Badge>}
         </div>
         <h1 className="text-xl font-semibold">{dialogue.title}</h1>
       </div>
@@ -107,13 +115,9 @@ function DialogueDetailBody({ slug, dialogue, onReload }) {
         </div>
       )}
 
-      <button
-        onClick={markRead}
-        disabled={marking}
-        className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 py-3 font-medium"
-      >
+      <Button onClick={markRead} disabled={marking} className="w-full py-3 font-medium">
         {dialogue.read ? 'Понятно, прочитать ещё раз ✓' : 'Понятно, отметить как изученное'}
-      </button>
+      </Button>
     </div>
   );
 }

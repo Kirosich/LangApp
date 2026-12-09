@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import Button from '../ui/Button';
 
 export default function TheoryPlan() {
   const [courses, setCourses] = useState(null);
@@ -66,13 +67,9 @@ export default function TheoryPlan() {
           placeholder="Новый курс…"
           className="flex-1 rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
         />
-        <button
-          type="submit"
-          disabled={adding}
-          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2 text-sm font-medium"
-        >
+        <Button type="submit" disabled={adding} radius="lg" className="px-4 py-2 text-sm font-medium">
           +
-        </button>
+        </Button>
       </form>
     </div>
   );

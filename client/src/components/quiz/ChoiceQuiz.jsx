@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Button from '../ui/Button';
 
 export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
   const [index, setIndex] = useState(0);
@@ -58,9 +59,9 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
       </div>
 
       {selected && (
-        <button onClick={next} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-medium">
+        <Button onClick={next} className="py-3 font-medium">
           {isLast ? 'Завершить' : 'Далее'}
-        </button>
+        </Button>
       )}
     </div>
   );

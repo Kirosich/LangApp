@@ -6,6 +6,8 @@ import { useStudySession } from '../hooks/useStudySession';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
 import { celebrateLevelUp, celebrateBadge } from '../utils/confetti';
 import SpeakButton from '../components/SpeakButton';
+import Button from '../components/ui/Button';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const RATINGS = [
   { label: 'Заново', quality: 1, className: 'bg-red-600 hover:bg-red-500' },
@@ -235,6 +237,8 @@ export default function Study() {
 
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-4">
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+
       <div className="text-sm text-neutral-400 text-center">
         Карточка {index + 1} из {cards.length}
       </div>
@@ -300,6 +304,8 @@ export default function Study() {
 function PracticeCard({ card, index, total, flipped, onFlip, onNext, onExit, exitTo, exitLabel, themeLinks = {} }) {
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-4">
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+
       <div className="text-sm text-neutral-400 text-center">
         Тренировка · карточка {index + 1} из {total}
       </div>
@@ -336,12 +342,9 @@ function PracticeCard({ card, index, total, flipped, onFlip, onNext, onExit, exi
       </div>
 
       {flipped && (
-        <button
-          onClick={onNext}
-          className="rounded-xl py-3 text-sm font-medium text-white bg-neutral-800 hover:bg-neutral-700"
-        >
+        <Button onClick={onNext} variant="secondary" className="py-3 text-sm font-medium">
           Дальше
-        </button>
+        </Button>
       )}
 
       {exitTo ? (
@@ -372,13 +375,16 @@ function TheoryLink({ link }) {
 
 function EmptyState({ title, subtitle, actions }) {
   return (
-    <div className="p-4 max-w-lg mx-auto text-center flex flex-col items-center gap-3 mt-16">
+    <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+      <div className="text-center flex flex-col items-center gap-3 mt-12">
       <div className="text-xl font-semibold">{title}</div>
       <div className="text-neutral-400">{subtitle}</div>
       {actions && <div className="mt-4">{actions}</div>}
-      <Link to="/" className="mt-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 px-4 py-2 text-sm">
+      <Button to="/" variant="secondary" radius="lg" className="mt-2 px-4 py-2 text-sm">
         На дашборд
-      </Link>
+      </Button>
+      </div>
     </div>
   );
 }

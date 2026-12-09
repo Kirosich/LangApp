@@ -1,9 +1,16 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import Progress from './pages/Progress';
+import Learn from './pages/Learn';
+import LearnVocabulary from './pages/LearnVocabulary';
+import LearnExams from './pages/LearnExams';
+import LeechDrill from './pages/LeechDrill';
+import DailyChallenge from './pages/DailyChallenge';
 import Study from './pages/Study';
 import Quiz from './pages/Quiz';
 import Browse from './pages/Browse';
@@ -12,6 +19,7 @@ import Theory from './pages/Theory';
 import TheoryCourse from './pages/TheoryCourse';
 import TheoryBlock from './pages/TheoryBlock';
 import TheoryTopic from './pages/TheoryTopic';
+import TheoryCategory from './pages/TheoryCategory';
 import DialogueDetail from './pages/DialogueDetail';
 import ReadingDetail from './pages/ReadingDetail';
 import MediaList from './pages/MediaList';
@@ -41,6 +49,12 @@ function AppRoutes() {
         }
       >
         <Route index element={<Dashboard />} />
+        <Route path="progress" element={<Progress />} />
+        <Route path="learn" element={<Learn />} />
+        <Route path="learn/vocabulary" element={<LearnVocabulary />} />
+        <Route path="learn/exams" element={<LearnExams />} />
+        <Route path="learn/leech-drill" element={<LeechDrill />} />
+        <Route path="daily-challenge" element={<DailyChallenge />} />
         <Route path="study" element={<Study />} />
         <Route path="quiz" element={<Quiz />} />
         <Route path="browse" element={<Browse />} />
@@ -50,6 +64,7 @@ function AppRoutes() {
         <Route path="theory/courses/:id" element={<TheoryCourse />} />
         <Route path="theory/blocks/:id" element={<TheoryBlock />} />
         <Route path="theory/topics/:slug" element={<TheoryTopic />} />
+        <Route path="theory/category/:language/:category" element={<TheoryCategory />} />
         <Route path="theory/dialogues/:slug" element={<DialogueDetail />} />
         <Route path="theory/reading/:slug" element={<ReadingDetail />} />
         <Route path="media" element={<MediaList />} />
@@ -67,10 +82,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <LanguageProvider>
-        <AppRoutes />
-      </LanguageProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <LanguageProvider>
+          <AppRoutes />
+        </LanguageProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const STATUS_LABEL = { not_started: 'не начато', in_progress: 'в процессе', done: 'готово' };
-const STATUS_CLASS = {
-  not_started: 'bg-neutral-800 text-neutral-400',
-  in_progress: 'bg-amber-500/20 text-amber-400',
-  done: 'bg-emerald-500/20 text-emerald-400'
-};
+const STATUS_TONE = { not_started: 'neutral', in_progress: 'amber', done: 'emerald' };
 
 function formatMinutes(minutes) {
   if (!minutes) return null;
@@ -49,9 +48,9 @@ export default function TheoryCourse() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Link to="/theory" className="text-sm text-neutral-500 hover:text-neutral-300">
-        ← Все курсы
-      </Link>
+      <Breadcrumbs
+        items={[{ label: 'Обучение', to: '/learn' }, { label: 'Мой план', to: '/theory?tab=plan' }, { label: course.title }]}
+      />
       <h1 className="text-lg font-semibold">{course.title}</h1>
       {course.description && <p className="text-sm text-neutral-500">{course.description}</p>}
 
@@ -71,9 +70,9 @@ export default function TheoryCourse() {
             >
               <div className="flex items-center justify-between mb-1 gap-2">
                 <span className="font-medium">{block.title}</span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATUS_CLASS[block.status]}`}>
+                <Badge tone={STATUS_TONE[block.status]} className="shrink-0">
                   {STATUS_LABEL[block.status]}
-                </span>
+                </Badge>
               </div>
               <div className="flex items-center justify-between text-xs text-neutral-500">
                 <span>
@@ -94,13 +93,9 @@ export default function TheoryCourse() {
           placeholder="Новый блок…"
           className="flex-1 rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
         />
-        <button
-          type="submit"
-          disabled={adding}
-          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2 text-sm font-medium"
-        >
+        <Button type="submit" disabled={adding} radius="lg" className="px-4 py-2 text-sm font-medium">
           +
-        </button>
+        </Button>
       </form>
     </div>
   );

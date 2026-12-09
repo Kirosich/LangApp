@@ -41,11 +41,16 @@ sessionsRouter.post('/:id/end', (req, res) => {
   const { id } = req.params;
   const cardsReviewed = Number.isInteger(req.body.cards_reviewed) ? req.body.cards_reviewed : 0;
   const correctCount = Number.isInteger(req.body.correct_count) ? req.body.correct_count : null;
+  // Seconds the client was backgrounded before this end call -- the
+  // session is closed as of the moment it went hidden, not now, so the
+  // idle gap isn't counted as study time. Clamped so ended_at never
+  // lands before started_at.
+  const idleSeconds = Number.isInteger(req.body.idle_seconds) && req.body.idle_seconds > 0 ? req.body.idle_seconds : 0;
 
   const updateAndCheck = db.transaction(() => {
     const info = db
-      .prepare(`UPDATE study_sessions SET ended_at = datetime('now'), cards_reviewed = ?, correct_count = ? WHERE id = ?`)
-      .run(cardsReviewed, correctCount, id);
+      .prepare(`UPDATE study_sessions SET ended_at = MAX(started_at, datetime('now', ?)), cards_reviewed = ?, correct_count = ? WHERE id = ?`)
+      .run(`-${idleSeconds} seconds`, cardsReviewed, correctCount, id);
 
     if (info.changes === 0) return null;
 

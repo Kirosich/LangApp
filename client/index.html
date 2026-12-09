@@ -9,6 +9,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="LangApp" />
+    <script>
+      try { if (localStorage.getItem('langapp_theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+    </script>
     <title>Langapp — KZ/EN карточки</title>
   </head>
   <body>

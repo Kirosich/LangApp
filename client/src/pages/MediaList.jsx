@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
+import Badge from '../components/ui/Badge';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const TYPE_LABEL = { movie: 'фильм', series: 'сериал' };
 
@@ -17,6 +19,7 @@ export default function MediaList() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Фильмы и сериалы' }]} />
       <h1 className="text-lg font-semibold">Фильмы и сериалы</h1>
       <p className="text-xs text-neutral-500">
         Фильм/сериал — тематический якорь для словаря и текста, не источник материала: весь текст оригинальный,
@@ -38,7 +41,11 @@ export default function MediaList() {
               <span className="font-medium">
                 {m.title} {m.year ? `(${m.year})` : ''}
               </span>
-              {m.exam_passed && <span className="text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5 shrink-0">экзамен сдан</span>}
+              {m.exam_passed && (
+                <Badge tone="emerald" className="shrink-0">
+                  экзамен сдан
+                </Badge>
+              )}
             </div>
             <div className="text-xs text-neutral-500 mb-1">
               {TYPE_LABEL[m.type] || m.type}

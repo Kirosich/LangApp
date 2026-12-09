@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import SpeakButton from '../components/SpeakButton';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function KnownWords() {
   const { language } = useLanguage();
@@ -49,6 +50,7 @@ export default function KnownWords() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
+      <Breadcrumbs items={[{ label: 'Прогресс', to: '/progress' }, { label: 'Знания' }]} />
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold">Мои знания</h1>
         <span className="text-sm text-neutral-400">Всего: {cards?.length ?? '—'} слов</span>
