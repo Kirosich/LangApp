@@ -27,9 +27,13 @@ function isStaleGated(db, language) {
 // created_at within each theme, so a theme is drained before the next one
 // starts, rather than interleaving multiple themes at once.
 const LEVEL_RANK_SQL = `CASE c.level WHEN 'A1' THEN 1 WHEN 'A2' THEN 2 WHEN 'B1' THEN 3 WHEN 'B2' THEN 4 WHEN 'C1' THEN 5 ELSE 6 END`;
+// Placement-test cards not yet asked about are held back (see
+// server/routes/placement.js) -- otherwise the drip would start feeding
+// basic words the user already knows into SRS before the test sorts them.
+const PLACEMENT_PENDING_SQL = `(c.placement = 1 AND NOT EXISTS (SELECT 1 FROM placement_results pr WHERE pr.card_id = c.id))`;
 const CANDIDATES_QUERY = `
   SELECT c.id FROM cards c
-  WHERE c.status = 'backlog' AND c.language = ? AND c.mastered_at IS NULL
+  WHERE c.status = 'backlog' AND c.language = ? AND c.mastered_at IS NULL AND NOT ${PLACEMENT_PENDING_SQL}
   ORDER BY ${LEVEL_RANK_SQL} ASC, (
     SELECT MIN(created_at) FROM cards c2
     WHERE c2.theme = c.theme AND c2.language = c.language AND c2.level IS c.level
@@ -117,7 +121,7 @@ export function boostIntroduceThemeCards(db, language, theme, count) {
   const candidates = db
     .prepare(
       `SELECT c.id FROM cards c
-       WHERE c.status = 'backlog' AND c.language = ? AND c.theme = ? AND c.mastered_at IS NULL
+       WHERE c.status = 'backlog' AND c.language = ? AND c.theme = ? AND c.mastered_at IS NULL AND NOT ${PLACEMENT_PENDING_SQL}
        ORDER BY ${LEVEL_RANK_SQL} ASC, c.created_at ASC
        LIMIT ?`
     )

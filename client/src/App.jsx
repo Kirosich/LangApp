@@ -13,6 +13,7 @@ import LeechDrill from './pages/LeechDrill';
 import DailyChallenge from './pages/DailyChallenge';
 import LifeChallenges from './pages/LifeChallenges';
 import LifeChallengeDetail from './pages/LifeChallengeDetail';
+import Placement from './pages/Placement';
 import Study from './pages/Study';
 import Quiz from './pages/Quiz';
 import Browse from './pages/Browse';
@@ -59,6 +60,7 @@ function AppRoutes() {
         <Route path="daily-challenge" element={<DailyChallenge />} />
         <Route path="challenges" element={<LifeChallenges />} />
         <Route path="challenges/:slug" element={<LifeChallengeDetail />} />
+        <Route path="placement" element={<Placement />} />
         <Route path="study" element={<Study />} />
         <Route path="quiz" element={<Quiz />} />
         <Route path="browse" element={<Browse />} />

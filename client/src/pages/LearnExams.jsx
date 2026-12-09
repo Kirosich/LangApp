@@ -9,6 +9,12 @@ import Breadcrumbs from '../components/Breadcrumbs';
 // all three together; each still links to its existing, unchanged flow.
 const ITEMS = [
   {
+    to: '/placement',
+    icon: '🧱',
+    label: 'Тест базового словаря',
+    description: 'Проверь, какие простые слова уже знаешь — они засчитаются в словарь'
+  },
+  {
     to: '/theory?tab=exam',
     icon: '📐',
     label: 'Экзамен по уровню (грамматика)',

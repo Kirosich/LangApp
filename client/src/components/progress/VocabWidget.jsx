@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { useChartColors } from '../../context/ThemeContext';
 
@@ -61,6 +62,9 @@ export default function VocabWidget({ vocab, compact }) {
             })}
           </div>
           <WeeklyHistory vocab={vocab} />
+          <Link to="/placement" className="block text-sm text-indigo-400 hover:text-indigo-300">
+            Проверить базовые слова — тест A1 →
+          </Link>
         </>
       )}
     </div>

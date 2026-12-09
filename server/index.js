@@ -21,6 +21,7 @@ import { mediaRouter } from './routes/media.js';
 import { proficiencyTestRouter } from './routes/proficiencyTest.js';
 import { vocabRouter } from './routes/vocab.js';
 import { lifeChallengesRouter } from './routes/lifeChallenges.js';
+import { placementRouter } from './routes/placement.js';
 import { startTelegramBot } from './telegram/bot.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +61,7 @@ app.use('/api/media', mediaRouter);
 app.use('/api/proficiency-tests', proficiencyTestRouter);
 app.use('/api/vocab', vocabRouter);
 app.use('/api/life-challenges', lifeChallengesRouter);
+app.use('/api/placement', placementRouter);
 
 // Content-hashed build files never change, so they can be cached for good.
 app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { immutable: true, maxAge: '1y' }));

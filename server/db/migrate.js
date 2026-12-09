@@ -127,6 +127,15 @@ const MIGRATIONS = [
   // lives in config, only personal state is stored. A challenge can be
   // done more than once -- every completion is its own row with the
   // user's note; started_at marks "в работе" for the dashboard/reminders.
+  // Basic-vocabulary placement test (server/routes/placement.js): one row
+  // per card asked, so it's never asked twice. Correct -> the card was
+  // marked mastered; wrong -> left in the backlog for the normal drip.
+  `CREATE TABLE IF NOT EXISTS placement_results (
+    card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+    correct INTEGER NOT NULL,
+    answer TEXT,
+    tested_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
   `CREATE TABLE IF NOT EXISTS life_challenge_started (
     slug TEXT PRIMARY KEY,
     started_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -584,6 +593,10 @@ export function runMigrations(db) {
     // counts, but none of its cards/progress are touched -- re-enabling it
     // brings everything back as it was.
     addColumnIfMissing(db, 'intro_settings', 'enabled', 'INTEGER NOT NULL DEFAULT 1');
+    // Cards meant to be checked by the placement test first (2026-12-09,
+    // seed-vocab-en-a1-core.js): the backlog drip skips them until they
+    // have a placement_results row.
+    addColumnIfMissing(db, 'cards', 'placement', 'INTEGER NOT NULL DEFAULT 0');
     ensureSessionTypeAllowsSentence(db);
     ensureSessionTypeAllowsTheoryDrill(db);
     ensureSessionTypeAllowsListening(db);
