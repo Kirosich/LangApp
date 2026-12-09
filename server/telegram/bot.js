@@ -1,6 +1,7 @@
 import { db } from '../db/index.js';
 import { createTelegramClient } from './api.js';
-import { getStatsSnapshot, getDueSnapshot, getWeeklyRecapSnapshot, hadSessionToday } from './queries.js';
+import { getStatsSnapshot, getDueSnapshot, getWeeklyRecapSnapshot, hadSessionToday, enabledLanguages } from './queries.js';
+import { buildEveningReminder, buildChallengeNudges, buildChallengeStatus, buildGoalsRecapLines, getChallengeStates } from './goals.js';
 import { nextAlmatyOccurrence } from './almatyTime.js';
 import { BADGE_DEFINITIONS } from '../gamification/badgeDefinitions.js';
 
@@ -35,24 +36,25 @@ function formatDue(d) {
   ].join('\n');
 }
 
-function formatRecap(r) {
-  return [
-    '📊 Неделя в цифрах',
-    `Карточек повторено: ${r.cards_reviewed}`,
-    `Время в занятиях: ${r.minutes} мин`,
-    `Активных дней: ${r.days_active} / 7`,
-    `Текущий streak: ${r.streak} дн.`
-  ].join('\n');
+// Leads with real ability (vocabulary growth, real-life challenges done);
+// streak and minutes were dropped 2026-12-09 -- the user finds them
+// meaningless as a measure of progress.
+function formatRecap(r, goalLines) {
+  return ['📊 Неделя', ...goalLines, `📚 Карточек повторено: ${r.cards_reviewed} · активных дней: ${r.days_active} / 7`].join('\n');
 }
 
-const HELP_TEXT = ['/stats — уровень, XP, streak, слов выучено, время', '/due — сколько карточек ждёт сегодня', '/help — этот список'].join(
-  '\n'
-);
+const HELP_TEXT = [
+  '/challenge — задание из жизни в работе или предложение на сегодня',
+  '/stats — уровень, XP, streak, слов выучено, время',
+  '/due — сколько карточек ждёт сегодня',
+  '/help — этот список'
+].join('\n');
 
 function handleCommand(text) {
   const command = text.trim().split(/\s+/)[0].toLowerCase();
   if (command === '/stats') return formatStats(getStatsSnapshot(db));
   if (command === '/due') return formatDue(getDueSnapshot(db));
+  if (command === '/challenge') return buildChallengeStatus(getChallengeStates(db, enabledLanguages(db)));
   if (command === '/help' || command === '/start') return HELP_TEXT;
   return null; // unknown command -- stay silent rather than guessing what was meant
 }
@@ -107,14 +109,22 @@ function scheduleRecurring({ hour, minute, weekday = null }, action) {
 
 async function sendEveningReminderIfNeeded() {
   if (hadSessionToday(db)) return; // studied already today (Almaty) -- stay quiet
-  const stats = getStatsSnapshot(db);
   const due = getDueSnapshot(db);
   const totalDue = Object.values(due.due_by_language).reduce((sum, n) => sum + n, 0);
-  await client.sendMessage(allowedChatId, `Сегодня ещё не было занятия. Streak: ${stats.streak} дней. Карточек к повторению: ${totalDue}.`);
+  const states = getChallengeStates(db, enabledLanguages(db));
+  await client.sendMessage(allowedChatId, buildEveningReminder({ totalDue, states }));
+}
+
+// Midday: real-life challenges in progress, on day 1/3/7 after starting.
+async function sendChallengeNudges() {
+  for (const text of buildChallengeNudges(getChallengeStates(db, enabledLanguages(db)))) {
+    await client.sendMessage(allowedChatId, text);
+  }
 }
 
 async function sendWeeklyRecap() {
-  await client.sendMessage(allowedChatId, formatRecap(getWeeklyRecapSnapshot(db)));
+  const goalLines = buildGoalsRecapLines(db, enabledLanguages(db), LANGUAGE_LABEL);
+  await client.sendMessage(allowedChatId, formatRecap(getWeeklyRecapSnapshot(db), goalLines));
 }
 
 // Both notify* functions are safe to call unconditionally from routes,
@@ -151,6 +161,7 @@ export function startTelegramBot() {
   allowedChatId = chatId;
 
   pollLoop();
+  scheduleRecurring({ hour: 13, minute: 0 }, sendChallengeNudges);
   scheduleRecurring({ hour: 19, minute: 0 }, sendEveningReminderIfNeeded);
   scheduleRecurring({ hour: 10, minute: 0, weekday: 1 }, sendWeeklyRecap); // 1 = Monday
 

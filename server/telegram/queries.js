@@ -7,7 +7,7 @@ import { almatyDayBoundsUtc } from './almatyTime.js';
 const ALL_LANGUAGES = ['kz', 'en'];
 
 // Languages switched off in Settings are left out of every Telegram count.
-function enabledLanguages(db) {
+export function enabledLanguages(db) {
   const disabled = new Set(
     db.prepare('SELECT language FROM intro_settings WHERE enabled = 0').all().map((r) => r.language)
   );
@@ -62,21 +62,23 @@ export function getStatsSnapshot(db) {
   };
 }
 
-// Due count uses the same UTC "today" as the SRS due_date column itself
-// (set by srs/sm2.js), not Almaty -- it has to agree with what Study
-// actually shows, which is computed against due_date, not wall-clock
-// local time.
+// Due count uses the same condition as Study's /api/cards/due (FSRS:
+// a progress row whose fsrs_due is unset or already passed) -- it has to
+// agree with what Study actually shows. Until 2026-12-09 this read the
+// SM-2 due_date column, frozen since the FSRS switch, so the counts were
+// stale.
 export function getDueSnapshot(db) {
   const todayUtc = new Date().toISOString().slice(0, 10);
+  const now = new Date().toISOString();
 
   const languages = enabledLanguages(db);
   const dueByLanguage = Object.fromEntries(languages.map((l) => [l, 0]));
   const dueRows = db
     .prepare(
       `SELECT c.language, COUNT(*) AS count FROM cards c JOIN progress p ON p.card_id = c.id
-       WHERE p.due_date <= ? AND c.mastered_at IS NULL GROUP BY c.language`
+       WHERE (p.fsrs_due IS NULL OR p.fsrs_due <= ?) AND c.mastered_at IS NULL GROUP BY c.language`
     )
-    .all(todayUtc);
+    .all(now);
   for (const row of dueRows) if (row.language in dueByLanguage) dueByLanguage[row.language] = row.count;
 
   const newRemainingByLanguage = {};
