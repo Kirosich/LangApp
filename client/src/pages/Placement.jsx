@@ -6,6 +6,13 @@ import Button from '../components/ui/Button';
 
 const BATCH_SIZE = 25;
 
+// Same approach as the typing quiz: the input stays focused for the whole
+// round so the phone keyboard never closes. Buttons don't take focus on
+// tap (preventDefault on mousedown keeps it in the input; the click still
+// fires), and the input is readOnly rather than disabled while the answer
+// is shown, since disabling blurs it.
+const keepInputFocus = { onMouseDown: (e) => e.preventDefault() };
+
 // Basic-vocabulary placement test (2026-12-09): type the English word for
 // a Russian prompt. Correct -> the word counts as known and never enters
 // SRS; wrong or "Не знаю" -> it stays in the backlog and comes first in
@@ -160,6 +167,7 @@ function Round({ round, setRound, onFinish }) {
     setFeedback(null);
     setAnswer('');
     setRound((r) => ({ ...r, index: r.index + 1 }));
+    inputRef.current?.focus();
   }
 
   return (
@@ -215,16 +223,16 @@ function Round({ round, setRound, onFinish }) {
         />
         {feedback ? (
           !feedback.correct && (
-            <Button type="submit" className="w-full py-3">
+            <Button type="submit" className="w-full py-3" {...keepInputFocus}>
               Дальше
             </Button>
           )
         ) : (
           <div className="flex gap-2">
-            <Button type="submit" disabled={busy || !answer.trim()} className="flex-1 py-3">
+            <Button type="submit" disabled={busy || !answer.trim()} className="flex-1 py-3" {...keepInputFocus}>
               Проверить
             </Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => submit(null)} className="px-4 py-3">
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => submit(null)} className="px-4 py-3" {...keepInputFocus}>
               Не знаю
             </Button>
           </div>
