@@ -11,6 +11,12 @@ import Breadcrumbs from '../components/Breadcrumbs';
 // points into it.
 const BRANCHES = [
   {
+    to: '/challenges',
+    icon: '🌍',
+    label: 'Задания из жизни',
+    description: 'Сделать что-то настоящее на языке: письмо клиенту, пост, разговор'
+  },
+  {
     to: '/theory?tab=plan',
     icon: '🗓️',
     label: 'Мой план',

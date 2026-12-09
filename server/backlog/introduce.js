@@ -105,3 +105,27 @@ export function boostIntroduceCards(db, language, count) {
 
   return candidates.length;
 }
+
+/**
+ * Like boostIntroduceCards, but only from one card theme -- used when the
+ * user explicitly asks for a theme's words (a real-life challenge's prep
+ * list). Same easiest-level-first order; bypasses the daily quota and the
+ * stale gate, since it's a deliberate request, not the automatic drip.
+ * @returns {number} how many cards were promoted
+ */
+export function boostIntroduceThemeCards(db, language, theme, count) {
+  const candidates = db
+    .prepare(
+      `SELECT c.id FROM cards c
+       WHERE c.status = 'backlog' AND c.language = ? AND c.theme = ? AND c.mastered_at IS NULL
+       ORDER BY ${LEVEL_RANK_SQL} ASC, c.created_at ASC
+       LIMIT ?`
+    )
+    .all(language, theme, count);
+  if (candidates.length === 0) return 0;
+
+  const run = db.transaction(() => promoteCards(db, candidates.map((c) => c.id)));
+  run();
+
+  return candidates.length;
+}

@@ -105,6 +105,13 @@ export const api = {
   getProblemCards: (language) => apiFetch(withQuery('/api/gamification/problem-cards', { language })),
   getMilestones: () => apiFetch('/api/gamification/milestones'),
   getVocab: (language) => apiFetch(withQuery('/api/vocab', { language })),
+  getLifeChallenges: (language) => apiFetch(withQuery('/api/life-challenges', { language })),
+  getLifeChallenge: (slug) => apiFetch(`/api/life-challenges/${slug}`),
+  startLifeChallenge: (slug) => apiFetch(`/api/life-challenges/${slug}/start`, { method: 'POST' }),
+  postponeLifeChallenge: (slug) => apiFetch(`/api/life-challenges/${slug}/start`, { method: 'DELETE' }),
+  completeLifeChallenge: (slug, note) =>
+    apiFetch(`/api/life-challenges/${slug}/complete`, { method: 'POST', body: JSON.stringify({ note }) }),
+  activateLifeChallengeWords: (slug, index) => apiFetch(`/api/life-challenges/${slug}/prep/${index}/activate`, { method: 'POST' }),
   getWeeklyRecap: () => apiFetch('/api/gamification/weekly-recap'),
   getTheoryTopics: (language) => apiFetch(withQuery('/api/theory', { language })),
   getTheoryThemeLinks: () => apiFetch('/api/theory/theme-links'),

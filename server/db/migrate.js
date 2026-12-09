@@ -123,6 +123,20 @@ const MIGRATIONS = [
     by_level_json TEXT NOT NULL,
     PRIMARY KEY (date, language)
   )`,
+  // Real-life challenges (server/config/lifeChallenges.js): the content
+  // lives in config, only personal state is stored. A challenge can be
+  // done more than once -- every completion is its own row with the
+  // user's note; started_at marks "в работе" for the dashboard/reminders.
+  `CREATE TABLE IF NOT EXISTS life_challenge_started (
+    slug TEXT PRIMARY KEY,
+    started_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS life_challenge_completions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT NOT NULL,
+    completed_at TEXT NOT NULL DEFAULT (datetime('now')),
+    note TEXT
+  )`,
   `CREATE TABLE IF NOT EXISTS intro_settings (
     language TEXT PRIMARY KEY,
     new_cards_per_day INTEGER NOT NULL DEFAULT 8

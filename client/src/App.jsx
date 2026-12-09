@@ -11,6 +11,8 @@ import LearnVocabulary from './pages/LearnVocabulary';
 import LearnExams from './pages/LearnExams';
 import LeechDrill from './pages/LeechDrill';
 import DailyChallenge from './pages/DailyChallenge';
+import LifeChallenges from './pages/LifeChallenges';
+import LifeChallengeDetail from './pages/LifeChallengeDetail';
 import Study from './pages/Study';
 import Quiz from './pages/Quiz';
 import Browse from './pages/Browse';
@@ -55,6 +57,8 @@ function AppRoutes() {
         <Route path="learn/exams" element={<LearnExams />} />
         <Route path="learn/leech-drill" element={<LeechDrill />} />
         <Route path="daily-challenge" element={<DailyChallenge />} />
+        <Route path="challenges" element={<LifeChallenges />} />
+        <Route path="challenges/:slug" element={<LifeChallengeDetail />} />
         <Route path="study" element={<Study />} />
         <Route path="quiz" element={<Quiz />} />
         <Route path="browse" element={<Browse />} />

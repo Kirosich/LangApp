@@ -42,6 +42,7 @@ export default function Dashboard() {
   const [backlogSummary, setBacklogSummary] = useState(null);
   const [quests, setQuests] = useState(null);
   const [vocab, setVocab] = useState(null);
+  const [lifeChallenges, setLifeChallenges] = useState(null);
 
   function loadBacklogSummary() {
     api.getBacklogSummary().then(setBacklogSummary).catch(() => {});
@@ -58,6 +59,7 @@ export default function Dashboard() {
     api.getStats({ language }).then(setStats).catch((e) => setError(e.message));
     api.getQuests(language).then(setQuests).catch(() => {});
     api.getVocab(language).then(setVocab).catch(() => {});
+    api.getLifeChallenges(language).then((r) => setLifeChallenges(r.challenges)).catch(() => {});
   }, [language]);
 
   useEffect(() => {
@@ -88,6 +90,8 @@ export default function Dashboard() {
         <Button to="/daily-challenge" variant="secondary" className="order-1 w-full py-3 font-medium text-center">
           🎯 Тренировка дня
         </Button>
+
+        <LifeChallengeTile challenges={lifeChallenges} />
 
         <Link to="/progress" className="order-4 block rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors">
           <h2 className="text-sm text-neutral-400 mb-2">Словарь</h2>
@@ -138,6 +142,45 @@ export default function Dashboard() {
           <QuestsWidget quests={quests} compact />
         </div>
       </div>
+    </div>
+  );
+}
+
+// Real-life challenges: the one(s) in progress, or an invitation to pick
+// one. Hidden for a language that has no challenges yet.
+function LifeChallengeTile({ challenges }) {
+  if (!challenges || challenges.length === 0) return null;
+  const started = challenges.filter((c) => c.started_at);
+  const base = 'order-1 flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors';
+
+  if (started.length === 0) {
+    return (
+      <Link to="/challenges" className={`${base} border-neutral-800 bg-neutral-900 hover:bg-neutral-800`}>
+        <div className="min-w-0">
+          <div className="text-sm font-medium">🌍 Задания из жизни</div>
+          <div className="text-xs text-neutral-500 mt-0.5">Выбери, что сделать на английском по-настоящему</div>
+        </div>
+        <span className="text-neutral-500">→</span>
+      </Link>
+    );
+  }
+
+  return (
+    <div className="order-1 space-y-2">
+      {started.map((c) => (
+        <Link key={c.slug} to={`/challenges/${c.slug}`} className={`${base} border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/15`}>
+          <div className="min-w-0">
+            <div className="text-xs text-indigo-300">🌍 Задание в работе</div>
+            <div className="text-sm font-medium mt-0.5">{c.title}</div>
+            {c.prep.length > 0 && (
+              <div className="text-xs text-neutral-500 mt-0.5">
+                Подготовка {c.prep_done}/{c.prep.length}
+              </div>
+            )}
+          </div>
+          <span className="text-neutral-500">→</span>
+        </Link>
+      ))}
     </div>
   );
 }
