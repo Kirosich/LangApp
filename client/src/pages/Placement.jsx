@@ -237,7 +237,10 @@ function Round({ round, setRound, onFinish }) {
   const lean = Math.max(-1, Math.min(1, dx / SWIPE_THRESHOLD));
 
   return (
-    <div className="space-y-4 select-none">
+    // Fills the screen down to the bottom nav and pushes the card and
+    // buttons to the bottom, within thumb reach -- with no keyboard open
+    // (swipe, not typing) a top-aligned card was a long stretch.
+    <div className="flex flex-col gap-4 select-none min-h-[calc(100dvh-13rem)] lg:min-h-0">
       <div className="flex justify-between text-xs text-neutral-500">
         <span>
           {round.level} · {card.theme}
@@ -246,6 +249,8 @@ function Round({ round, setRound, onFinish }) {
           {round.index + 1} / {round.cards.length}
         </span>
       </div>
+
+      <div className="flex-1" />
 
       {reveal ? (
         <button
