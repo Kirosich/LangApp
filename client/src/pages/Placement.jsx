@@ -240,7 +240,7 @@ function Round({ round, setRound, onFinish }) {
     // Fills the screen down to the bottom nav and pushes the card and
     // buttons to the bottom, within thumb reach -- with no keyboard open
     // (swipe, not typing) a top-aligned card was a long stretch.
-    <div className="flex flex-col gap-4 select-none min-h-[calc(100dvh-13rem)] lg:min-h-0">
+    <div className="flex flex-col gap-4 select-none overflow-x-hidden min-h-[calc(100dvh-13rem)] lg:min-h-0">
       <div className="flex justify-between text-xs text-neutral-500">
         <span>
           {round.level} · {card.theme}
@@ -274,7 +274,11 @@ function Round({ round, setRound, onFinish }) {
           style={{
             transform: `translateX(${dx}px) rotate(${dx / 18}deg)`,
             transition: dragging ? 'none' : `transform ${FLY_OUT_MS}ms ease-out`,
-            touchAction: 'pan-y'
+            // 'none', not 'pan-y': with pan-y the browser still scrolled the
+            // page on the vertical part of a slightly diagonal swipe, so the
+            // screen jerked while flicking cards. The card sits at the
+            // bottom of the screen, so nothing is lost by not scrolling on it.
+            touchAction: 'none'
           }}
           className="relative rounded-2xl border border-neutral-800 bg-neutral-900 p-6 min-h-56 flex flex-col items-center justify-center gap-3 text-center cursor-grab active:cursor-grabbing"
         >
