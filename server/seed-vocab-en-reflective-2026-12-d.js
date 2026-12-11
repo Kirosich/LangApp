@@ -5,14 +5,13 @@
 //
 // The user's inflected forms are stored as dictionary forms (laboring ->
 // to labor, lures -> to lure, absolves -> to absolve); "sealed" is kept as
-// the adjective/participle. "Assumption" was skipped in batch c as covered
-// by "to make an assumption", but the user sent it again, so it gets its
-// own card this time.
+// the adjective/participle. "Assumption" is skipped again, as in batch c:
+// "to make an assumption" already covers it, and the user confirmed that
+// near-duplicates like this shouldn't be added.
 import { db } from './db/index.js';
 
 const EN_CARDS = [
   { term: 'glorious', translation_ru: 'великолепный, славный', transcription: '/ˈɡlɔːriəs/', theme: 'синонимы', example_sentence: 'We had a glorious week by the sea.', level: 'B2' },
-  { term: 'assumption', translation_ru: 'предположение, допущение', transcription: '/əˈsʌmpʃən/', theme: 'аргументация', example_sentence: 'Your plan is built on a wrong assumption.', level: 'B2' },
   { term: 'sealed', translation_ru: 'запечатанный, герметичный; окончательно решённый', transcription: null, theme: 'устойчивые сочетания', example_sentence: 'The deal is signed and sealed.', level: 'B2' },
   { term: 'consciousness', translation_ru: 'сознание; осознанность', transcription: '/ˈkɒnʃəsnəs/', theme: 'академическая/научная лексика', example_sentence: 'He lost consciousness for a few seconds.', level: 'C1' },
   { term: 'to labor', translation_ru: 'трудиться (тяжело); корпеть (брит. labour)', transcription: '/ˈleɪbər/', theme: 'точные глаголы', example_sentence: 'They labor for hours over every single frame.', level: 'C1' },
