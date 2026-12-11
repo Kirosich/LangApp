@@ -6,17 +6,16 @@ import Button from '../components/ui/Button';
 
 const BATCH_SIZE = 25;
 
-// Same approach as the typing quiz: the input stays focused for the whole
-// round so the phone keyboard never closes. Buttons don't take focus on
-// tap (preventDefault on mousedown keeps it in the input; the click still
-// fires), and the input is readOnly rather than disabled while the answer
-// is shown, since disabling blurs it.
-const keepInputFocus = { onMouseDown: (e) => e.preventDefault() };
+const SWIPE_THRESHOLD = 90; // px of horizontal drag that counts as a decision
+const FLY_OUT_MS = 200;
 
-// Basic-vocabulary placement test (2026-12-09): type the English word for
-// a Russian prompt. Correct -> the word counts as known and never enters
-// SRS; wrong or "Не знаю" -> it stays in the backlog and comes first in
-// the daily drip. Each word is asked once. Server: routes/placement.js.
+// Basic-vocabulary placement test (2026-12-09): a Russian prompt with the
+// English word's first letter + length. Since 2026-12-11 it's a swipe deck
+// (the user found it faster than typing): right = знаю -> counts as known,
+// never enters SRS; left = не знаю -> stays in the backlog, comes first in
+// the daily drip, and is shown right away with its translation and
+// example. Each word is asked once; the last swipe can be undone.
+// Server: routes/placement.js.
 export default function Placement() {
   const { language } = useLanguage();
   const [summary, setSummary] = useState(null);
@@ -67,8 +66,9 @@ function Overview({ summary, onStart }) {
       <div>
         <h1 className="text-lg font-semibold">Тест базового словаря</h1>
         <p className="text-sm text-neutral-500 mt-1">
-          Пиши английское слово по переводу. Знаешь — слово засчитается как выученное и не попадёт в повторения. Не знаешь — уйдёт в
-          учёбу первым. Каждое слово спрашивается один раз, проходить можно пачками по {BATCH_SIZE}.
+          Вспомни английское слово по переводу и первой букве. Свайп вправо — знаешь: слово засчитается как выученное и не попадёт в
+          повторения. Влево — не знаешь: покажу слово с примером, и оно придёт в учёбу первым. Каждое слово спрашивается один раз,
+          пачками по {BATCH_SIZE}.
         </p>
       </div>
 
@@ -108,15 +108,96 @@ function Overview({ summary, onStart }) {
 }
 
 function Round({ round, setRound, onFinish }) {
-  const [answer, setAnswer] = useState('');
-  const [feedback, setFeedback] = useState(null); // { correct, term }
+  const [reveal, setReveal] = useState(null); // answer shown after a "не знаю"
+  const [last, setLast] = useState(null); // last answered { card, result } -- for undo
+  const [dx, setDx] = useState(0);
+  const [flying, setFlying] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const inputRef = useRef(null);
+  const [error, setError] = useState('');
+  const drag = useRef(null);
   const card = round.cards[round.index];
 
+  async function decide(known) {
+    if (busy || reveal || !card) return;
+    setBusy(true);
+    setError('');
+    setFlying(true);
+    setDx(known ? window.innerWidth : -window.innerWidth);
+    try {
+      const [result] = await Promise.all([api.answerPlacement(card.id, known), new Promise((r) => setTimeout(r, FLY_OUT_MS))]);
+      setLast({ card, result });
+      setRound((r) => ({ ...r, results: [...r.results, { id: card.id, prompt: card.prompt, ...result }] }));
+      if (known) {
+        setRound((r) => ({ ...r, index: r.index + 1 }));
+      } else {
+        setReveal(result);
+      }
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setFlying(false);
+      setDx(0);
+      setBusy(false);
+    }
+  }
+
+  function nextAfterReveal() {
+    setReveal(null);
+    setRound((r) => ({ ...r, index: r.index + 1 }));
+  }
+
+  async function undo() {
+    if (!last || busy) return;
+    setBusy(true);
+    try {
+      await api.undoPlacement(last.card.id);
+      setReveal(null);
+      setRound((r) => ({
+        ...r,
+        index: r.cards.indexOf(last.card),
+        results: r.results.filter((x) => x.id !== last.card.id)
+      }));
+      setLast(null);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Arrow keys on desktop: → знаю, ← не знаю; Enter/Space moves on from a reveal.
   useEffect(() => {
-    inputRef.current?.focus();
-  }, [round.index]);
+    function onKey(e) {
+      if (reveal) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') nextAfterReveal();
+        return;
+      }
+      if (e.key === 'ArrowRight') decide(true);
+      if (e.key === 'ArrowLeft') decide(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  function onPointerDown(e) {
+    if (busy || reveal) return;
+    drag.current = { x: e.clientX, id: e.pointerId };
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e) {
+    if (drag.current?.id !== e.pointerId) return;
+    setDx(e.clientX - drag.current.x);
+  }
+  function onPointerUp(e) {
+    if (drag.current?.id !== e.pointerId) return;
+    drag.current = null;
+    setDragging(false);
+    if (dx > SWIPE_THRESHOLD) decide(true);
+    else if (dx < -SWIPE_THRESHOLD) decide(false);
+    else setDx(0);
+  }
 
   if (!card) {
     const known = round.results.filter((r) => r.correct).length;
@@ -139,39 +220,24 @@ function Round({ round, setRound, onFinish }) {
             </div>
           </div>
         )}
-        <Button onClick={onFinish} className="w-full py-3">
-          Готово
-        </Button>
+        <div className="flex gap-2">
+          {last && (
+            <Button variant="secondary" onClick={undo} disabled={busy} className="px-4 py-3">
+              ↶ Отменить
+            </Button>
+          )}
+          <Button onClick={onFinish} className="flex-1 py-3">
+            Готово
+          </Button>
+        </div>
       </div>
     );
   }
 
-  async function submit(given) {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const result = await api.answerPlacement(card.id, given);
-      setFeedback(result);
-      setRound((r) => ({ ...r, results: [...r.results, { id: card.id, prompt: card.prompt, ...result }] }));
-      // A correct answer moves on by itself; a miss stays on screen so the
-      // right word can be read.
-      if (result.correct) setTimeout(next, 700);
-    } catch (e) {
-      setFeedback({ correct: false, term: '?', error: e.message });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function next() {
-    setFeedback(null);
-    setAnswer('');
-    setRound((r) => ({ ...r, index: r.index + 1 }));
-    inputRef.current?.focus();
-  }
+  const lean = Math.max(-1, Math.min(1, dx / SWIPE_THRESHOLD));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 select-none">
       <div className="flex justify-between text-xs text-neutral-500">
         <span>
           {round.level} · {card.theme}
@@ -181,63 +247,72 @@ function Round({ round, setRound, onFinish }) {
         </span>
       </div>
 
-      <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-5 space-y-3 text-center">
-        <div className="text-2xl font-semibold">{card.prompt}</div>
-        <div className="font-mono tracking-widest text-neutral-400">{card.hint}</div>
-        {card.sentence && <div className="text-sm text-neutral-400 italic">{card.sentence}</div>}
-      </div>
-
-      {feedback && (
-        <div
-          className={`rounded-xl p-4 text-center ${feedback.correct ? 'bg-emerald-500/10 border border-emerald-500/40' : 'bg-amber-500/10 border border-amber-500/40'}`}
+      {reveal ? (
+        <button
+          type="button"
+          onClick={nextAfterReveal}
+          className="w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 space-y-3 text-center"
         >
-          {feedback.correct ? '✓ Знаешь' : 'Правильно:'} <span className="font-semibold">{feedback.term}</span>
-          {feedback.error && <div className="text-xs text-red-400 mt-1">{feedback.error}</div>}
+          <div className="text-xs uppercase tracking-wide text-amber-300">На склад — придёт в учёбу первым</div>
+          <div className="text-3xl font-semibold">{reveal.term}</div>
+          <div className="text-neutral-300">{reveal.translation_ru}</div>
+          {reveal.example_sentence && <div className="text-sm text-neutral-400 italic">{reveal.example_sentence}</div>}
+          <div className="text-xs text-neutral-500 pt-2">Нажми, чтобы продолжить</div>
+        </button>
+      ) : (
+        <div
+          key={card.id}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          style={{
+            transform: `translateX(${dx}px) rotate(${dx / 18}deg)`,
+            transition: dragging ? 'none' : `transform ${FLY_OUT_MS}ms ease-out`,
+            touchAction: 'pan-y'
+          }}
+          className="relative rounded-2xl border border-neutral-800 bg-neutral-900 p-6 min-h-56 flex flex-col items-center justify-center gap-3 text-center cursor-grab active:cursor-grabbing"
+        >
+          <span
+            className="absolute top-4 left-4 rounded-md border-2 border-emerald-400 px-2 py-0.5 text-sm font-bold text-emerald-400 -rotate-12"
+            style={{ opacity: Math.max(lean, 0) }}
+          >
+            ЗНАЮ
+          </span>
+          <span
+            className="absolute top-4 right-4 rounded-md border-2 border-amber-400 px-2 py-0.5 text-sm font-bold text-amber-400 rotate-12"
+            style={{ opacity: Math.max(-lean, 0) }}
+          >
+            НЕ ЗНАЮ
+          </span>
+          <div className="text-2xl font-semibold">{card.prompt}</div>
+          <div className="font-mono text-xl tracking-widest text-neutral-300">{card.hint}</div>
+          {card.sentence && <div className="text-sm text-neutral-400 italic">{card.sentence}</div>}
         </div>
       )}
 
-      {/* The input stays mounted (read-only during feedback) so the phone
-          keyboard doesn't close and reopen between words. */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (feedback) {
-            if (!feedback.correct) next();
-          } else if (answer.trim()) {
-            submit(answer);
-          }
-        }}
-        className="space-y-2"
-      >
-        <input
-          ref={inputRef}
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          readOnly={Boolean(feedback)}
-          autoCapitalize="none"
-          autoCorrect="off"
-          autoComplete="off"
-          spellCheck={false}
-          className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-4 py-3 text-lg"
-          placeholder="Слово по-английски"
-        />
-        {feedback ? (
-          !feedback.correct && (
-            <Button type="submit" className="w-full py-3" {...keepInputFocus}>
-              Дальше
-            </Button>
-          )
-        ) : (
-          <div className="flex gap-2">
-            <Button type="submit" disabled={busy || !answer.trim()} className="flex-1 py-3" {...keepInputFocus}>
-              Проверить
-            </Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => submit(null)} className="px-4 py-3" {...keepInputFocus}>
-              Не знаю
-            </Button>
-          </div>
-        )}
-      </form>
+      {error && <p className="text-sm text-red-400">{error}</p>}
+
+      {reveal ? (
+        <Button onClick={nextAfterReveal} className="w-full py-3">
+          Дальше
+        </Button>
+      ) : (
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => decide(false)} disabled={busy || flying} className="flex-1 py-3">
+            ← Не знаю
+          </Button>
+          <Button onClick={() => decide(true)} disabled={busy || flying} className="flex-1 py-3">
+            Знаю →
+          </Button>
+        </div>
+      )}
+
+      {last && (
+        <button type="button" onClick={undo} disabled={busy} className="w-full text-center text-sm text-neutral-500 hover:text-neutral-300">
+          ↶ Отменить: {last.card.prompt} → {last.result.term} ({last.result.correct ? 'знаю' : 'не знаю'})
+        </button>
+      )}
     </div>
   );
 }

@@ -9,7 +9,9 @@ const DEFAULT_BATCH = 25;
 
 // Basic-vocabulary placement test (2026-12-09). Asks about placement
 // cards (cards.placement = 1, e.g. seed-vocab-en-a1-core.js) one at a
-// time, ru -> en typed: a correct answer marks the card mastered (known,
+// time, ru -> en. Since 2026-12-11 the client is a swipe deck (self-
+// assessed "знаю"/"не знаю", the user asked for it over typing); a typed
+// answer is still accepted and checked. Known marks the card mastered (known,
 // counted in the vocabulary counter, never enters SRS); a wrong answer or
 // "не знаю" leaves it in the backlog, where the drip -- easiest level
 // first -- picks it up. Every card is asked once (placement_results).
@@ -98,20 +100,38 @@ placementRouter.get('/batch', (req, res) => {
   );
 });
 
-// { card_id, answer } -- answer null/empty means "не знаю".
+// { card_id, known } (swipe, self-assessed) or { card_id, answer } (typed;
+// null/empty means "не знаю"). Returns the full card so a miss can be
+// shown with its translation and example.
 placementRouter.post('/answer', (req, res) => {
-  const { card_id: cardId, answer } = req.body ?? {};
-  const card = db.prepare('SELECT id, term, placement, mastered_at FROM cards WHERE id = ?').get(cardId);
+  const { card_id: cardId, answer, known } = req.body ?? {};
+  const card = db
+    .prepare('SELECT id, term, translation_ru, example_sentence, placement, mastered_at FROM cards WHERE id = ?')
+    .get(cardId);
   if (!card || card.placement !== 1) return res.status(404).json({ error: 'Placement card not found' });
   if (db.prepare('SELECT 1 FROM placement_results WHERE card_id = ?').get(card.id)) {
     return res.status(409).json({ error: 'Already answered' });
   }
 
-  const correct = isCorrect(answer, card.term);
+  const correct = typeof known === 'boolean' ? known : isCorrect(answer, card.term);
   db.transaction(() => {
     db.prepare('INSERT INTO placement_results (card_id, correct, answer) VALUES (?, ?, ?)').run(card.id, correct ? 1 : 0, answer ?? null);
     if (correct && !card.mastered_at) db.prepare(`UPDATE cards SET mastered_at = datetime('now') WHERE id = ?`).run(card.id);
   })();
 
-  res.json({ correct, term: card.term });
+  res.json({ correct, term: card.term, translation_ru: card.translation_ru, example_sentence: card.example_sentence });
+});
+
+// Undo the last swipe (a misfire): forget the result and, if it was
+// "known", un-master the card -- the batch never includes cards that were
+// mastered before the test, so mastered_at here always came from it.
+placementRouter.post('/undo', (req, res) => {
+  const { card_id: cardId } = req.body ?? {};
+  const result = db.prepare('SELECT correct FROM placement_results WHERE card_id = ?').get(cardId);
+  if (!result) return res.status(404).json({ error: 'No result to undo' });
+  db.transaction(() => {
+    db.prepare('DELETE FROM placement_results WHERE card_id = ?').run(cardId);
+    if (result.correct) db.prepare('UPDATE cards SET mastered_at = NULL WHERE id = ?').run(cardId);
+  })();
+  res.json({ ok: true });
 });
