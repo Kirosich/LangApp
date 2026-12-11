@@ -20,7 +20,13 @@ const VALID_SESSION_TYPES = new Set([
   'proficiency_test',
   'theory_read',
   'dialogue',
-  'quiz_typing_reverse'
+  'quiz_typing_reverse',
+  // Allowed by the DB CHECK since 2026-09-28 but missing here until
+  // 2026-12-11, so these sessions were rejected (400, swallowed by the
+  // client) and their time never counted.
+  'leech_drill',
+  'daily_challenge',
+  'placement'
 ]);
 
 sessionsRouter.post('/start', (req, res) => {

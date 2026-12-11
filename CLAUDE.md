@@ -309,7 +309,8 @@ recap, уведомления об уровне/бейджах. Активиру
 ## Что важно трекать
 - сколько карточек выучено / осталось на сегодня, по языкам
 - streak — дней подряд с хотя бы одной завершённой сессией (любой тип:
-  study/quiz/theory_drill/level_exam/reading)
+  study/quiz/theory_drill/level_exam/reading/leech_drill/daily_challenge/
+  placement)
 - суммарное время, потраченное на упражнения — по дням/неделям, **и
   отдельно по языку** (`study_sessions.language`, `GET /api/stats` →
   `minutes_by_language`). Сессии без выбранного языка (вкладка «Все» может

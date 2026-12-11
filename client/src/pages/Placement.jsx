@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
+import { useStudySession } from '../hooks/useStudySession';
 
 const BATCH_SIZE = 50;
 
@@ -50,7 +51,7 @@ export default function Placement() {
       {error && <p className="text-sm text-red-400">{error}</p>}
 
       {round ? (
-        <Round round={round} setRound={setRound} onFinish={finishRound} />
+        <Round round={round} setRound={setRound} onFinish={finishRound} language={language} />
       ) : (
         <Overview summary={summary} onStart={startRound} />
       )}
@@ -107,7 +108,9 @@ function Overview({ summary, onStart }) {
   );
 }
 
-function Round({ round, setRound, onFinish }) {
+function Round({ round, setRound, onFinish, language }) {
+  // One study session per batch, so test time counts toward minutes/streak.
+  const { recordCard } = useStudySession('placement', language);
   const [reveal, setReveal] = useState(null); // answer shown after a "не знаю"
   const [last, setLast] = useState(null); // last answered { card, result } -- for undo
   const [dx, setDx] = useState(0);
@@ -127,6 +130,7 @@ function Round({ round, setRound, onFinish }) {
     try {
       const [result] = await Promise.all([api.answerPlacement(card.id, known), new Promise((r) => setTimeout(r, FLY_OUT_MS))]);
       setLast({ card, result });
+      recordCard();
       setRound((r) => ({ ...r, results: [...r.results, { id: card.id, prompt: card.prompt, ...result }] }));
       if (known) {
         setRound((r) => ({ ...r, index: r.index + 1 }));

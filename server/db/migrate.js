@@ -890,6 +890,7 @@ export function runMigrations(db) {
     ensureSessionTypeAllowsTypingReverse(db);
     ensureSessionTypeAllowsLeechDrill(db);
     ensureSessionTypeAllowsDailyChallenge(db);
+    ensureSessionTypeAllowsPlacement(db);
 
     // "Table" exercises (Stage: full declension/conjugation tables) --
     // independent of theory_topics granularity on purpose: a case-table
@@ -973,6 +974,30 @@ function ensureSessionTypeAllowsDailyChallenge(db) {
     CREATE TABLE study_sessions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       session_type TEXT NOT NULL CHECK (session_type IN ('study', 'quiz_choice', 'quiz_typing', 'quiz_matching', 'quiz_sentence', 'theory_drill', 'quiz_listening', 'level_exam', 'reading', 'media_exam', 'proficiency_test', 'theory_read', 'dialogue', 'quiz_typing_reverse', 'leech_drill', 'daily_challenge')),
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      ended_at TEXT,
+      cards_reviewed INTEGER NOT NULL DEFAULT 0,
+      correct_count INTEGER,
+      language TEXT
+    );
+    INSERT INTO study_sessions (id, session_type, started_at, ended_at, cards_reviewed, correct_count, language)
+      SELECT id, session_type, started_at, ended_at, cards_reviewed, correct_count, language FROM study_sessions_old;
+    DROP TABLE study_sessions_old;
+    CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON study_sessions(started_at);
+  `);
+}
+
+// Basic-vocabulary placement test (2026-12-11) -- its time counts as study
+// time like every other mode.
+function ensureSessionTypeAllowsPlacement(db) {
+  const row = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'study_sessions'`).get();
+  if (!row || row.sql.includes("'placement'")) return;
+
+  db.exec(`
+    ALTER TABLE study_sessions RENAME TO study_sessions_old;
+    CREATE TABLE study_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_type TEXT NOT NULL CHECK (session_type IN ('study', 'quiz_choice', 'quiz_typing', 'quiz_matching', 'quiz_sentence', 'theory_drill', 'quiz_listening', 'level_exam', 'reading', 'media_exam', 'proficiency_test', 'theory_read', 'dialogue', 'quiz_typing_reverse', 'leech_drill', 'daily_challenge', 'placement')),
       started_at TEXT NOT NULL DEFAULT (datetime('now')),
       ended_at TEXT,
       cards_reviewed INTEGER NOT NULL DEFAULT 0,
