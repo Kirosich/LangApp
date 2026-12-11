@@ -4,7 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 
-const BATCH_SIZE = 25;
+const BATCH_SIZE = 50;
 
 const SWIPE_THRESHOLD = 90; // px of horizontal drag that counts as a decision
 const FLY_OUT_MS = 200;

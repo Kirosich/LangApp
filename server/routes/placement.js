@@ -5,7 +5,7 @@ import { levenshtein } from '../utils/levenshtein.js';
 export const placementRouter = Router();
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
-const DEFAULT_BATCH = 25;
+const DEFAULT_BATCH = 50;
 
 // Basic-vocabulary placement test (2026-12-09). Asks about placement
 // cards (cards.placement = 1, e.g. seed-vocab-en-a1-core.js) one at a
