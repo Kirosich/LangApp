@@ -31,9 +31,24 @@ const LEVEL_RANK_SQL = `CASE c.level WHEN 'A1' THEN 1 WHEN 'A2' THEN 2 WHEN 'B1'
 // server/routes/placement.js) -- otherwise the drip would start feeding
 // basic words the user already knows into SRS before the test sorts them.
 const PLACEMENT_PENDING_SQL = `(c.placement = 1 AND NOT EXISTS (SELECT 1 FROM placement_results pr WHERE pr.card_id = c.id))`;
+// Level gate (2026-12-12): while some level still has words the placement
+// test hasn't asked about, nothing above that level is introduced. Without
+// it, a new user who skipped the test got B1 words on day two -- the
+// held-back A1/A2 core was simply jumped over. The lowest level with
+// pending placement cards is the ceiling; once the test clears it, the
+// ceiling moves up by itself. Levelless cards rank last (6), like in the
+// ordering. No pending placement cards -> no ceiling.
+export function placementLevelCeiling(db, language) {
+  const row = db
+    .prepare(`SELECT MIN(${LEVEL_RANK_SQL}) AS rank FROM cards c WHERE c.language = ? AND c.mastered_at IS NULL AND ${PLACEMENT_PENDING_SQL}`)
+    .get(language);
+  return row?.rank ?? null;
+}
+
 const CANDIDATES_QUERY = `
   SELECT c.id FROM cards c
   WHERE c.status = 'backlog' AND c.language = ? AND c.mastered_at IS NULL AND NOT ${PLACEMENT_PENDING_SQL}
+    AND ${LEVEL_RANK_SQL} <= ?
   ORDER BY ${LEVEL_RANK_SQL} ASC, (
     SELECT MIN(created_at) FROM cards c2
     WHERE c2.theme = c.theme AND c2.language = c.language AND c2.level IS c.level
@@ -79,7 +94,7 @@ export function introduceDailyBacklog(db, language) {
   const remaining = perDay - alreadyIntroduced;
   if (remaining <= 0) return 0;
 
-  const candidates = db.prepare(CANDIDATES_QUERY).all(language, remaining);
+  const candidates = db.prepare(CANDIDATES_QUERY).all(language, placementLevelCeiling(db, language) ?? 99, remaining);
   if (candidates.length === 0) return 0;
 
   const run = db.transaction(() => {
@@ -101,7 +116,7 @@ export function introduceDailyBacklog(db, language) {
  *   than requested if the backlog runs out)
  */
 export function boostIntroduceCards(db, language, count) {
-  const candidates = db.prepare(CANDIDATES_QUERY).all(language, count);
+  const candidates = db.prepare(CANDIDATES_QUERY).all(language, placementLevelCeiling(db, language) ?? 99, count);
   if (candidates.length === 0) return 0;
 
   const run = db.transaction(() => promoteCards(db, candidates.map((c) => c.id)));

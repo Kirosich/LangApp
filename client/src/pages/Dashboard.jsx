@@ -43,6 +43,7 @@ export default function Dashboard() {
   const [quests, setQuests] = useState(null);
   const [vocab, setVocab] = useState(null);
   const [lifeChallenges, setLifeChallenges] = useState(null);
+  const [placement, setPlacement] = useState(null);
 
   function loadBacklogSummary() {
     api.getBacklogSummary().then(setBacklogSummary).catch(() => {});
@@ -60,6 +61,7 @@ export default function Dashboard() {
     api.getQuests(language).then(setQuests).catch(() => {});
     api.getVocab(language).then(setVocab).catch(() => {});
     api.getLifeChallenges(language).then((r) => setLifeChallenges(r.challenges)).catch(() => {});
+    api.getPlacementSummary(language).then(setPlacement).catch(() => {});
   }, [language]);
 
   useEffect(() => {
@@ -80,6 +82,8 @@ export default function Dashboard() {
         <Breadcrumbs items={[{ label: 'Дашборд' }]} />
       </div>
       <div className="contents lg:flex lg:flex-col lg:gap-6 lg:col-span-2">
+        <PlacementBanner placement={placement} />
+
         <Button
           to="/study"
           className="order-1 w-full py-4 lg:py-6 lg:text-lg font-semibold text-center bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500"
@@ -143,6 +147,45 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
+  );
+}
+
+// Placement test nudge (2026-12-12). The backlog drip won't introduce
+// anything above the lowest level the placement test hasn't cleared yet
+// (server/backlog/introduce.js, placementLevelCeiling), so this says so.
+// A brand-new user (nothing tested) gets the prominent version above
+// "Учить слова" -- that's how the app works out their level by itself.
+function PlacementBanner({ placement }) {
+  const pendingLevel = placement?.levels.find((l) => l.pending > 0);
+  if (!pendingLevel) return null;
+  const nothingTested = placement.levels.every((l) => l.tested === 0);
+
+  if (nothingTested) {
+    return (
+      <Link to="/placement" className="order-1 block rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/15 p-4 transition-colors">
+        <div className="font-medium">🧱 Начни с теста базового словаря</div>
+        <div className="text-sm text-neutral-400 mt-1">
+          Свайпай: знаешь слово — вправо, нет — влево. По ответам приложение само поймёт твой уровень и будет давать нужные слова. Пачка
+          из 50 слов — пара минут.
+        </div>
+        <div className="text-sm text-amber-300 mt-2">Начать тест →</div>
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      to="/placement"
+      className="order-1 flex items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors"
+    >
+      <div className="min-w-0">
+        <div className="text-sm font-medium">
+          🧱 Тест {pendingLevel.level}: осталось {pendingLevel.pending} из {pendingLevel.total}
+        </div>
+        <div className="text-xs text-neutral-500 mt-0.5">Пока он не пройден, новые слова выше {pendingLevel.level} в учёбу не приходят</div>
+      </div>
+      <span className="text-neutral-500">→</span>
+    </Link>
   );
 }
 
