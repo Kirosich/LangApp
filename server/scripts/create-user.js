@@ -32,6 +32,12 @@ const PERSONAL_TABLES = [
   'media_exam_results',
   'proficiency_test_sections',
   'proficiency_tests',
+  // Added 2026-12 -- placement test answers, vocabulary-counter history,
+  // real-life challenges in progress/done.
+  'placement_results',
+  'vocab_snapshots',
+  'life_challenge_started',
+  'life_challenge_completions',
   // Login registry only ever lives in the primary DB.
   'auth_users',
 ];
