@@ -24,6 +24,15 @@ function TheoryLink({ link }) {
   );
 }
 
+// Next review date. progress.due_date is the old SM-2 column, frozen since
+// the FSRS switch -- fsrs_due is the real schedule; due_date only as a
+// fallback for a card that was never reviewed under FSRS.
+function nextReview(card) {
+  const p = card.progress;
+  if (!p) return '—';
+  return p.fsrs_due ? p.fsrs_due.slice(0, 10) : (p.due_date ?? '—');
+}
+
 export default function Browse() {
   const { language } = useLanguage();
   const [cards, setCards] = useState([]);
@@ -108,7 +117,10 @@ export default function Browse() {
         <select
           value={theme}
           onChange={(e) => setTheme(e.target.value)}
-          className="rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
+          // A <select> is as wide as its longest option ("эмоциональный
+          // интеллект и психология отношений"), which overflowed the phone
+          // screen and made the whole page scroll sideways -- cap it.
+          className="w-full sm:w-auto max-w-full min-w-0 rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
         >
           <option value="">Все темы</option>
           {themes.map((t) => (
@@ -120,7 +132,7 @@ export default function Browse() {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
+          className="max-w-full min-w-0 rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -142,15 +154,15 @@ export default function Browse() {
               card.mastered_at ? 'border-neutral-800/60 bg-neutral-900/50 opacity-70' : 'border-neutral-800 bg-neutral-900'
             }`}
           >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs text-neutral-500">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-xs text-neutral-500 min-w-0 break-words">
                 {LANGUAGE_LABEL[card.language]} · {card.theme}
                 {card.status === 'backlog' && !card.mastered_at && (
                   <span className="ml-1 text-amber-500">· склад</span>
                 )}
                 <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
               </span>
-              <span className="text-xs text-neutral-600">{card.progress?.due_date ?? '—'}</span>
+              <span className="text-xs text-neutral-600 shrink-0">{nextReview(card)}</span>
             </div>
             <div className="font-medium flex items-center gap-1">
               {card.mastered_at && <span className="text-emerald-400">✓</span>}
@@ -218,7 +230,7 @@ export default function Browse() {
                 <td className="px-3 py-2 text-neutral-500">
                   {card.mastered_at ? 'уже знаю' : card.status === 'backlog' ? 'склад' : 'активна'}
                 </td>
-                <td className="px-3 py-2 text-neutral-500">{card.progress?.due_date ?? '—'}</td>
+                <td className="px-3 py-2 text-neutral-500">{nextReview(card)}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">
                   <Link to={`/cards/${card.id}/edit`} className="text-indigo-400 hover:text-indigo-300 mr-3">
                     Изменить
