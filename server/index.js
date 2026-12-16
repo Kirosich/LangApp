@@ -63,6 +63,13 @@ app.use('/api/vocab', vocabRouter);
 app.use('/api/life-challenges', lifeChallengesRouter);
 app.use('/api/placement', placementRouter);
 
+// Separate self-contained learning apps the user built elsewhere, served as
+// plain static pages next to LangApp (no login, no shared data): e.g.
+// apps/guitarism -> /guitarism/. They keep their own progress in the
+// browser's localStorage.
+const APPS_DIR = path.resolve(__dirname, '..', 'apps');
+app.use('/guitarism', express.static(path.join(APPS_DIR, 'guitarism')));
+
 // Content-hashed build files never change, so they can be cached for good.
 app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { immutable: true, maxAge: '1y' }));
 app.use(express.static(CLIENT_DIST));

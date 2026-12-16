@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гитаризм — путь гитариста</title>
+<meta name="claude:search" content="Личный трекер обучения игре на гитаре в стиле Exercism: шесть направлений (основы, техника, теория, блюз и рок, джаз, слух и песни), дерево навыков, упражнения со статусами, диаграммы грифа, ранги и достижения. Можно отмечать выполненные упражнения, записывать темп и вести серию занятий.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#130b43;--muted:#5c5589;--line:#e4e0f5;--brand:#604fcd;--soft:#efecff;--card:#fff;--done:#36c79b;--prog:#5b82ff;--lock:#c9c6dd;--hero1:#d6dff2;--hero2:#b9b3e0;--warn:#f5a623;--shadow:0 2px 10px rgba(19,11,67,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#120e2b;--ink:#f1eeff;--muted:#a8a1d3;--line:#2e2757;--brand:#8c7dff;--soft:#241d4e;--card:#1a1540;--lock:#4a4478;--hero1:#2a2f5e;--hero2:#3a2f73;--shadow:0 2px 10px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--brand);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:22px;letter-spacing:-.5px;color:var(--ink)}
+.nav a.l{color:var(--muted);font-weight:500;font-size:14px;padding:6px 2px;border-bottom:2px solid transparent}
+.nav a.l.on{color:var(--brand);border-color:var(--brand)}
+.sp{flex:1}
+.pill{display:flex;align-items:center;gap:8px;background:var(--soft);border:2px solid var(--brand);color:var(--ink);padding:5px 14px;border-radius:999px;font-weight:600;font-size:13px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
+</style>
+<header class="nav"><div class="nav-in" id="nav"></div></header>
+<main id="app" class="wrap"></main>
+<style>
+.hero{border-radius:20px;overflow:hidden;background:linear-gradient(180deg,var(--hero1),var(--hero2));position:relative;padding:34px 24px 0;text-align:center;box-shadow:var(--shadow)}
+.hero h1{margin:0;font-size:38px;letter-spacing:-1px}
+.hero p{margin:6px 0 14px;color:var(--muted);font-size:16px}
+.heroimg{display:block;width:calc(100% + 48px);margin:14px -24px 0;height:auto;max-height:260px;object-fit:cover}
+.trkimg{display:block;width:calc(100% + 36px);margin:-18px -18px 12px;height:110px;object-fit:cover;border-radius:12px 12px 0 0}
+.trkban{display:block;width:100%;height:170px;object-fit:cover;border-radius:16px;margin:0 0 14px;box-shadow:var(--shadow)}
+.rank{display:inline-flex;gap:10px;align-items:center;background:var(--card);padding:8px 16px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:var(--shadow)}
+.bar{height:10px;background:var(--soft);border-radius:999px;overflow:hidden;margin-top:8px;min-width:200px}
+.bar>i{display:block;height:100%;background:var(--brand);border-radius:999px;transition:width .4s}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 6px;font-size:16px}
+.stat b{font-size:30px;display:block;line-height:1.1}
+.stat span{color:var(--muted);font-size:13px}
+h2{font-size:22px;margin:30px 0 12px;letter-spacing:-.3px}
+.muted{color:var(--muted)}
+.dots{display:flex;flex-wrap:wrap;gap:8px}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;border:2px solid var(--brand);background:var(--card);color:#fff;flex:none}
+.dot.done{background:var(--done);border-color:var(--done)}
+.dot.prog{background:var(--prog);border-color:var(--prog)}
+.dot.avail{background:var(--card);border-color:#b5b1d6}
+.dot.locked{background:var(--soft);border-color:var(--soft);color:var(--lock);font-size:10px}
+.dot.sm{width:16px;height:16px;font-size:9px;border-width:2px}
+a.dot{cursor:pointer}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:14px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.btn{border:2px solid var(--brand);background:var(--brand);color:#fff;font-weight:600;font-size:14px;border-radius:10px;padding:9px 18px}
+.btn.ghost{background:transparent;color:var(--brand)}
+.btn.ok{background:var(--done);border-color:var(--done)}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.chip.done{background:#e1f7ee;color:#0b6b4a;border-color:#a8e4cf}
+.chip.prog{background:#e4ebff;color:#2a49c0;border-color:#b5c6ff}
+.chip.locked{color:var(--muted)}
+.chip.d1{background:#e1f7ee;color:#0b6b4a}.chip.d2{background:#fff3d8;color:#8a5a00}.chip.d3{background:#fde3e3;color:#a11d1d}
+@media (prefers-color-scheme:dark){.chip.done{background:#12382d;color:#7be0bd;border-color:#1f6a52}.chip.prog{background:#1c2a63;color:#9db6ff;border-color:#33478f}.chip.d1{background:#12382d;color:#7be0bd}.chip.d2{background:#40300c;color:#f5c565}.chip.d3{background:#4a1a1a;color:#ff9b9b}}
+.ach{display:flex;gap:10px;align-items:center;padding:12px 14px}
+.ach .ic{width:38px;height:38px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;filter:grayscale(1);opacity:.5}
+.ach.on .ic{filter:none;opacity:1;background:#fff3d8}
+.ach b{font-size:14px;display:block}.ach span{font-size:12px;color:var(--muted)}
+.ach:not(.on){opacity:.75}
+.todo label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;cursor:pointer}
+.todo input{margin-top:4px;accent-color:var(--brand);width:16px;height:16px}
+.next a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);margin-bottom:8px}
+.next a:hover{border-color:var(--brand)}
+</style>
+<style>
+.tree{position:relative;padding:10px 0 30px}
+.tree svg.edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.trow{display:flex;justify-content:center;gap:40px;margin:0 0 56px;position:relative;z-index:1;flex-wrap:wrap}
+.tnode{width:min(300px,86vw);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:block;color:var(--ink)}
+.tnode:hover{border-color:var(--brand)}
+.tn-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ab{width:34px;height:34px;border:1px solid var(--ink);border-radius:4px;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--bg)}
+.tn-h b{font-size:15px}
+.tn-h small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.lvlbadge{position:absolute;top:-10px;right:-8px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px}
+.tnode{position:relative}
+.tnode.mastered{border-color:var(--done)}
+.crumb{font-size:13px;margin-bottom:10px;display:block}
+.exitem{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);margin-bottom:10px}
+.exitem:hover{border-color:var(--brand)}
+.exitem.locked{opacity:.65}
+.exitem h4{margin:0 0 2px;font-size:15px}
+.exitem p{margin:0;font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.fbtn{border:0;background:var(--soft);color:var(--ink);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.fbtn.on{outline:2px solid var(--brand);background:var(--card)}
+.fbtn em{font-style:normal;color:var(--muted);font-size:12px}
+input.search{width:100%;max-width:420px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.exh{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:6px}
+.exh h1{margin:0;font-size:30px;letter-spacing:-.6px;flex:1;min-width:240px}
+ol.steps{padding-left:20px;margin:8px 0}
+ol.steps li{margin-bottom:6px}
+.check{border-left:4px solid var(--done);background:var(--soft);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+.note{width:100%;min-height:80px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.tabbox{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.tabbox h4{margin:0 0 6px;font-size:14px}
+.tabbox svg{display:block;margin:0 auto;max-width:100%;height:auto}
+pre.tx{margin:8px 0 0;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--soft);padding:8px 12px;border-radius:8px;overflow:auto;color:var(--ink)}
+select,input[type=number]{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.log li{font-size:13px;color:var(--muted)}
+.save{font-size:12px;color:var(--muted);text-align:center;margin-top:30px}
+.fb-dot{font:600 9px Poppins,sans-serif}
+</style>
+<style>
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(360px,90vw)}
+.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.25);animation:pop .25s ease-out}
+.toast b{display:block}
+@keyframes pop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.banner{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.banner h3{font-size:20px;margin:0}
+.hexes{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:16px 0 8px}
+.hx{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);width:78px;text-align:center}
+.hx i{width:46px;height:52px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--lock);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;color:#fff;filter:grayscale(.2)}
+.hx.on{color:var(--ink)}.hx.on i{background:var(--brand)}.hx.cur i{background:#f6c94a;color:#4a3300}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,22px);grid-auto-columns:22px;gap:5px}
+.heat i{border-radius:4px;background:var(--soft)}.heat i.on{background:var(--done)}.heat i.today{outline:2px solid var(--brand)}.heat i.fut{opacity:.35}
+.cont{border:2px solid var(--brand);background:var(--soft)}
+.cont a.btn{display:inline-block}
+a.btn{text-decoration:none}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
+.unl a{display:inline-block;margin:4px 8px 4px 0}
+</style>
+<style>
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.tico{font-size:28px;width:52px;height:52px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;flex:none}
+.tico.big{width:64px;height:64px;font-size:34px}
+a.trk{color:var(--ink);display:block;overflow:hidden}
+a.trk:hover{border-color:var(--brand)}
+.tabsnav{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:14px 0 20px;flex-wrap:wrap}
+.tabsnav a{color:var(--muted);font-weight:500;padding:10px 14px;border-bottom:3px solid transparent;font-size:14px}
+.tabsnav a.on{color:var(--brand);border-color:var(--brand)}
+</style>
+<script>
+(function(){
+"use strict";
+/* ---------- данные ---------- */
+var TG={E:[8,10],A:[7,8,10],D:[7,9,10],G:[7,9,10],B:[8,10],e:[7,8,10]};
+var TGUP={E:[8,10],A:[7,8,10],D:[7,9,10],G:[7,9,10],B:[8,10],e:[7,8,10,12]};
+var TD={E:[8,10,12],A:[8,10,12],D:[9,10,12],G:[9,10,12],B:[10,12],e:[8,10,12]};
+var TV={E:[5,7,8],A:[5,7,8],D:[5,7],G:[5,7],B:[5,6,8],e:[5,7,8]};
+var TB={E:[3,5],A:[2,3,5],D:[2,3,5],G:[2,4,5],B:[3,5],e:[3,5]};
+var TA={E:[0,1,3],A:[0,2,3],D:[0,2,3],G:[0,2],B:[0,1,3],e:[0,1,3]};
+var KEYS=['до','до♯/ре♭','ре','ми♭','ми','фа','фа♯','соль','ля♭','ля','си♭','си'];
+var NOTE=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+var OPEN=[4,9,2,7,11,4], SK=['E','A','D','G','B','e'];
+
+var CONC=[
+ {id:'swing',t:'Свинг',ab:'Sw',l:1,about:'Свинг — «длинная-короткая» пульсация восьмых. Без неё любая джазовая игра звучит ровно и «по-учебному».',deps:[]},
+ {id:'fret',t:'Ноты на грифе',ab:'Гр',l:1,about:'Чтобы попадать в нужные ноты на лету, нужно знать названия нот на низких струнах.',deps:[]},
+ {id:'pos',t:'Позиции гаммы',ab:'По',l:1,about:'Пять рисунков мажорной гаммы покрывают весь гриф. Склейка позиций даёт свободу двигаться по грифу.',deps:['swing','fret']},
+ {id:'keys',t:'Другие тональности',ab:'То',l:1,about:'Рисунок позиции не привязан к ладам: сдвинув его, получаешь другую тональность. Джазовые тональности — фа, си♭, ми♭, соль, ре.',deps:['pos']},
+ {id:'chords',t:'7-аккорды',ab:'Ак',l:2,about:'Основа джазовой гармонии: maj7, m7, доминантсептаккорд и m7♭5.',deps:['swing']},
+ {id:'iivi',t:'Шеллы и ii–V–I',ab:'II',l:2,about:'ii–V–I — самая частая последовательность в джазе. Шеллы (корень, терция, септима) — минимум нот для аккорда.',deps:['chords']},
+ {id:'arp',t:'Арпеджио',ab:'Ар',l:3,about:'Арпеджио 7-аккордов дают ноты, которые «звучат» на аккорде.',deps:['pos','chords']},
+ {id:'comp',t:'Аккомпанемент',ab:'Ко',l:2,about:'Свинговый комп: короткие аккорды, акцент на 2 и 4, плюс первые стандарты в аккордах.',deps:['iivi']},
+ {id:'modes',t:'Гамма на аккорд',ab:'Лд',l:3,about:'Какая гамма играет на каком аккорде: дорийский на m7, миксолидийский на 7.',deps:['arp']},
+ {id:'guide',t:'Голосоведение',ab:'Гв',l:3,about:'Септима аккорда плавно переходит в терцию следующего. Так мелодия «ведёт» гармонию.',deps:['iivi']},
+ {id:'melody',t:'Мелодии стандартов',ab:'Ме',l:3,about:'Мелодия — главное в стандарте. Учи её по слуху или по лидшиту.',deps:['comp','guide']},
+ {id:'motif',t:'Мотивы',ab:'Мт',l:4,about:'Импровизация начинается с короткой фразы из 2–3 нот, которую повторяют и развивают.',deps:['modes','arp']},
+ {id:'improv',t:'Импровизация',ab:'Им',l:4,about:'Блюз в F — главная «песочница». Потом ii–V–I.',deps:['motif','comp']},
+ {id:'trans',t:'Выписывание на слух',ab:'Вс',l:4,about:'Выписывая чужие соло, берёшь словарь у мастеров.',deps:['improv']},
+ {id:'rep',t:'Репертуар',ab:'Рп',l:5,about:'Стандарты, которые ты можешь сыграть без шпаргалки.',deps:['melody','improv']},
+ {id:'cm',t:'Чорд-мелоди',ab:'Чм',l:5,about:'Мелодия и аккорды одной гитарой.',deps:['rep']},
+ {id:'song',t:'Свои песни',ab:'Пс',l:5,about:'Своя музыка на джазовых аккордах: прогрессия, тема, демо.',deps:['rep']}
+];
+var TREES={};TREES.jazz=[['swing','fret'],['pos'],['keys','chords'],['iivi','arp'],['comp','modes','guide'],['melody','motif'],['improv'],['trans','rep'],['cm','song']];
+CONC.forEach(function(c){c.tr='jazz';});
+var TRK=[
+ {id:'basics',t:'Основы и аккорды',e:'🎸',d:'Настройка, посадка, открытые аккорды, бой и баррэ.',col:'#4f8cff'},
+ {id:'tech',t:'Техника',e:'⚡',d:'Альтернативный ход, легато, вибрато, подтяжки и скорость.',col:'#ff7a59'},
+ {id:'theory',t:'Теория и гриф',e:'🧠',d:'Интервалы, гаммы, аккорды тональности, квинтовый круг и CAGED.',col:'#8c6bff'},
+ {id:'rock',t:'Блюз и рок',e:'🔥',d:'Пентатоника, рифы, блюз в 12 тактов и первое соло.',col:'#e5484d'},
+ {id:'jazz',t:'Джаз',e:'🎷',d:'Свинг, 7-аккорды, ii–V–I, арпеджио и импровизация.',col:'#f5a623'},
+ {id:'songs',t:'Слух и песни',e:'🎤',d:'Слух, аккомпанемент к пению и сочинение своих песен.',col:'#2fbb90'}
+];
+var LV={1:'Уровень 1',2:'Уровень 2',3:'Уровень 3',4:'Уровень 4',5:'Уровень 5'};
+var EX=[];
+function X(id,c,title,d,desc,steps,check,o){o=o||{};EX.push({id:id,c:c,t:title,d:d,desc:desc,steps:steps,check:check,req:o.req||[],bpm:o.bpm||0,tabs:o.tabs||null,mov:!!o.mov,key:o.key||0,base:o.base||0});}
+var P70='Темп 70, метроном на каждую долю.';
+/* Свинг */
+X('sw-voice','swing','Свинг голосом',1,'Почувствовать «длинная-короткая» без гитары.',['Включи метроном на 70, щелчок на каждую долю.','На каждый щелчок проговаривай пару «таа-та»: первый слог длиннее.','Сравни с ровным «та-та, та-та» и услышь разницу. Две минуты.'],'Две минуты подряд «таа-та» без сбоев.');
+X('sw-scale70','swing','Гамма Г со свингом на 70',1,'Твоя привычная гамма, но восьмые идут «длинная-короткая».',['Играй позицию Г вверх и вниз.','Каждая пара нот на долю: первая длиннее, вторая короче.',P70],'3 чистых прогона подряд на 70 со свингом.',{req:['sw-voice'],bpm:70,tabs:[{t:'Позиция Г',tab:TG}]});
+X('sw-scale90','swing','Свинг на 90',2,'Тот же свинг, но быстрее.',['Поднимай темп на 2–3 bpm в день.','Следи, чтобы пары не превращались в ровные ноты.','Если сбиваешься, вернись на 5 bpm назад.'],'3 чистых прогона подряд на 90.',{req:['sw-scale70'],bpm:90});
+X('sw-24','swing','Метроном на 2 и 4',2,'В джазе щелчки метронома попадают на 2-ю и 4-ю доли.',['Включи метроном так, чтобы щёлкала каждая вторая доля (темп вдвое медленнее).','Считай «раз-ДВА-три-ЧЕТЫРЕ»: щелчки на «ДВА» и «ЧЕТЫРЕ».','Играй позицию Г со свингом.'],'Играешь гамму ровно, держа щелчки на 2 и 4.',{req:['sw-scale70'],bpm:70});
+/* Гриф */
+X('fr-6','fret','Ноты на 6-й струне',1,'Выучить названия нот на низкой ми.',['Играй лады 0–12 и называй ноты вслух.','Опорные лады: 3 — соль, 5 — ля, 7 — си, 8 — до, 10 — ре, 12 — ми.','Потом называй ноты на случайных ладах.'],'Называешь любую ноту на 6-й струне за 2 секунды.');
+X('fr-5','fret','Ноты на 5-й струне',1,'То же на струне ля.',['Опорные лады: 2 — си, 3 — до, 5 — ре, 7 — ми, 8 — фа, 10 — соль, 12 — ля.','Играй вверх и вниз и называй ноты вслух.','Потом случайные лады.'],'Называешь любую ноту на 5-й струне за 2 секунды.',{req:['fr-6']});
+X('fr-any','fret','Любая нота за 2 секунды',2,'Быстрый поиск ноты на двух басовых струнах.',['Загадай случайную ноту (карточки или игральный кубик).','Найди её на 6-й и 5-й струнах.','Цель — 2 секунды на ноту.'],'10 нот подряд, каждая быстрее 2 секунд.',{req:['fr-5']});
+/* Позиции */
+X('pos-g','pos','Позиция Г (лады 7–10)',1,'Твоя базовая позиция до мажора: старт с до на 6-й струне, 8-й лад.',['Пальцы: 7-й лад — 1-й, 8-й — 2-й, 9-й — 3-й, 10-й — 4-й.','Играй от басовых струн к тонким и обратно.',P70],'3 чистых прогона подряд.',{bpm:70,tabs:[{t:'Позиция Г',tab:TG}],mov:true});
+X('pos-d','pos','Позиция Д (лады 9–12)',2,'Продолжение Г вверх по грифу.',['Пальцы: 9-й лад — 1-й, 10-й — 2-й, 12-й — 4-й. 8-й лад достаёшь указательным, чуть отодвинув руку назад.','Играй от басовых струн вверх и от тонких вниз.','Сначала просто привыкни к рисунку, без свинга.'],'3 чистых прогона подряд на 70.',{req:['pos-g'],bpm:70,tabs:[{t:'Позиция Д',tab:TD}],mov:true});
+X('pos-join-gd','pos','Склейка: вверх по Г, вниз по Д',2,'Вверх по Г, на 12-м ладу переезд в Д, вниз по Д.',['Играй Г вверх до 10-го лада на первой струне, добавь 12-й лад.','Скользни мизинцем с 10-го на 12-й: рука едет вверх, указательный оказывается на 9-м.','Вниз по Д; на 1-й, 5-й и 6-й струнах дотянись указательным до 8-го лада.'],'3 чистых прогона подряд на 70.',{req:['pos-d'],bpm:70,tabs:[{t:'Вверх по Г',tab:TGUP},{t:'Вниз по Д',tab:TD}],mov:true});
+X('pos-join-dg','pos','Склейка: вверх по Д, вниз по Г',2,'Обратная склейка: вверх по Д, вниз по Г.',['Играй Д вверх до 12-го лада первой струны.','Мизинцем скользни с 12-го на 10-й: указательный возвращается на 7-й лад.','Вниз по Г как обычно.'],'3 чистых прогона подряд на 70.',{req:['pos-join-gd'],bpm:70,tabs:[{t:'Вверх по Д',tab:TD},{t:'Вниз по Г',tab:TG}],mov:true});
+X('pos-v','pos','Позиция В (лады 5–8)',2,'Позиция ниже Г. Общие ноты на первых струнах дают склейку.',['Играй В вверх и вниз.','Склейка с Г: В заканчивается на 8-м ладу первой струны, дальше Г.','Темп 70.'],'3 чистых прогона подряд и одна склейка В→Г.',{req:['pos-g'],bpm:70,tabs:[{t:'Позиция В',tab:TV}],mov:true});
+X('pos-b','pos','Позиция Б (лады 2–5)',2,'Ещё ниже по грифу.',['Играй Б вверх и вниз.','Склей Б с В на общей струне.','Темп 70.'],'3 чистых прогона подряд и одна склейка Б→В.',{req:['pos-v'],bpm:70,tabs:[{t:'Позиция Б',tab:TB}],mov:true});
+X('pos-a','pos','Позиция А (лады 0–3)',2,'Самая нижняя позиция, с открытыми струнами.',['Играй А вверх и вниз.','Склей А с Б.','Темп 70.'],'3 чистых прогона подряд и одна склейка А→Б.',{req:['pos-b'],bpm:70,tabs:[{t:'Позиция А',tab:TA}],mov:true});
+X('pos-five','pos','Все 5 позиций подряд',3,'Гамма от открытых струн до 12-го лада и обратно.',['Начни в А, переходи по очереди: А → Б → В → Г → Д.','Каждый стык делай скольжением на общей струне.','Обратно в том же порядке.'],'Один прогон без остановок на 70.',{req:['pos-a','pos-join-dg'],bpm:70,tabs:[{t:'А',tab:TA},{t:'Б',tab:TB},{t:'В',tab:TV},{t:'Г',tab:TG},{t:'Д',tab:TD}],mov:true});
+/* Тональности */
+[['key-f','фа мажоре',5,'pos-join-dg'],['key-bb','си♭ мажоре',10,'key-f'],['key-eb','ми♭ мажоре',3,'key-bb'],['key-g','соль мажоре',7,'key-eb'],['key-d','ре мажоре',2,'key-g']].forEach(function(k){
+ X(k[0],'keys','Г и Д в '+k[1],2,'Тот же рисунок, сдвинутый по грифу. Диаграмма ниже сама показывает нужные лады.',['Выбери тональность в списке над диаграммой: ноты и лады пересчитаются.','Корень тональности подсвечен на диаграмме.','Сыграй Г вверх и Д вниз со свингом на 70.'],'3 чистых прогона подряд в этой тональности.',{req:[k[3]],bpm:70,tabs:[{t:'Вверх по Г',tab:TGUP},{t:'Вниз по Д',tab:TD}],mov:true,key:k[2]});
+});
+/* 7-аккорды */
+X('ch-maj7','chords','maj7 аккорды',2,'Мягкое «джазовое» звучание.',['Cmaj7: x-3-2-0-0-0.','Fmaj7: x-x-3-2-1-0.','Меняй Cmaj7 и Fmaj7 без пауз на 60.'],'Смена без пауз на 60.',{req:['sw-scale70'],bpm:60});
+X('ch-m7','chords','m7 аккорды',2,'Минорные септаккорды.',['Am7: x-0-2-0-1-0.','Dm7: x-5-7-5-6-5.','Cm7: x-3-5-3-4-3. Меняй их по кругу на 60.'],'Три аккорда подряд без пауз на 60.',{req:['ch-maj7'],bpm:60});
+X('ch-dom7','chords','Доминантсептаккорды (7)',2,'Аккорды с напряжением, которое просит разрешения.',['G7: 3-2-0-0-0-1.','C7: x-3-2-3-1-0.','D7: x-x-0-2-1-2. Меняй их по кругу на 60.'],'Три аккорда подряд без пауз на 60.',{req:['ch-m7'],bpm:60});
+X('ch-m7b5','chords','m7♭5 аккорды',2,'Полууменьшенные аккорды: второй аккорд в мажорном ii–V–I.',['Bm7♭5: x-2-3-2-3-x.','Dm7♭5: x-x-0-1-1-1.','Меняй их и сравни по звучанию с m7.'],'Смена между двумя аккордами без пауз на 60.',{req:['ch-dom7'],bpm:60});
+/* ii-V-I */
+X('iivi-c','iivi','ii–V–I в до мажоре (шеллы)',2,'Dm7 – G7 – Cmaj7: самая частая последовательность в джазе.',['Шеллы с корнем на 6-й струне, играются на струнах E-A-D-G (x — не играем).','Dm7: 10-x-10-10; G7: 3-x-3-4; Cmaj7: 8-x-9-9.','По такту на аккорд на 60.'],'Три аккорда подряд, 4 круга на 60.',{req:['ch-maj7','ch-m7','ch-dom7'],bpm:60});
+X('iivi-f','iivi','ii–V–I в фа мажоре',2,'Gm7 – C7 – Fmaj7.',['Gm7: 3-x-3-3; C7: 8-x-8-9; Fmaj7: 1-x-2-2 (струны E-A-D-G).','По такту на аккорд.','Темп 60.'],'4 круга подряд на 60.',{req:['iivi-c'],bpm:60});
+X('iivi-bb','iivi','ii–V–I в си♭ мажоре',2,'Cm7 – F7 – B♭maj7.',['Cm7: 8-x-8-8; F7: 1-x-1-2; B♭maj7: 6-x-7-7 (струны E-A-D-G).','По такту на аккорд.','Темп 60.'],'4 круга подряд на 60.',{req:['iivi-f'],bpm:60});
+X('iivi-g','iivi','ii–V–I в соль мажоре',2,'Am7 – D7 – Gmaj7.',['Am7: 5-x-5-5; D7: 10-x-10-11; Gmaj7: 3-x-4-4 (струны E-A-D-G).','По такту на аккорд.','Темп 60.'],'4 круга подряд на 60.',{req:['iivi-bb'],bpm:60});
+X('iivi-12','iivi','ii–V–I во всех 12 тональностях',3,'Двигай шеллы по кругу квинт.',['Идти по кругу квинт: до, фа, си♭, ми♭, ля♭, ре♭, фа♯, си, ми, ля, ре, соль.','Отмечай, какие тональности уже выучены.','Темп 60.'],'Все 12 тональностей без подсказок на 60.',{req:['iivi-g'],bpm:60});
+/* Аккомпанемент */
+X('cp-swing','comp','Комп со свингом',2,'Короткие аккорды с акцентом на 2 и 4.',['Играй шеллы ii–V–I коротко, «стаккато».','Акцент на 2-й и 4-й долях.','Метроном на 2 и 4.'],'4 такта комп без остановок на 70.',{req:['iivi-c','sw-24'],bpm:70});
+X('cp-leaves','comp','Autumn Leaves: аккорды',3,'Аккорды стандарта в соль миноре.',['Cm7 | F7 | B♭maj7 | E♭maj7 | Am7♭5 | D7 | Gm | Gm.','Играй со свингом, акцент на 2 и 4.','Начни на 60, затем 80, затем 100.'],'Круг без остановок на 100.',{req:['cp-swing'],bpm:100});
+X('cp-bossa','comp','Blue Bossa: аккорды',3,'Аккорды стандарта в до миноре.',['Cm7 | Cm7 | Fm7 | Fm7 | Dm7♭5 | G7 | Cm7 | Cm7.','Играй ровно, без свинга: это босса-нова.','Темп 100.'],'Круг без остановок на 100.',{req:['cp-swing','ch-m7b5'],bpm:100});
+/* Арпеджио */
+X('ar-cmaj7','arp','Арпеджио Cmaj7',2,'Ноты до, ми, соль, си.',['Найди эти ноты в позиции Г.','Играй вверх и вниз восьмыми со свингом.','Начни с корня, потом с терции.'],'Чисто на 70 вверх и вниз.',{req:['pos-g','ch-maj7'],bpm:70});
+X('ar-dm7','arp','Арпеджио Dm7',2,'Ноты ре, фа, ля, до.',['Найди ноты в позиции Г.','Играй вверх и вниз со свингом.','Начни с корня, потом с терции.'],'Чисто на 70.',{req:['ar-cmaj7'],bpm:70});
+X('ar-g7','arp','Арпеджио G7',2,'Ноты соль, си, ре, фа.',['Найди ноты в позиции Г.','Играй вверх и вниз со свингом.','Следи за нотой фа (септима).'],'Чисто на 70.',{req:['ar-dm7'],bpm:70});
+X('ar-bm7b5','arp','Арпеджио Bm7♭5',3,'Ноты си, ре, фа, ля.',['Найди ноты в позиции Г.','Играй вверх и вниз со свингом.','Сравни звучание с Dm7.'],'Чисто на 70.',{req:['ar-g7','ch-m7b5'],bpm:70});
+X('ar-iivi','arp','Арпеджио ii–V–I',3,'Dm7 → G7 → Cmaj7, по такту на аккорд.',['Играй арпеджио каждого аккорда на один такт.','Следи за плавным переходом: септима → терция.','Метроном на 2 и 4.'],'4 круга без остановок на 70.',{req:['ar-g7','iivi-c'],bpm:70});
+/* Гамма на аккорд */
+X('md-dorian','modes','Дорийский на m7',2,'На Dm7 играй ноты до мажора, начиная с ре.',['Позиции Г и Д подходят: просто начинай и заканчивай на ре.','Играй под аккорд Dm7.','Слушай, как «светлый» минор звучит иначе, чем натуральный.'],'60 секунд без остановок под Dm7.',{req:['ar-dm7']});
+X('md-mixo','modes','Миксолидийский на 7',2,'На G7 играй ноты до мажора, начиная с соль.',['Начинай и заканчивай на соль.','Играй под аккорд G7.','Слушай ноту фа: она создаёт напряжение.'],'60 секунд без остановок под G7.',{req:['ar-g7']});
+X('md-match','modes','Подбор гаммы к аккорду',3,'Для каждого аккорда в ii–V–I называй нужную гамму и играй её.',['Dm7 → дорийский; G7 → миксолидийский; Cmaj7 → ионийский (мажор).','Играй по такту на гамму.','Попробуй в фа мажоре.'],'ii–V–I в двух тональностях со сменой гамм.',{req:['md-dorian','md-mixo']});
+/* Голосоведение */
+X('gv-37','guide','3→7: терция в септиму',3,'Септима аккорда плавно переходит в терцию следующего.',['В Dm7 септима — до; в G7 терция — си: до → си.','Септима G7 — фа; терция Cmaj7 — ми: фа → ми.','Играй эти ноты на фоне аккордов.'],'Слышишь и играешь 3→7 в ii–V–I.',{req:['iivi-c']});
+X('gv-keys','guide','Голосоведение в 3 тональностях',3,'То же в фа и си♭ мажорах.',['Найди септимы и терции в каждом ii–V–I.','Играй ноты 7→3 на фоне аккордов.','Работай на 60.'],'Играешь 7→3 в трёх тональностях.',{req:['gv-37','iivi-f','iivi-bb'],bpm:60});
+/* Мелодии */
+X('me-leaves','melody','Мелодия Autumn Leaves',3,'Мелодия стандарта.',['Найди мелодию по слуху или в сборнике (лидшите).','Сыграй мелодию со свингом.','Потом попеременно играй аккорды и мелодию.'],'Мелодия без остановок на 100.',{req:['cp-leaves','ar-dm7'],bpm:100});
+X('me-bossa','melody','Мелодия Blue Bossa',3,'Мелодия стандарта.',['Найди мелодию по слуху или в сборнике.','Сыграй её ровно, без свинга.','Потом попеременно играй аккорды и мелодию.'],'Мелодия без остановок на 100.',{req:['cp-bossa'],bpm:100});
+X('me-allofme','melody','Мелодия All of Me',3,'Мелодия стандарта.',['Найди мелодию по слуху.','Сыграй со свингом.','Потом аккорды.'],'Мелодия без остановок на 100.',{req:['me-leaves'],bpm:100});
+X('me-fly','melody','Мелодия Fly Me to the Moon',3,'Мелодия стандарта.',['Найди мелодию по слуху.','Сыграй со свингом.','Потом аккорды.'],'Мелодия без остановок на 100.',{req:['me-allofme'],bpm:100});
+/* Мотивы */
+X('mt-2note','motif','Фраза из 2–3 нот',2,'Придумай короткую фразу и повторяй её на аккордах.',['Выбери 2–3 ноты из арпеджио.','Повторяй фразу в такт аккорду.','Меняй ритм фразы, но не ноты.'],'Играешь фразу в такт 1 минуту без остановок.',{req:['ar-cmaj7']});
+X('mt-chordtone','motif','Нота аккорда на сильной доле',3,'Сильные доли (1 и 3) — ноты аккорда.',['Выбери аккорд и его арпеджио.','Играй восьмыми: на 1 и 3 — ноты аккорда, между ними — любая нота гаммы.','Повтори на ii–V–I.'],'ii–V–I с нотами аккорда на сильных долях.',{req:['mt-2note','ar-g7']});
+X('mt-enclose','motif','Окружение (enclosure)',3,'Подойди к ноте аккорда снизу и сверху на полтона.',['Выбери целевую ноту (терцию аккорда).','Сыграй ноту на полтона выше, потом на полтона ниже, потом цель.','Применяй на всех аккордах ii–V–I.'],'Окружение на каждом аккорде ii–V–I.',{req:['mt-chordtone']});
+/* Импровизация */
+X('im-blues','improv','Блюз в F: аккомпанемент',2,'Основа первых импровизаций.',['F7 | B♭7 | F7 | Cm7 F7 | B♭7 | B°7 | F7 | Am7 D7 | Gm7 | C7 | F7 D7 | Gm7 C7.','Играй шеллами со свингом.','Темп 80.'],'3 круга без остановок на 80.',{req:['cp-swing','iivi-f'],bpm:80});
+X('im-1chorus','improv','Соло: 1 хорус блюза в F',3,'Первое соло.',['Включи минус (iReal Pro).','Играй фразы из 2–3 нот, на сильных долях — ноты аккорда.','Один хорус = 12 тактов.'],'Один хорус без остановок на 80.',{req:['im-blues','mt-chordtone'],bpm:80});
+X('im-2chorus','improv','Соло: 2 хоруса под минус',3,'Два хоруса без остановок.',['Первый хорус — фразы, второй — развивай то, что сыграла в первом.','Темп 80–100.','Запиши себя на телефон.'],'Два хоруса без остановок.',{req:['im-1chorus'],bpm:100});
+X('im-iivi','improv','Соло по ii–V–I в до мажоре',3,'Короткое соло по самой частой последовательности.',['Минус на ii–V–I.','Следи за ведением голоса: 7→3.','Играй 4 круга.'],'4 круга без остановок.',{req:['im-1chorus','gv-37']});
+/* Выписывание */
+X('tr-4','trans','Выписать 4 такта соло',3,'Выписать на слух четыре такта.',['Выбери соло Wes Montgomery, Grant Green или Charlie Christian.','Замедли запись и подбери 4 такта по слуху.','Запиши в табулатуре.'],'4 такта записаны и играются.',{req:['im-1chorus']});
+X('tr-play','trans','Сыграть выписанное под запись',3,'Играй вместе с записью.',['Замедли запись до 70%.','Играй выписанное вместе с ней.','Потом на полной скорости.'],'Выписанное играется в такт записи.',{req:['tr-4']});
+X('tr-8','trans','Выписать 8 тактов',3,'То же для 8 тактов.',['Выбери соло.','Подбери по слуху.','Запиши и сыграй.'],'8 тактов записаны и играются.',{req:['tr-play']});
+/* Репертуар */
+X('rp-3','rep','3 стандарта наизусть',3,'Мелодия, аккорды и соло без шпаргалки.',['Выбери три стандарта.','Играй мелодию и аккорды наизусть.','Соло — хотя бы один хорус.'],'Три стандарта подряд без шпаргалки.',{req:['me-leaves','me-bossa','me-allofme']});
+X('rp-8','rep','8 стандартов в голове',3,'Репертуар из восьми стандартов.',['Добавь ещё пять стандартов.','Повторяй репертуар раз в неделю.','Записывай, что забываешь.'],'Восемь стандартов подряд без шпаргалки.',{req:['rp-3','me-fly']});
+/* Чорд-мелоди */
+X('cm-4','cm','Чорд-мелоди: 4 такта',3,'Мелодия и аккорды одной гитарой.',['Выбери 4 такта стандарта.','Найди аккорд под каждую ноту мелодии.','Играй со свингом.'],'4 такта чисто на 70.',{req:['rp-3','gv-37'],bpm:70});
+X('cm-tune','cm','Чорд-мелоди: целый стандарт',3,'Вся мелодия с аккордами.',['Разбери стандарт на фразы.','Подбери аккорды к каждой.','Играй целиком.'],'Целый стандарт без остановок.',{req:['cm-4']});
+/* Свои песни */
+X('sg-prog','song','Своя прогрессия ii–V–I',2,'Придумай 4–8 тактов на джазовых аккордах.',['Выбери тональность.','Построй прогрессию из ii–V–I.','Запиши аккорды.'],'4–8 тактов записаны и играются.',{req:['rp-3']});
+X('sg-tune','song','Своя тема на этих аккордах',3,'Придумай мелодию на свою прогрессию.',['Играй аккорды.','Напой или сыграй мелодию.','Запиши ноты.'],'Тема записана и играется.',{req:['sg-prog']});
+X('sg-rec','song','Записать демо',2,'Запиши свою тему.',['Запиши аккорды и мелодию.','Прослушай и отметь, что хочешь улучшить.','Сохрани запись.'],'Демо записано.',{req:['sg-tune']});
+/* ===== новые направления ===== */
+var PM1={E:[5,8],A:[5,7],D:[5,7],G:[5,7],B:[5,8],e:[5,8]};
+var PM2={E:[8,10],A:[7,10],D:[7,10],G:[7,9],B:[8,10],e:[8,10]};
+var PMB={E:[5,8],A:[5,6,7],D:[5,7],G:[5,7,8],B:[5,8],e:[5,8]};
+CONC.push(
+ {id:'b-setup',tr:'basics',t:'Настройка и посадка',ab:'На',l:1,about:'Строй и удобная посадка — основа чистого звучания. Без них даже правильные аккорды «фальшивят».',deps:[]},
+ {id:'b-open',tr:'basics',t:'Открытые аккорды',ab:'От',l:1,about:'Базовый набор аккордов: на нём построены тысячи песен.',deps:['b-setup']},
+ {id:'b-strum',tr:'basics',t:'Бой и ритм',ab:'Бо',l:2,about:'Ритм делает песню песней. Начинай с ровного боя и добавляй акценты.',deps:['b-open']},
+ {id:'b-barre',tr:'basics',t:'Баррэ и квинтаккорды',ab:'Бр',l:3,about:'Баррэ открывает аккорды в любом месте грифа, а квинтаккорды — основа рока.',deps:['b-open','b-strum']},
+ {id:'t-alt',tr:'tech',t:'Альтернативный ход',ab:'Ал',l:1,about:'Ход вниз-вверх даёт скорость и ровность. Главное — рука качается постоянно.',deps:[]},
+ {id:'t-leg',tr:'tech',t:'Легато',ab:'Лг',l:2,about:'Хаммер-он и пулл-офф: ноты звучат без удара медиатором, получаются плавными и быстрыми.',deps:['t-alt']},
+ {id:'t-expr',tr:'tech',t:'Выразительность',ab:'Вы',l:2,about:'Вибрато, подтяжки и слайды делают звук «поющим».',deps:['t-alt']},
+ {id:'t-speed',tr:'tech',t:'Скорость и чистота',ab:'Ск',l:3,about:'Скорость растёт из медленной и точной игры. Метроном — главный инструмент.',deps:['t-leg','t-expr']},
+ {id:'th-int',tr:'theory',t:'Интервалы',ab:'Ин',l:1,about:'Интервал — расстояние между нотами. Все гаммы и аккорды строятся из интервалов.',deps:[]},
+ {id:'th-scale',tr:'theory',t:'Мажор и минор',ab:'Мм',l:2,about:'Мажорная и минорная гаммы — основа большинства музыки.',deps:['th-int']},
+ {id:'th-chord',tr:'theory',t:'Аккорды тональности',ab:'Ат',l:3,about:'Из гаммы строятся трезвучия: так появляются аккорды тональности и прогрессии.',deps:['th-scale']},
+ {id:'th-circle',tr:'theory',t:'Квинтовый круг',ab:'Кк',l:3,about:'Круг квинт показывает связи между тональностями и их знаки.',deps:['th-scale']},
+ {id:'th-caged',tr:'theory',t:'CAGED',ab:'CA',l:4,about:'Пять форм аккорда (C-A-G-E-D) покрывают весь гриф.',deps:['th-chord','th-circle']},
+ {id:'r-pent',tr:'rock',t:'Пентатоника',ab:'Пн',l:1,about:'Минорная пентатоника — главный блюзово-рок-инструмент: пять нот, которые звучат хорошо почти везде.',deps:[]},
+ {id:'r-power',tr:'rock',t:'Рифы',ab:'Рф',l:1,about:'Квинтаккорды и глушение ладонью — основа гитарных рифов.',deps:[]},
+ {id:'r-blues',tr:'rock',t:'12-тактовый блюз',ab:'Бл',l:2,about:'12 тактов — самая распространённая форма в блюзе и роке.',deps:['r-pent','r-power']},
+ {id:'r-solo',tr:'rock',t:'Первое соло',ab:'Со',l:3,about:'Фразы, подтяжки и вопрос-ответ превращают гамму в соло.',deps:['r-blues']},
+ {id:'s-ear',tr:'songs',t:'Слух',ab:'Сл',l:1,about:'Слух — самый важный музыкальный инструмент. Он растёт от ежедневных коротких упражнений.',deps:[]},
+ {id:'s-acc',tr:'songs',t:'Аккомпанемент',ab:'Ак',l:2,about:'Аккорды, ритм и пение вместе: так звучат песни.',deps:['s-ear']},
+ {id:'s-write',tr:'songs',t:'Сочинение песен',ab:'Сч',l:3,about:'Прогрессия, мелодия, текст и структура: по шагам.',deps:['s-acc']}
+);
+TREES.basics=[['b-setup'],['b-open'],['b-strum'],['b-barre']];
+TREES.tech=[['t-alt'],['t-leg','t-expr'],['t-speed']];
+TREES.theory=[['th-int'],['th-scale'],['th-chord','th-circle'],['th-caged']];
+TREES.rock=[['r-pent','r-power'],['r-blues'],['r-solo']];
+TREES.songs=[['s-ear'],['s-acc'],['s-write']];
+/* Основы и аккорды */
+X('b-tune','b-setup','Настройка по тюнеру',1,'Строй: ми, ля, ре, соль, си, ми (E A D G B e).',['Включи тюнер (приложение или клипса).','Настраивай струны по очереди от 6-й к 1-й.','Проверь всё ещё раз: настройка одной струны сбивает соседние.'],'Все 6 струн в строю, проверено вторым кругом.');
+X('b-posture','b-setup','Посадка и руки',1,'Удобная посадка убирает зажимы и боль в руках.',['Сядь на край стула, гитара лежит на бедре.','Плечи расслаблены, запястье левой руки прямое, большой палец за грифом.','Играй гамму 2 минуты и проверь, нет ли напряжения в плечах.'],'10 минут игры без боли и напряжения.',{req:['b-tune']});
+X('b-pick','b-setup','Ровный ход медиатором',1,'Основа ритма и скорости.',['Выбери открытую струну.','Играй вниз-вверх восьмыми на метроном 60.','Повышай темп на 5 bpm, пока ход ровный.'],'Ровный ход 1 минуту на 80.',{req:['b-posture'],bpm:80});
+X('b-em-am','b-open','Аккорды Em и Am',1,'Два самых простых аккорда.',['Em: 0-2-2-0-0-0.','Am: x-0-2-2-1-0.','Меняй их по кругу на 60. Каждая струна должна звучать чисто.'],'Смена без пауз на 60, все струны звучат.',{req:['b-posture'],bpm:60});
+X('b-c-g-d','b-open','Аккорды C, G, D',2,'Три главных открытых аккорда.',['C: x-3-2-0-1-0.','G: 3-2-0-0-0-3.','D: x-x-0-2-3-2. Меняй по кругу на 60.'],'Три аккорда без пауз на 60.',{req:['b-em-am'],bpm:60});
+X('b-e-a','b-open','Аккорды E и A',2,'Ещё два открытых аккорда.',['E: 0-2-2-1-0-0.','A: x-0-2-2-2-0.','Играй E–A–D–A на 60.'],'Четыре аккорда по кругу без пауз на 60.',{req:['b-c-g-d'],bpm:60});
+X('b-change','b-open','Смена аккордов: C–G–Am–Em',2,'Плавные смены без остановки ритма.',['По аккорду на такт.','Начни на 60, затем 80.','Следи, чтобы смена не прерывала ритм.'],'4 круга без остановки на 80.',{req:['b-e-a'],bpm:80});
+X('b-strum-down','b-strum','Бой вниз на четыре',1,'Ровная пульсация.',['Бей вниз на каждую долю: 1-2-3-4.','Играй Em, затем Am.','Метроном 60.'],'1 минута ровного боя на 60.',{req:['b-em-am'],bpm:60});
+X('b-strum-pat','b-strum','Классический бой',2,'Вниз, вниз-вверх, вверх, вниз-вверх: универсальный ритм.',['Счёт: раз, два-и, (три) и, четыре-и. Движения: вниз, вниз-вверх, вверх, вниз-вверх.','Рука качается постоянно, пропуски идут в воздухе.','Сыграй на Em и Am на 60.'],'1 минута боя без сбоя на 70.',{req:['b-strum-down'],bpm:70});
+X('b-song1','b-strum','Куплет в G–D–Em–C',2,'Самая частая прогрессия в песнях (I–V–vi–IV).',['Прогрессия: G | D | Em | C, по такту на аккорд.','Играй классическим боем на 70.','Спой или проговори любую песню на этих аккордах.'],'4 круга подряд на 70 без остановки.',{req:['b-strum-pat','b-c-g-d'],bpm:70});
+X('b-capo','b-strum','Каподастр',1,'Тот же аккорд в другой тональности.',['Поставь каподастр на 2-й лад.','Сыграй G–D–Em–C теми же формами: теперь это A–E–F♯m–D.','Попробуй на 4-м ладу и сравни высоту.'],'Играешь ту же прогрессию в трёх тональностях.',{req:['b-song1']});
+X('b-f','b-barre','Аккорд F (малое баррэ)',3,'Первое баррэ, которое всем даётся тяжело.',['F: 1-3-3-2-1-1 (баррэ на 1-м ладу).','Прижимай струны ближе к ладу, а не к середине.','Каждую струну проверь отдельно.'],'Все 6 струн звучат чисто, 10 раз подряд.',{req:['b-change']});
+X('b-barre-m','b-barre','Баррэ Bm и Am',3,'Баррэ в разных местах грифа.',['Bm: x-2-4-4-3-2.','Am по форме Em на 5-м ладу: 5-7-7-5-5-5.','Меняй между ними на 60.'],'Смена Bm ↔ Am без пауз на 60.',{req:['b-f'],bpm:60});
+X('b-power','b-barre','Квинтаккорды (power chords)',2,'Два-три звука: основа рока.',['G5: 3-5-5 (струны E-A-D). A5: 5-7-7. C5: x-3-5-5 (струны E-A-D-G).','Играй только три нижние струны, остальные глуши.','Меняй G5–A5–C5 на 80.'],'Смена G5–A5–C5 без пауз на 80.',{req:['b-em-am'],bpm:80});
+/* Техника */
+X('t-alt1','t-alt','Ход вниз-вверх на одной струне',1,'Первая ступень ровного хода.',['Выбери открытую струну.','Играй вниз-вверх восьмыми на 60.','Рука качается постоянно, даже на паузах.'],'1 минута ровно на 70.',{bpm:70});
+X('t-alt2','t-alt','Смена струн',2,'Удары вниз и вверх звучат одинаково.',['Играй пары струн: 3-я и 2-я, вниз-вверх.','Смена струны не должна менять громкость.','Темп 60, затем 70.'],'1 минута на 70 без сбоя.',{req:['t-alt1'],bpm:70});
+X('t-chrom','t-alt','Хроматика 1-2-3-4',2,'Базовое упражнение на пальцы.',['Пальцы 1-2-3-4 на 5–8 ладах одной струны.','Переходи на следующую струну, затем обратно.','Темп 60, затем 70, затем 80.'],'2 минуты без пропуска нот на 70.',{req:['t-alt2'],bpm:70});
+X('t-mute','t-alt','Глушение лишних струн',2,'Чистота звука: никаких посторонних звонов.',['Играй хроматику на одной струне.','Нетронутые струны глуши пальцами или ладонью.','Запиши минуту игры и послушай.'],'Нет лишних звуков на записи 1 минуты.',{req:['t-alt1']});
+X('t-ham','t-leg','Хаммер-он',1,'Нота звучит от удара пальцем по ладу.',['Сыграй открытую струну, затем «ударь» пальцем на 2-й лад.','Звук должен быть громким и чистым.','Повтори на каждой струне.'],'Каждая струна: открытая → 2-й лад, звучит чисто.',{req:['t-alt1']});
+X('t-pull','t-leg','Пулл-офф',1,'Нота звучит, когда палец «стягивает» струну.',['Прижми 2-й лад, сыграй, затем сними палец вбок, дёрнув струну.','Нота ниже должна звучать так же громко.','Повтори на каждой струне.'],'Каждая струна: 2-й лад → открытая, звучит чисто.',{req:['t-ham']});
+X('t-trill','t-leg','Трели 1-2, 2-3, 3-4',2,'Тренировка слабых пальцев.',['Сыграй трель 1-2 на одной струне: хаммер-он, пулл-офф, снова хаммер-он.','Потом пары 2-3 и 3-4.','Темп 60, затем 80.'],'30 секунд трели на каждой паре пальцев.',{req:['t-pull'],bpm:80});
+X('t-vib','t-expr','Вибрато',2,'Нота «поёт».',['Зажми ноту и качай струну вверх-вниз, поворачивая запястье, как ручку двери.','Попробуй медленное и быстрое вибрато.','Играй длинные ноты на 7-м ладу 2-й струны.'],'Ровное вибрато на длинной ноте 5 секунд.',{req:['t-alt1']});
+X('t-bend','t-expr','Подтяжка на тон',3,'Подтяни струну так, чтобы нота выросла на целый тон.',['Подтяни струну безымянным пальцем, поддерживая его указательным и средним.','Проверь высоту: сыграй целевую ноту (на 2 лада выше) и сравни.','Играй на 7-м ладу 3-й струны, цель — 9-й лад.'],'Подтяжка попадает в целевую ноту 8 из 10 раз.',{req:['t-vib']});
+X('t-slide','t-expr','Слайды',1,'Скольжение между нотами.',['Сыграй ноту и скользни на 2–3 лада вверх, не отпуская струну.','Потом вниз.','Попробуй слайд в ноту и слайд с ноты.'],'Слайд попадает точно на нужный лад 10 из 10.',{req:['t-alt1']});
+X('t-sp1','t-speed','Хроматика на 100',3,'Скорость через чистоту.',['Играй хроматику с метрономом 100.','Если сбиваешься, снизь темп на 5.','Поднимай по 2–3 bpm в день.'],'2 минуты без пропусков на 100.',{req:['t-chrom','t-trill'],bpm:100});
+X('t-sp2','t-speed','Гамма восьмыми на 100',3,'Скорость на гамме.',['Любая позиция мажорной гаммы.','Играй вверх и вниз восьмыми.','Метроном 100.'],'3 чистых прогона подряд на 100.',{req:['t-sp1'],bpm:100});
+X('t-sp3','t-speed','Триоли на 90',3,'Три ноты на долю.',['Играй по три ноты на долю (триоли).','Хаммер-он и пулл-офф разрешены.','Метроном 90.'],'3 чистых прогона подряд на 90.',{req:['t-sp2'],bpm:90});
+/* Теория и гриф */
+X('th-i-names','th-int','Названия интервалов',1,'Малая и большая терция, кварта, квинта, секста, септима, октава.',['Выучи число полутонов: м2 — 1, б2 — 2, м3 — 3, б3 — 4, ч4 — 5, ч5 — 7, м6 — 8, б6 — 9, м7 — 10, б7 — 11, октава — 12.','Найди каждый интервал от ноты ми на 6-й струне.','Запиши шпаргалку и проверь себя.'],'Называешь интервал по числу полутонов без шпаргалки.');
+X('th-i-fret','th-int','Интервалы на грифе',2,'Закономерности расположения интервалов.',['Квинта от ноты на 6-й струне: на 5-й струне на 2 лада выше (пример: соль на 3-м ладу → ре на 5-м).','Октава: на 4-й струне на 2 лада выше (соль на 3-м → соль на 5-м).','Проверь на нотах ми и ля.'],'Находишь квинту и октаву от любой ноты за 3 секунды.',{req:['th-i-names']});
+X('th-major','th-scale','Формула мажорной гаммы',1,'Тон-тон-полутон-тон-тон-тон-полутон.',['Запомни формулу: Т-Т-П-Т-Т-Т-П.','Построй гамму от соль на 6-й струне (лады 3-5-7-8-10-12-14-15): соль, ля, си, до, ре, ми, фа♯, соль.','Построй гамму от ля.'],'Строишь мажорную гамму от любой ноты 6-й струны.',{req:['th-i-names']});
+X('th-minor','th-scale','Натуральный минор',2,'Тон-полутон-тон-тон-полутон-тон-тон.',['Запомни формулу: Т-П-Т-Т-П-Т-Т.','Построй ля минор на 6-й струне (лады 5-7-8-10-12-13-15-17).','Сравни со звучанием до мажора.'],'Строишь минорную гамму от любой ноты 6-й струны.',{req:['th-major']});
+X('th-rel','th-scale','Параллельные тональности',2,'У каждого мажора есть родственный минор.',['Параллельный минор начинается на 6-й ступени мажора: до мажор ↔ ля минор.','Найди 6-ю ступень в соль мажоре (ми) и построй ми минор.','Назови пары: фа — ре минор, ре — си минор.'],'Называешь параллельный минор для 6 тональностей.',{req:['th-minor']});
+X('th-triads','th-chord','Трезвучия: мажор и минор',2,'Три ноты: корень, терция, квинта.',['Мажорное: 1-3-5 (до-ми-соль); минорное: 1-♭3-5 (до-ми♭-соль).','Построй C, Cm, G, Gm.','Сыграй каждое арпеджио на грифе.'],'Строишь мажорное и минорное трезвучие от любой ноты.',{req:['th-major']});
+X('th-diatonic','th-chord','Аккорды тональности',3,'Семь аккордов, которые строятся на ступенях гаммы.',['В мажоре: I, IV, V — мажорные; ii, iii, vi — минорные; vii° — уменьшенное.','В до мажоре: C, Dm, Em, F, G, Am, Bdim.','Сыграй их по порядку.'],'Строишь ряд аккордов в 3 тональностях.',{req:['th-triads','th-minor']});
+X('th-prog','th-chord','Прогрессии I–IV–V и I–V–vi–IV',2,'Две самые частые прогрессии.',['В до мажоре: C–F–G и C–G–Am–F.','Сыграй по такту на аккорд на 70.','Те же прогрессии в соль мажоре: G–C–D и G–D–Em–C.'],'Играешь обе прогрессии в двух тональностях на 70.',{req:['th-diatonic'],bpm:70});
+X('th-circle1','th-circle','Построить круг квинт',2,'Каждая следующая нота на квинту выше.',['Запиши круг: до, соль, ре, ля, ми, си, фа♯, ... в одну сторону; до, фа, си♭, ми♭, ля♭, ре♭ в другую.','Каждая следующая нота на квинту выше (или на кварту ниже).','Найди соседей для до мажора: фа и соль.'],'Рисуешь круг квинт по памяти.',{req:['th-major']});
+X('th-keys','th-circle','Знаки в тональностях',3,'Сколько диезов и бемолей в тональности.',['Запомни: соль — 1♯, ре — 2♯, ля — 3♯; фа — 1♭, си♭ — 2♭, ми♭ — 3♭.','Порядок диезов: фа, до, соль, ре. Порядок бемолей: си, ми, ля.','Проверь себя на карточках.'],'Называешь знаки для 6 тональностей без подсказки.',{req:['th-circle1']});
+X('th-caged-shapes','th-caged','Пять форм аккорда C-A-G-E-D',3,'Пять форм одного аккорда по всему грифу.',['Все пять форм дают аккорд до мажор: C (x-3-2-0-1-0), A (x-3-5-5-5-3), G (8-7-5-5-5-8), E (8-10-10-9-8-8), D (x-x-10-12-13-12).','Сыграй каждую форму по очереди.','Найди корень в каждой форме.'],'Играешь все 5 форм аккорда до мажор.',{req:['th-diatonic']});
+X('th-caged-link','th-caged','Связать формы на грифе',3,'Формы идут по грифу в порядке C → A → G → E → D.',['Расположи формы по грифу снизу вверх: C → A → G → E → D.','Найди общие ноты между соседними формами.','Играй 4 такта аккорда в каждой форме.'],'Проходишь все 5 форм подряд без остановок.',{req:['th-caged-shapes']});
+/* Блюз и рок */
+X('r-pm1','r-pent','Минорная пентатоника: форма 1',1,'Пять нот, которые звучат хорошо почти всегда. Здесь ля минор.',['Пальцы: 5-й лад — 1-й, 7-й — 3-й, 8-й — 4-й.','Играй вверх и вниз восьмыми.','Выбери тональность в списке и найди форму на другом ладу.'],'3 чистых прогона подряд на 70.',{bpm:70,tabs:[{t:'Форма 1',tab:PM1}],mov:true,base:9,key:9});
+X('r-pm2','r-pent','Минорная пентатоника: форма 2',2,'Продолжение формы 1 вверх по грифу.',['Форма 2 начинается там, где кончается форма 1.','Склей: форма 1 вверх, форма 2 вниз.','Темп 70.'],'3 чистых прогона подряд на 70.',{req:['r-pm1'],bpm:70,tabs:[{t:'Форма 2',tab:PM2}],mov:true,base:9,key:9});
+X('r-blues-sc','r-pent','Блюзовая гамма (♭5)',2,'К пентатонике добавлена одна «блюзовая» нота.',['К форме 1 добавь ноту ♭5 (на схеме — лишняя нота на 6-м ладу 5-й струны и на 8-м ладу 3-й).','Играй вверх и вниз, задержись на блюзовой ноте.','Сыграй простой лик с ней.'],'3 чистых прогона подряд на 70.',{req:['r-pm1'],bpm:70,tabs:[{t:'Блюзовая гамма',tab:PMB}],mov:true,base:9,key:9});
+X('r-palm','r-power','Глушение ладонью (palm mute)',1,'Глухие удары, которые «делают» рифф.',['Положи ребро ладони правой руки на струны у подставки.','Играй восьмыми на 6-й струне: звук глухой, но с высотой.','Чередуй глушёные и открытые удары.'],'Ровное глушение 1 минуту на 100.',{bpm:100});
+X('r-riff1','r-power','Простой рифф: E5–G5–A5',2,'Рок-рифф из квинтаккордов.',['E5: 0-2-2 (струны E-A-D). G5: 3-5-5. A5: 5-7-7.','Ритм: восьмые, на E5 — глушение.','Темп 90.'],'Рифф без остановок 4 круга на 90.',{req:['b-power','r-palm'],bpm:90});
+X('r-12','r-blues','Блюз 12 тактов в A',2,'Классическая форма блюза.',['A7: x-0-2-0-2-0; D7: x-x-0-2-1-2; E7: 0-2-0-1-0-0.','12 тактов: A7 ×4 | D7 ×2, A7 ×2 | E7, D7, A7, E7.','Играй шаффлом (длинная-короткая) на 80.'],'3 круга без остановок на 80.',{req:['r-pm1'],bpm:80});
+X('r-shuffle','r-blues','Блюзовый шаффл',2,'Ритм «длинная-короткая» на одном аккорде.',['Играй восьмые со свингом (длинная-короткая) на одном аккорде.','Акцент на 2 и 4.','Темп 80.'],'1 минута ровного шаффла на 80.',{req:['r-12'],bpm:80});
+X('r-lick1','r-blues','Три лика на пентатонике',2,'Свои короткие фразы.',['Придумай три фразы по 4 ноты из формы 1.','Повтори каждую 4 раза на фоне A7.','Запиши их цифрами.'],'Три лика записаны и играются.',{req:['r-pm1']});
+X('r-solo1','r-solo','Соло на блюзе 12 тактов',3,'Первое соло.',['Включи минус (или записанные аккорды).','Используй три своих лика и блюзовую ноту.','Один хорус = 12 тактов.'],'Один хорус без остановок на 80.',{req:['r-12','r-lick1','r-blues-sc'],bpm:80});
+X('r-call','r-solo','Вопрос-ответ',3,'Фраза-вопрос и фраза-ответ.',['Сыграй короткую фразу-вопрос, затем фразу-ответ.','Пауза между ними — часть музыки.','Играй 12 тактов.'],'12 тактов в стиле вопрос-ответ.',{req:['r-solo1']});
+X('r-bend-solo','r-solo','Подтяжки в соло',3,'Добавь подтяжки в ключевых местах.',['Добавь подтяжку на целый тон в ключевых местах фразы.','Проверяй высоту: сыграй целевую ноту без подтяжки и сравни.','Один хорус 12 тактов.'],'Хорус с тремя точными подтяжками.',{req:['r-solo1']});
+/* Слух и песни */
+X('s-maj-min','s-ear','Мажор или минор на слух',1,'Различать светлое и грустное звучание.',['Играй аккорды C и Cm по очереди, запоминая звучание.','Попроси включить случайный аккорд (приложение или друг) и угадай.','Играй простые песни и называй лад.'],'9 из 10 верных.');
+X('s-int','s-ear','Интервалы на слух',2,'Узнавать расстояние между двумя звуками.',['Подбери «опорные» песни для интервалов: квинты, октавы и малой терции.','Играй два звука подряд и называй интервал.','Начни с ч5, октавы и б3.'],'Узнаёшь 3 интервала 8 из 10.',{req:['s-maj-min']});
+X('s-pick','s-ear','Подобрать мелодию по слуху',2,'Найти мелодию на грифе.',['Выбери простую мелодию из 3–5 нот.','Найди первую ноту, затем остальные.','Сыграй её без подсказок.'],'Мелодия подобрана и играется.',{req:['s-int']});
+X('s-fp','s-acc','Простой перебор',2,'Аккомпанемент пальцами.',['Большой палец играет бас (6-я, 5-я или 4-я струна), остальные пальцы — три тонкие струны.','Паттерн: бас — 3-я — 2-я — 1-я — 2-я — 3-я (шесть нот, восьмыми).','Играй на Am, C, G, Em. Темп 60.'],'Перебор на 4 аккордах без остановок на 60.',{req:['s-maj-min'],bpm:60});
+X('s-sing','s-acc','Пение под гитару',3,'Играть и петь вместе.',['Выбери песню с двумя-тремя аккордами.','Сначала спой мелодию без гитары, потом гитару без пения.','Сыграй и спой вместе на 60.'],'Куплет целиком без остановок.',{req:['s-fp']});
+X('s-prog','s-write','Прогрессия из 4 аккордов',1,'Основа песни.',['Выбери тональность и четыре аккорда из неё (I, IV, V, vi).','Сыграй по такту на аккорд.','Запиши прогрессию.'],'Прогрессия записана и играется на 70.',{req:['s-maj-min'],bpm:70});
+X('s-melody','s-write','Мелодия на прогрессию',2,'Мелодия к своим аккордам.',['Играй прогрессию, напевай «ла-ла».','Найди мотив из 3–4 нот.','Запиши ноты или запись голоса.'],'Мотив из 3–4 нот записан и играется.',{req:['s-prog']});
+X('s-lyrics','s-write','Текст и ритм фраз',2,'Слова на мелодию.',['Напиши 4 строки на тему.','Проговори строки в ритме мелодии.','Подгони слова под ударные ноты.'],'4 строки спеваются на мелодию без остановок.',{req:['s-melody']});
+X('s-struct','s-write','Структура: куплет, припев, бридж',3,'Из мотива — в целую песню.',['Сделай второй раздел (припев) с новой прогрессией.','Добавь короткий бридж или проигрыш.','Нарисуй схему песни, например К–П–К–П–Б–П.'],'Схема песни и аккорды всех частей записаны.',{req:['s-lyrics']});
+X('s-demo','s-write','Демо-запись',2,'Первая запись своей песни.',['Запиши гитару и голос.','Прослушай и отметь, что хочешь улучшить.','Сохрани версию с датой.'],'Демо записано и сохранено.',{req:['s-struct']});
+
+var EXI={};EX.forEach(function(e){EXI[e.id]=e;});
+var CI={};CONC.forEach(function(c){CI[c.id]=c;c.ex=EX.filter(function(e){return e.c===c.id;});});
+var RANKS=[['Новичок',0],['Ученик',100],['Гитарист',300],['Исполнитель',650],['Мастер',1100],['Виртуоз',1700]];
+var DAILY=['Разминка: гамма или хроматика с метрономом (5 мин)','Приём или аккорды текущего упражнения (10 мин)','Песня или упражнение дня (10–15 мин)','Слух: подобрать 4 такта на слух (5 мин)'];
+var ACH=[
+ {id:'a1',i:'🌱',t:'Первый шаг',d:'Выполнить 1 упражнение',f:function(s){return s.done>=2;}},
+ {id:'a2',i:'🎷',t:'Свинг пошёл',d:'Пройти «Свинг на 90»',f:function(s){return st('sw-scale90')==='done';}},
+ {id:'a3',i:'🧩',t:'Две позиции',d:'Склейка Г и Д',f:function(s){return st('pos-join-gd')==='done';}},
+ {id:'a4',i:'🗺️',t:'Весь гриф',d:'Все 5 позиций подряд',f:function(s){return st('pos-five')==='done';}},
+ {id:'a5',i:'🔑',t:'5 тональностей',d:'Выучить фа, си♭, ми♭, соль, ре',f:function(s){return st('key-d')==='done';}},
+ {id:'a6',i:'🎹',t:'Словарь аккордов',d:'Освоить все 7-аккорды',f:function(s){return CI.chords.ex.every(function(e){return st(e.id)==='done';});}},
+ {id:'a7',i:'🎤',t:'Первое соло',d:'Один хорус блюза в F',f:function(s){return st('im-1chorus')==='done';}},
+ {id:'a8',i:'🔥',t:'Неделя подряд',d:'Серия 7 дней',f:function(s){return s.streak>=7;}},
+ {id:'a9',i:'🏆',t:'Месяц подряд',d:'Серия 30 дней',f:function(s){return s.streak>=30;}},
+ {id:'a10',i:'🎼',t:'Свой репертуар',d:'3 стандарта наизусть',f:function(s){return st('rp-3')==='done';}},
+ {id:'a11',i:'📚',t:'Три направления',d:'Выполнить упражнения в трёх направлениях',f:function(s){return TRK.filter(function(t){return tst(t.id).d>0;}).length>=3;}},
+ {id:'a12',i:'🌟',t:'Направление пройдено',d:'Выполнить все упражнения одного направления',f:function(s){return TRK.some(function(t){var q=tst(t.id);return q.n>0&&q.d===q.n;});}},
+ {id:'a13',i:'🎸',t:'Аккорды в кармане',d:'Освоить тему «Открытые аккорды»',f:function(s){return CI['b-open'].ex.every(isDone);}},
+ {id:'a14',i:'⚡',t:'Скорость 100',d:'Выполнить «Хроматика на 100»',f:function(s){return st('t-sp1')==='done';}}
+];
+/* ---------- состояние ---------- */
+var LS='gitarism-v1';
+var state={s:{'pos-g':'done'},bpm:{},notes:{},days:[],hist:[],daily:{d:'',c:[0,0,0,0]}};
+var ref=null,saveTimer=null,saveInfo='';
+function merge(o){if(!o||typeof o!=='object')return;state.s=o.s||state.s;state.bpm=o.bpm||{};state.notes=o.notes||{};state.days=o.days||[];state.hist=o.hist||[];state.daily=o.daily||state.daily;}
+try{var raw=localStorage.getItem(LS);if(raw)merge(JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}
+ clearTimeout(saveTimer);saveTimer=setTimeout(function(){
+  if(ref){ref.set(JSON.parse(JSON.stringify(state))).then(function(){setSave('Сохранено');}).catch(function(){setSave('Сохранено только в этом браузере');});}
+  else setSave('Сохранено только в этом браузере');},500);}
+function setSave(t){saveInfo=t;var el=document.getElementById('saveinfo');if(el)el.textContent=t;}
+function ymd(d){var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;}
+function today(){return ymd(new Date());}
+function markDay(){var t=today();if(state.days.indexOf(t)<0)state.days.push(t);}
+function streak(){var set={};state.days.forEach(function(d){set[d]=1;});var d=new Date();if(!set[ymd(d)])d.setDate(d.getDate()-1);var n=0;while(set[ymd(d)]){n++;d.setDate(d.getDate()-1);}return n;}
+function st(id){var v=state.s[id];if(v==='done')return 'done';var e=EXI[id];if(e.req.some(function(r){return state.s[r]!=='done';}))return 'locked';return v==='prog'?'prog':'avail';}
+function stats(){var done=0,xp=0;EX.forEach(function(e){if(state.s[e.id]==='done'){done++;xp+=e.d*10;}});xp+=state.hist.length*2;
+ var learnt=0,mast=0;CONC.forEach(function(c){var n=c.ex.filter(function(e){return state.s[e.id]==='done';}).length;if(n>0)learnt++;if(n===c.ex.length)mast++;});
+ var r=0;RANKS.forEach(function(x,i){if(xp>=x[1])r=i;});var next=RANKS[r+1];
+ return{done:done,xp:xp,learnt:learnt,mast:mast,rank:r,next:next,streak:streak()};}
+/* ---------- утилиты ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var STL={done:'Выполнено',prog:'В процессе',avail:'Доступно',locked:'Закрыто'};
+function dot(id,sm){var s=st(id);var inner=s==='done'?'✓':s==='locked'?'🔒':'';return '<a class="dot '+s+(sm?' sm':'')+'" href="#ex-'+id+'" title="'+esc(EXI[id].t)+' · '+STL[s]+'">'+inner+'</a>';}
+var viewKey={},filt='all',query='';
+/* ---------- гриф ---------- */
+function fretSVG(tab,key,mov,base){
+ base=base||0;var s=0;var all=[];SK.forEach(function(k){(tab[k]||[]).forEach(function(f){all.push(f);});});
+ var mn=Math.min.apply(null,all);
+ if(mov){s=((key-base)%12+12)%12;if(mn+s-12>=0)s-=12;}
+ var fr={};SK.forEach(function(k){fr[k]=(tab[k]||[]).map(function(f){return f+s;});});
+ var a2=[];SK.forEach(function(k){fr[k].forEach(function(f){a2.push(f);});});
+ var mn2=Math.min.apply(null,a2),mx=Math.max.apply(null,a2);
+ var start=mn2===0?1:mn2,end=Math.max(mx,start+3),rows=end-start+1;
+ var dx=34,dy=32,L=58,T=36,W=L+5*dx+28,H=T+rows*dy+12;
+ var o='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:'+Math.round(W*1.5)+'px" role="img" aria-label="Диаграмма грифа">';
+ for(var r=0;r<=rows;r++){o+='<line x1="'+L+'" x2="'+(L+5*dx)+'" y1="'+(T+r*dy)+'" y2="'+(T+r*dy)+'" stroke="'+(r===0&&start===1?'var(--ink)':'var(--line)')+'" stroke-width="'+(r===0&&start===1?4:1.5)+'"/>';}
+ for(var i=0;i<6;i++){o+='<line x1="'+(L+i*dx)+'" x2="'+(L+i*dx)+'" y1="'+T+'" y2="'+(T+rows*dy)+'" stroke="var(--muted)" stroke-width="1.2"/>';}
+ for(var r2=0;r2<rows;r2++){o+='<text x="'+(L-16)+'" y="'+(T+r2*dy+dy/2+4)+'" text-anchor="end" font-size="12" fill="var(--muted)" font-family="Poppins">'+(start+r2)+'</text>';}
+ SK.forEach(function(k,i){var x=L+i*dx;fr[k].forEach(function(f){
+  var pc=(OPEN[i]+f)%12;var root=pc===(mov?key%12:base);
+  var y=f===0?T-14:T+(f-start)*dy+dy/2;
+  var rad=f===0?8:11;
+  o+='<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="'+(root?'var(--brand)':'var(--soft)')+'" stroke="var(--brand)" stroke-width="1.5"/>';
+  o+='<text class="fb-dot" x="'+x+'" y="'+(y+3.2)+'" text-anchor="middle" fill="'+(root?'#fff':'var(--ink)')+'" style="font-size:'+(f===0?7:9)+'px">'+NOTE[pc]+'</text>';});});
+ o+='</svg>';
+ var tx=SK.slice().reverse().map(function(k){return k+': '+(fr[k].length?fr[k].join(' '):'—');}).join('\n');
+ return {svg:o,txt:tx};}
+function tabsHTML(e){if(!e.tabs)return '';
+ var key=e.mov?(viewKey[e.id]!==undefined?viewKey[e.id]:e.key):0;
+ var sel='';
+ if(e.mov){sel='<div class="row" style="margin:10px 0"><label class="muted" style="font-size:13px">Тональность:</label><select data-act="key" data-id="'+e.id+'">'+KEYS.map(function(k,i){return '<option value="'+i+'"'+(i===key?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>';}
+ var boxes=e.tabs.map(function(t){var f=fretSVG(t.tab,key,e.mov,e.base);return '<div class="tabbox"><h4>'+esc(t.t)+'</h4>'+f.svg+'<pre class="tx">'+esc(f.txt)+'</pre></div>';}).join('');
+ return '<h2>Диаграммы</h2>'+sel+'<div class="tabs">'+boxes+'</div><p class="muted" style="font-size:12px">Цифры — номера ладов, строки идут от тонкой струны (e) к басовой (E). Закрашенная нота — корень тональности.</p>';}
+/* ---------- вьюхи ---------- */
+var TRI={};TRK.forEach(function(t){TRI[t.id]=t;});
+var DIFF=['','Лёгкое','Среднее','Сложное'];
+var curBase=EX;
+function trEx(t){return EX.filter(function(e){return CI[e.c].tr===t;});}
+function trCon(t){return CONC.filter(function(c){return c.tr===t;});}
+function isDone(e){return state.s[e.id]==='done';}
+function tst(t){var ex=trEx(t),d=ex.filter(isDone).length,cs=trCon(t),l=0,m=0;
+ cs.forEach(function(c){var n=c.ex.filter(isDone).length;if(n>0)l++;if(n===c.ex.length)m++;});
+ return{n:ex.length,d:d,l:l,m:m,c:cs.length,pct:ex.length?Math.round(d/ex.length*100):0};}
+function nextOf(t){var r=null;
+ trCon(t).forEach(function(c){c.ex.forEach(function(e){if(!r&&st(e.id)==='prog')r=e;});});
+ if(!r)trCon(t).forEach(function(c){c.ex.forEach(function(e){if(!r&&st(e.id)==='avail')r=e;});});
+ return r;}
+function legend(){return '<div class="leg"><span><i class="dot done sm">✓</i> Выполнено</span><span><i class="dot prog sm"></i> В процессе</span><span><i class="dot avail sm"></i> Доступно</span><span><i class="dot locked sm">🔒</i> Закрыто</span></div>';}
+function navHTML(r){var s=stats();var cur=RANKS[s.rank][0];
+ var ls=[['overview','Обзор'],['practice','Все упражнения'],['about','О пути']];
+ return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+'</a>';}).join('')+'<span class="sp"></span><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
+function hero(s){
+ var cur=RANKS[s.rank],nx=s.next;var pct=nx?Math.round((s.xp-cur[1])/(nx[1]-cur[1])*100):100;
+ return '<section class="hero"><h1>Твой путь</h1><p>Гитара: от основ до своих песен</p><div class="rank">Ранг: '+cur[0]+(nx?' · до «'+nx[0]+'» ещё '+(nx[1]-s.xp)+' XP':' · максимум')+'</div><div style="max-width:320px;margin:0 auto"><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
+ '<img class="heroimg" src="img/hero.jpg" alt="" loading="eager"></section>';}
+function heat(){var set={};state.days.forEach(function(d){set[d]=1;});var t=new Date();var dow=(t.getDay()+6)%7;var start=new Date(t);start.setDate(t.getDate()-dow-28);var out='';for(var i=0;i<35;i++){var d=new Date(start);d.setDate(start.getDate()+i);var k=ymd(d);var cls=(set[k]?'on':'')+(k===today()?' today':'')+(d>t&&k!==today()?' fut':'');out+='<i class="'+cls+'" title="'+k+'"></i>';}return out;}
+function snap(){var s=stats();return{s:s,a:ACH.filter(function(a){return a.f(s);}).map(function(a){return a.id;}),m:CONC.filter(function(c){return c.ex.every(isDone);}).map(function(c){return c.id;})};}
+function notify(p){var n=snap();var m=[];var g=n.s.xp-p.s.xp;if(g>0)m.push(['+'+g+' XP','']);
+ CONC.forEach(function(c){if(n.m.indexOf(c.id)>=0&&p.m.indexOf(c.id)<0)m.push(['Тема освоена: '+c.t+' ✓','']);});
+ if(n.s.rank>p.s.rank)m.push(['Новый ранг: '+RANKS[n.s.rank][0]+' 🎉','']);
+ ACH.forEach(function(a){if(n.a.indexOf(a.id)>=0&&p.a.indexOf(a.id)<0)m.push(['Достижение: '+a.t+' '+a.i,a.d]);});
+ var box=document.getElementById('toasts');if(!box||!m.length)return;
+ m.forEach(function(x,i){var d=document.createElement('div');d.className='toast';d.innerHTML='<b>'+esc(x[0])+'</b>'+(x[1]?esc(x[1]):'');box.appendChild(d);setTimeout(function(){d.remove();},4200+i*300);});}
+function overview(){
+ var s=stats();
+ var doneTodayList=state.daily.d===today()?state.daily.c:[0,0,0,0];
+ var nexts=TRK.map(function(t){return nextOf(t.id);}).filter(Boolean);
+ var cont=null;nexts.forEach(function(e){if(!cont&&st(e.id)==='prog')cont=e;});if(!cont)cont=nexts[0]||null;
+ var pctAll=Math.round(s.done/EX.length*100);
+ var msg=pctAll<10?'Ты в начале пути: разгоняйся 🚀':pctAll<35?'Набираешь обороты! 🚀':pctAll<70?'Уже на полпути, держи темп 🎸':'Финишная прямая 🏆';
+ var o=hero(s);
+ o+='<div class="grid g4" style="margin-top:20px">'+
+  '<div class="card stat"><b>'+s.done+'<small style="font-size:16px;color:var(--muted)">/'+EX.length+'</small></b><span>упражнений выполнено</span></div>'+
+  '<div class="card stat"><b>'+s.learnt+'</b><span>тем изучено</span></div>'+
+  '<div class="card stat"><b>'+s.mast+'</b><span>тем освоено</span></div>'+
+  '<div class="card stat"><b>'+s.streak+'</b><span>дней подряд</span></div></div>';
+ o+='<div class="card cont" style="margin-top:20px"><div class="banner"><div style="flex:1;min-width:240px"><h3>'+msg+'</h3><p class="muted" style="margin:4px 0 0">'+pctAll+'% всего пути пройдено</p></div>'+(cont?'<a class="btn" href="#ex-'+cont.id+'">Продолжить: '+esc(cont.t)+'</a>':'')+'</div></div>';
+ o+='<div class="hexes">'+RANKS.map(function(r,i){return '<div class="hx'+(i<=s.rank?' on':'')+(i===s.rank?' cur':'')+'"><i>'+(i<=s.rank?'★':'🔒')+'</i>'+r[0]+'<span style="font-weight:400">'+r[1]+' XP</span></div>';}).join('')+'</div>';
+ o+='<h2>Направления</h2><div class="grid g3">'+TRK.map(function(t){var q=tst(t.id);return '<a class="card trk" href="#t-'+t.id+'" style="border-top:5px solid '+t.col+'"><img class="trkimg" src="img/'+t.id+'.jpg" alt="" loading="lazy"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="tico">'+t.e+'</span><div><h3 style="margin:0">'+esc(t.t)+'</h3><span class="muted" style="font-size:12px">'+q.d+' из '+q.n+' упражнений</span></div></div><p class="muted" style="font-size:13px;margin:10px 0 8px">'+esc(t.d)+'</p><div class="bar" style="min-width:0"><i style="width:'+q.pct+'%;background:'+t.col+'"></i></div></a>';}).join('')+'</div>';
+ o+='<div class="grid g2" style="margin-top:20px"><div class="card next"><h3>Дальше по плану</h3>'+(nexts.length?nexts.map(function(e){return '<a href="#ex-'+e.id+'"><b>'+esc(e.t)+'</b><br><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+' · '+esc(CI[e.c].t)+'</span></a>';}).join(''):'<p class="muted">Все доступные упражнения выполнены.</p>')+'</div>'+
+  '<div class="card todo"><h3>Занятие на сегодня</h3>'+DAILY.map(function(t,i){return '<label><input type="checkbox" data-act="daily" data-i="'+i+'"'+(doneTodayList[i]?' checked':'')+'> <span>'+esc(t)+'</span></label>';}).join('')+'<p class="muted" style="font-size:12px;margin:6px 0 0">Любая отметка засчитывает день в серии.</p></div></div>';
+ o+='<h2>Серия занятий</h2><div class="card"><div class="heat">'+heat()+'</div><p class="muted" style="font-size:13px;margin:10px 0 0">Последние 5 недель · '+s.streak+' дн. подряд · всего '+state.days.length+' дн.</p></div>';
+ o+='<h2>Достижения</h2><div class="grid g4">'+ACH.map(function(a){var on=a.f(s);return '<div class="card ach'+(on?' on':'')+'"><div class="ic">'+a.i+'</div><div><b>'+esc(a.t)+'</b><span>'+esc(a.d)+'</span></div></div>';}).join('')+'</div>';
+ return o;}
+function trHead(t,sub){var T=TRI[t],q=tst(t);var tabs=[['','Обзор'],['learn','Дерево навыков'],['practice','Практика']];
+ return '<a class="crumb" href="#overview">← Все направления</a><img class="trkban" src="img/'+t+'.jpg" alt=""><div class="exh"><span class="tico big">'+T.e+'</span><h1>'+esc(T.t)+'</h1><span class="chip">'+q.d+' из '+q.n+'</span></div><p class="muted" style="max-width:720px;margin-top:0">'+esc(T.d)+'</p><div class="tabsnav">'+tabs.map(function(x){return '<a class="'+(sub===x[0]?'on':'')+'" href="#t-'+t+(x[0]?'-'+x[0]:'')+'">'+x[1]+'</a>';}).join('')+'</div>';}
+function trOverview(t){var q=tst(t),T=TRI[t],ex=trEx(t);
+ var msg=q.pct<10?'Начало пути 🚀':q.pct<35?'Набираешь обороты! 🚀':q.pct<70?'Уже на полпути 🎸':q.pct<100?'Финишная прямая 🏆':'Направление пройдено! 🏆';
+ var nx=[];trCon(t).forEach(function(c){c.ex.forEach(function(e){var z=st(e.id);if(nx.length<4&&(z==='prog'||z==='avail'))nx.push(e);});});
+ var o=trHead(t,'');
+ o+='<div class="card"><h3>'+msg+'</h3><div class="dots" style="margin:12px 0">'+ex.map(function(e){return dot(e.id);}).join('')+'</div><div class="bar" style="min-width:0"><i style="width:'+q.pct+'%;background:'+T.col+'"></i></div>'+legend()+'</div>';
+ o+='<div class="grid g4" style="margin-top:16px"><div class="card stat"><b>'+q.d+'</b><span>упражнений выполнено</span></div><div class="card stat"><b>'+q.l+'</b><span>тем изучено из '+q.c+'</span></div><div class="card stat"><b>'+q.m+'</b><span>тем освоено</span></div></div>';
+ o+='<h2>Дальше по плану</h2><div class="card next">'+(nx.length?nx.map(function(e){return '<a href="#ex-'+e.id+'"><b>'+esc(e.t)+'</b><br><span class="muted" style="font-size:12px">'+esc(CI[e.c].t)+'</span></a>';}).join(''):'<p class="muted">Все доступные упражнения выполнены.</p>')+'</div>';
+ return o;}
+function learn(t){
+ var o=trHead(t,'learn')+'<p class="muted" style="margin-top:0">Нажми на тему, чтобы увидеть её упражнения.</p><div class="tree" id="tree"><svg class="edges" id="edges" aria-hidden="true"></svg>';
+ TREES[t].forEach(function(row){o+='<div class="trow">'+row.map(function(id){var c=CI[id];var n=c.ex.filter(isDone).length;
+  return '<a class="tnode'+(n===c.ex.length?' mastered':'')+'" id="n-'+id+'" href="#topic-'+id+'"><span class="lvlbadge">'+LV[c.l]+'</span><div class="tn-h"><span class="ab">'+c.ab+'</span><b>'+esc(c.t)+'<small>'+n+' из '+c.ex.length+'</small></b></div><div class="dots">'+c.ex.map(function(e){var z=st(e.id);return '<span class="dot sm '+z+'">'+(z==='done'?'✓':'')+'</span>';}).join('')+'</div></a>';}).join('')+'</div>';});
+ o+='</div>';return o;}
+function drawEdges(){var t=document.getElementById('tree'),svg=document.getElementById('edges');if(!t||!svg)return;
+ var tr=t.getBoundingClientRect();var o='';
+ CONC.forEach(function(c){var ce=document.getElementById('n-'+c.id);if(!ce)return;var cb=ce.getBoundingClientRect();
+  c.deps.forEach(function(d){var pe=document.getElementById('n-'+d);if(!pe)return;var pb=pe.getBoundingClientRect();
+   var x1=pb.left+pb.width/2-tr.left,y1=pb.bottom-tr.top,x2=cb.left+cb.width/2-tr.left,y2=cb.top-tr.top;var m=(y2-y1)/2;
+   o+='<path d="M'+x1+' '+y1+' C'+x1+' '+(y1+m)+' '+x2+' '+(y2-m)+' '+x2+' '+y2+'" fill="none" stroke="var(--lock)" stroke-width="2" stroke-dasharray="6 6"/>';});});
+ svg.innerHTML=o;}
+function topic(id){var c=CI[id];if(!c)return '<p>Тема не найдена.</p>';
+ var n=c.ex.filter(isDone).length;
+ return '<a class="crumb" href="#t-'+c.tr+'-learn">← '+esc(TRI[c.tr].t)+': дерево навыков</a><div class="exh"><span class="ab" style="width:56px;height:56px;font-size:16px">'+c.ab+'</span><h1>'+esc(c.t)+'</h1><span class="chip">'+LV[c.l]+'</span></div><p style="max-width:720px">'+esc(c.about)+'</p><div class="bar" style="max-width:320px"><i style="width:'+Math.round(n/c.ex.length*100)+'%"></i></div><p class="muted" style="font-size:13px">Выполнено '+n+' из '+c.ex.length+'</p><h2>Упражнения</h2>'+c.ex.map(exitem).join('');}
+function exitem(e){var s=st(e.id);return '<a class="exitem '+s+'" href="#ex-'+e.id+'"><span class="dot '+s+'">'+(s==='done'?'✓':s==='locked'?'🔒':'')+'</span><div style="flex:1"><h4>'+esc(e.t)+'</h4><p>'+esc(e.desc)+'</p><div class="row" style="margin-top:6px"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span>'+(e.bpm?'<span class="chip">цель '+e.bpm+' bpm</span>':'')+(curBase===EX?'<span class="chip">'+esc(TRI[CI[e.c].tr].t)+'</span>':'')+'</div></div></a>';}
+function practice(t){curBase=t?trEx(t):EX;
+ var cnt={all:curBase.length,done:0,prog:0,avail:0,locked:0};curBase.forEach(function(e){cnt[st(e.id)]++;});
+ var F=[['all','Все'],['done','Выполнено'],['prog','В процессе'],['avail','Доступно'],['locked','Закрыто']];
+ var head=t?trHead(t,'practice'):'<h1 style="margin:0 0 4px">Все упражнения</h1><p class="muted" style="margin-top:0">Новые упражнения открываются по мере прохождения предыдущих.</p>';
+ return head+'<input class="search" id="q" placeholder="Поиск по названию" value="'+esc(query)+'"><div class="filters" id="filters">'+F.map(function(f){return '<button class="fbtn'+(filt===f[0]?' on':'')+'" data-act="filt" data-v="'+f[0]+'">'+f[1]+' <em>'+cnt[f[0]]+'</em></button>';}).join('')+'</div><div id="plist">'+plist()+'</div>';}
+function plist(){var q=query.trim().toLowerCase();var l=curBase.filter(function(e){return (filt==='all'||st(e.id)===filt)&&(!q||e.t.toLowerCase().indexOf(q)>=0);});return l.length?l.map(exitem).join(''):'<p class="muted">Ничего не найдено.</p>';}
+function exercise(id){var e=EXI[id];if(!e)return '<p>Упражнение не найдено.</p>';
+ var s=st(id),c=CI[e.c];var best=state.bpm[id];var hist=state.hist.filter(function(h){return h.id===id;}).slice(-5).reverse();
+ var o='<a class="crumb" href="#topic-'+c.id+'">← '+esc(TRI[c.tr].t)+' · '+esc(c.t)+'</a><div class="exh"><h1>'+esc(e.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span><span class="chip">+'+e.d*10+' XP</span></div></div><p style="max-width:720px">'+esc(e.desc)+'</p>';
+ if(s==='locked'){o+='<div class="card"><h3>Сначала выполни</h3>'+e.req.filter(function(r){return state.s[r]!=='done';}).map(function(r){return '<a href="#ex-'+r+'" style="display:block;margin:6px 0">→ '+esc(EXI[r].t)+'</a>';}).join('')+'</div>';return o;}
+ o+='<h2>Как делать</h2><ol class="steps">'+e.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol><div class="check"><b>Чекпоинт:</b> '+esc(e.check)+'</div>';
+ o+=tabsHTML(e);
+ o+='<div class="row" style="margin:18px 0">'+(s==='done'?'<button class="btn ghost" data-act="reset" data-id="'+id+'">Вернуть в «Доступно»</button>':(s==='prog'?'':'<button class="btn ghost" data-act="start" data-id="'+id+'">Начать</button>')+'<button class="btn ok" data-act="done" data-id="'+id+'">Выполнено ✓</button>')+'</div>';
+ o+='<h2>Темп и записи</h2><div class="card"><div class="row"><label class="muted" style="font-size:13px">Записать тренировку, bpm:</label><input type="number" id="bpmin" min="30" max="260" value="'+(best||e.bpm||70)+'" style="width:100px"><button class="btn" data-act="log" data-id="'+id+'">Записать</button></div><p class="muted" style="font-size:13px;margin:10px 0 0">'+(e.bpm?'Цель: '+e.bpm+' bpm. ':'')+(best?'Лучший: '+best+' bpm.':'Записей пока нет.')+'</p>'+(hist.length?'<ul class="log">'+hist.map(function(h){return '<li>'+esc(h.d)+': '+h.b+' bpm</li>';}).join('')+'</ul>':'')+'</div>';
+ o+='<h2>Заметки</h2><textarea class="note" id="note" data-id="'+id+'" placeholder="Что получилось, что нет, на чём застряла">'+esc(state.notes[id]||'')+'</textarea>';
+ var unl=EX.filter(function(x){return x.req.indexOf(id)>=0;});
+ if(unl.length)o+='<h2>Откроет</h2><div class="unl">'+unl.map(function(x){return '<a class="chip" href="#ex-'+x.id+'">'+esc(x.t)+'</a>';}).join('')+'</div>';
+ return o;}
+function about(){return '<h1 style="margin:0 0 8px">О пути</h1><div class="card" style="max-width:760px"><h3>Как это работает</h3><ol class="steps"><li>Шесть направлений: основы, техника, теория, блюз и рок, джаз, слух и песни. Можно идти по одному или параллельно.</li><li>Упражнения открываются по цепочке: следующее доступно, когда выполнены предыдущие.</li><li>Чекпоинт — условие, при котором упражнение считается выполненным. Обычно это 3 чистых прогона подряд.</li><li>Записывай темп после каждой тренировки: лучший темп сохраняется.</li><li>XP даются за выполненные упражнения и за записанные тренировки, ранг растёт вместе с ними.</li><li>Серия считается по дням, когда ты что-то записала или отметила в занятии дня.</li></ol></div><div class="card" style="max-width:760px;margin-top:16px"><h3>Занятие на 30–40 минут</h3><ol class="steps">'+DAILY.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol></div>';}
+/* ---------- роутер ---------- */
+var app=document.getElementById('app'),navEl=document.getElementById('nav');
+function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
+ if(h.indexOf('ex-')===0)html=exercise(h.slice(3));
+ else if(h.indexOf('topic-')===0)html=topic(h.slice(6));
+ else if(h.indexOf('t-')===0){var pp=h.split('-'),tt=pp[1],sub=pp[2]||'';html=!TRI[tt]?overview():sub==='learn'?learn(tt):sub==='practice'?practice(tt):trOverview(tt);}
+ else if(h==='practice')html=practice(null);
+ else if(h==='about')html=about();
+ else html=overview();
+ navEl.innerHTML=navHTML(h);app.innerHTML=html+'<p class="save" id="saveinfo">'+esc(saveInfo)+'</p>';
+ if(h.indexOf('t-')===0&&h.split('-')[2]==='learn')drawEdges();}
+window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
+window.addEventListener('resize',drawEdges);
+var tbox=document.createElement('div');tbox.className='toasts';tbox.id='toasts';tbox.setAttribute('aria-live','polite');document.body.appendChild(tbox);
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act'),id=b.getAttribute('data-id');var p=snap();
+ if(a==='start'){state.s[id]='prog';markDay();save();render();notify(p);}
+ else if(a==='done'){state.s[id]='done';markDay();save();render();notify(p);}
+ else if(a==='reset'){delete state.s[id];save();render();}
+ else if(a==='log'){var v=parseInt(document.getElementById('bpmin').value,10);if(!v||v<30)return;if(!state.bpm[id]||v>state.bpm[id])state.bpm[id]=v;state.hist.push({id:id,b:v,d:today()});if(st(id)==='avail')state.s[id]='prog';markDay();save();render();notify(p);}
+ else if(a==='filt'){filt=b.getAttribute('data-v');render();}});
+document.addEventListener('change',function(ev){var t=ev.target;
+ if(t.getAttribute('data-act')==='key'){viewKey[t.getAttribute('data-id')]=parseInt(t.value,10);render();}
+ else if(t.getAttribute('data-act')==='daily'){var p=snap();var i=parseInt(t.getAttribute('data-i'),10);if(state.daily.d!==today())state.daily={d:today(),c:[0,0,0,0]};state.daily.c[i]=t.checked?1:0;if(t.checked)markDay();save();render();notify(p);}});
+document.addEventListener('input',function(ev){var t=ev.target;
+ if(t.id==='q'){query=t.value;document.getElementById('plist').innerHTML=plist();}
+ else if(t.id==='note'){state.notes[t.getAttribute('data-id')]=t.value;save();}});
+render();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawEdges);
+/* ---------- хранилище ---------- */
+if(typeof claude!=='undefined'&&claude&&claude.use){claude.use('db').then(function(db){if(!db)return;ref=db.doc('progress/main');
+ var timer=setTimeout(function(){},10000);
+ ref.get().then(function(snap){clearTimeout(timer);if(snap.exists&&!(snap.metadata&&snap.metadata.fromCache)){merge(JSON.parse(JSON.stringify(snap.data())));try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}render();setSave('Сохранено');}else if(!snap.exists){setSave('Сохранится после первого действия');}}).catch(function(){clearTimeout(timer);});
+ }).catch(function(){});}
+})();
+</script>
+</body>
+</html>
