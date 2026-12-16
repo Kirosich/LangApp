@@ -140,6 +140,16 @@ const MIGRATIONS = [
     slug TEXT PRIMARY KEY,
     started_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  // Progress of the separate static learning apps under apps/ (e.g.
+  // /guitarism/), one JSON document per app+doc. Personal state, so it
+  // lives in each user's own DB like everything else.
+  `CREATE TABLE IF NOT EXISTS app_progress (
+    app TEXT NOT NULL,
+    doc TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (app, doc)
+  )`,
   `CREATE TABLE IF NOT EXISTS life_challenge_completions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     slug TEXT NOT NULL,

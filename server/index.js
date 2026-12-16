@@ -22,6 +22,7 @@ import { proficiencyTestRouter } from './routes/proficiencyTest.js';
 import { vocabRouter } from './routes/vocab.js';
 import { lifeChallengesRouter } from './routes/lifeChallenges.js';
 import { placementRouter } from './routes/placement.js';
+import { appProgressRouter } from './routes/appProgress.js';
 import { startTelegramBot } from './telegram/bot.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -62,6 +63,7 @@ app.use('/api/proficiency-tests', proficiencyTestRouter);
 app.use('/api/vocab', vocabRouter);
 app.use('/api/life-challenges', lifeChallengesRouter);
 app.use('/api/placement', placementRouter);
+app.use('/api/apps', appProgressRouter);
 
 // Separate self-contained learning apps the user built elsewhere, served as
 // plain static pages next to LangApp (no login, no shared data): e.g.

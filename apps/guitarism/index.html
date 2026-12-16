@@ -5,6 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Гитаризм — путь гитариста</title>
 <meta name="claude:search" content="Личный трекер обучения игре на гитаре в стиле Exercism: шесть направлений (основы, техника, теория, блюз и рок, джаз, слух и песни), дерево навыков, упражнения со статусами, диаграммы грифа, ранги и достижения. Можно отмечать выполненные упражнения, записывать темп и вести серию занятий.">
+<script>
+/* LangApp server sync (2026-12-16). The page was exported from a Claude
+   artifact and saves through claude.use('db') when it exists; this shim
+   provides that API on top of LangApp's /api/apps/guitarism/progress, using
+   the login the LangApp app already stored in this browser (same site).
+   No login -> no shim, and the page keeps saving to localStorage only. */
+(function(){
+  var creds=null;try{creds=localStorage.getItem('langapp_credentials');}catch(e){}
+  var URL_BASE='/api/apps/guitarism/progress/';
+  function call(method,doc,body){
+    var h={'Authorization':'Basic '+creds};if(body)h['Content-Type']='application/json';
+    return fetch(URL_BASE+doc,{method:method,headers:h,body:body?JSON.stringify(body):undefined});
+  }
+  if(!creds){
+    document.addEventListener('DOMContentLoaded',function(){
+      var bar=document.createElement('div');
+      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;padding:10px 14px;border-radius:12px;background:#130b43;color:#fff;font:500 13px/1.4 Poppins,system-ui,sans-serif;text-align:center';
+      bar.innerHTML='Прогресс сохраняется только в этом браузере. <a href="/login" style="color:#c9c2ff;text-decoration:underline">Войди в LangApp</a>, чтобы он синхронизировался между устройствами.';
+      document.body.appendChild(bar);
+    });
+    return;
+  }
+  window.claude={use:function(name){
+    if(name!=='db')return Promise.resolve(null);
+    return Promise.resolve({doc:function(path){
+      var doc=String(path).split('/').pop();
+      return {
+        get:function(){
+          return call('GET',doc).then(function(r){
+            if(r.status===404){
+              // Nothing on the server yet: push this browser's existing
+              // progress right away instead of waiting for the next action.
+              var local=null;try{local=JSON.parse(localStorage.getItem('gitarism-v1'));}catch(e){}
+              if(local&&typeof local==='object'){
+                return call('PUT',doc,{data:local}).then(function(){return {exists:true,metadata:{fromCache:false},data:function(){return local;}};});
+              }
+              return {exists:false,metadata:{fromCache:false},data:function(){return null;}};
+            }
+            if(!r.ok)throw new Error('HTTP '+r.status);
+            return r.json().then(function(j){return {exists:true,metadata:{fromCache:false},data:function(){return j.data;}};});
+          });
+        },
+        set:function(data){
+          return call('PUT',doc,{data:data}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);});
+        }
+      };
+    }});
+  }};
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>

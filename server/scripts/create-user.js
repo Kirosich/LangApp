@@ -38,6 +38,7 @@ const PERSONAL_TABLES = [
   'vocab_snapshots',
   'life_challenge_started',
   'life_challenge_completions',
+  'app_progress',
   // Login registry only ever lives in the primary DB.
   'auth_users',
 ];
