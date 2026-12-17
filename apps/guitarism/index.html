@@ -162,7 +162,7 @@ a.btn{text-decoration:none}
 .cb b{font-size:13px}.cb.and b{font-weight:400;color:var(--muted)}.cb i{font-style:normal;font-size:11px;color:var(--muted)}
 .cb.now{background:var(--prog);border-color:var(--prog)}.cb.now b,.cb.now i,.cb.now em{color:#fff}
 .demonow{min-height:1.5em;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--brand)}
-.demo:hover{border-color:var(--brand)}.demo b{font-size:14px}.demo small{font-size:12px;color:var(--muted)}
+.demo:hover{border-color:var(--brand)}.demo.playing{border-color:var(--prog);background:var(--card)}.demo b{font-size:14px}.demo small{font-size:12px;color:var(--muted)}
 .tchart{display:block;width:100%;max-width:520px;height:auto}.tc-t{font:500 10px Poppins,sans-serif;fill:var(--muted)}.tc-v{fill:var(--ink);font-weight:600}.tc-p:hover circle+circle{r:6}
 .rvb{border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:4px}
 .rvcard{margin:14px 0}.rvcard.due{border:2px solid var(--prog)}
@@ -751,7 +751,7 @@ function playSeq(box,o){var cs=Array.prototype.slice.call(box.querySelectorAll('
  seq.forEach(function(el,i){var at=t+Math.floor(i/2)*beat+(i%2?(o.swing?beat*2/3:beat/2):0);pluck(+el.getAttribute('data-m'),at,0.6);lit(el,at);
   playT.push(setTimeout(function(){drawCount(seq,i,o);},Math.max(0,(at-M.ctx.currentTime)*1000)));});
  var t0=t-4*beat;for(i=0;i<4;i++)(function(k){playT.push(setTimeout(function(){drawCountIn(k);},Math.max(0,(t0+k*beat-M.ctx.currentTime)*1000)));})(i);
- playT.push(setTimeout(function(){var el=document.getElementById('countbar');if(el)el.innerHTML='';},(t+n*beat-M.ctx.currentTime)*1000+600));}
+ playT.push(setTimeout(function(){var el=document.getElementById('countbar');if(el)el.innerHTML='';},(t+n*beat-M.ctx.currentTime)*1000+600));return t+n*beat+0.5;}
 /* Бегущий счёт под примером: такт из 8 клеток «раз-и-два-и-три-и-четыре-и», под каждой —
    нота гаммы, над цифрами — где щёлкает метроном; звучащая клетка подсвечена. */
 var SYL=['раз','и','два','и','три','и','четыре','и'],SOLF=['до','до♯','ре','ми♭','ми','фа','фа♯','соль','ля♭','ля','си♭','си'];
@@ -768,11 +768,18 @@ function demoHTML(e){var d=demoList(e);if(!d)return '';var pre=Array.isArray(e.d
  return '<h2>Послушай</h2><div class="demos">'+d.map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+pre+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div>'+(demoUnder(e)?'<div class="countbar" id="countbar" aria-hidden="true"></div>':'')+'<p class="demonow" id="demonow" aria-live="polite"></p>';}
 function demoItem(key){if(key.indexOf('#')>0){var p=key.split('#'),e=EXI[p[0]];return e&&Array.isArray(e.demo)?e.demo[+p[1]]:null;}
  var k=key.split(':');return DEMOS[k[0]]&&DEMOS[k[0]][+k[1]];}
-function playDemo(key){var d=demoItem(key);if(!d||!actx())return;stopPlay();var sp=d[2];
- if(Array.isArray(sp)){var t=M.ctx.currentTime+0.05;sp.forEach(function(ch){ch.forEach(function(m,i){pluck(m,t+i*0.03);});t+=ch.length>1?1.6:0.7;});return;}
- if(sp.seq){var bx=document.querySelector('.tabbox');if(bx)playSeq(bx,sp);return;}
- if(sp.tech)return techPlay(sp.tech);
- sched(sp.prog?progEv(sp):sp.line?lineEv(sp):sp.bars?barsEv(sp):EVG[sp.ev](),{bpm:sp.bpm||70,swing:sp.swing,clicks:sp.clicks,ci:sp.ci});}
+function playDemo(key){var d=demoItem(key);if(!d||!actx())return;var again=PLAYING===key;stopPlay();if(again)return;var sp=d[2],end=null;
+ if(Array.isArray(sp)){var t=M.ctx.currentTime+0.05;sp.forEach(function(ch){ch.forEach(function(m,i){pluck(m,t+i*0.03);});t+=ch.length>1?1.6:0.7;});end=t+0.5;}
+ else if(sp.seq){var bx=document.querySelector('.tabbox');if(bx)end=playSeq(bx,sp);}
+ else if(sp.tech)end=techPlay(sp.tech);
+ else end=sched(sp.prog?progEv(sp):sp.line?lineEv(sp):sp.bars?barsEv(sp):EVG[sp.ev](),{bpm:sp.bpm||70,swing:sp.swing,clicks:sp.clicks,ci:sp.ci});
+ if(end)setPlaying(key,end);}
+/* Что сейчас играет (ключ примера или 'box:N' для «Проиграть»): повторное нажатие
+   той же кнопки останавливает, а кнопка на время звучания показывает «■ Стоп». */
+var PLAYING=null;
+function setPlaying(key,end){PLAYING=key;refreshBtns();playT.push(setTimeout(function(){PLAYING=null;refreshBtns();},Math.max(0,(end-M.ctx.currentTime)*1000)));}
+function refreshBtns(){Array.prototype.forEach.call(document.querySelectorAll('button[data-act=demo]'),function(b){var on=b.getAttribute('data-v')===PLAYING,t=b.querySelector('b');b.classList.toggle('playing',on);if(t)t.textContent=(on?'■ ':'▶ ')+t.textContent.replace(/^[▶■] /,'');});
+ Array.prototype.forEach.call(document.querySelectorAll('.tabbox'),function(bx,i){var b=bx.querySelector('button[data-act=play]');if(b)b.textContent=PLAYING==='box:'+i?'■ Стоп':'▶ Проиграть';});}
 /* Аккорды по аппликатуре (струны E-A-D-G-B-e, x — не звучит). sX — шеллы на струнах
    E-A-D-G, cX — пять форм CAGED аккорда до мажор. */
 var CH={Em:'0-2-2-0-0-0',Am:'x-0-2-2-1-0',C:'x-3-2-0-1-0',G:'3-2-0-0-0-3',D:'x-x-0-2-3-2',E:'0-2-2-1-0-0',A:'x-0-2-2-2-0',F:'1-3-3-2-1-1',Bm:'x-2-4-4-3-2',Am5:'5-7-7-5-5-5',
@@ -818,7 +825,7 @@ function sched(ev,o){var beat=60/o.bpm,t0=M.ctx.currentTime+0.1,i,tot=0,ci=o.ci=
  ev.forEach(function(e){var t=at(e.b),ns=e.dir==='u'?e.n.slice().reverse():e.n,sp=ns.length>1?(e.dir==='u'?0.008:0.014):0;
   ns.forEach(function(m,k){pluck(m,t+k*sp,(e.d||1)*beat,{g:(e.g||1)*(ns.length>1?0.55:1),lp:e.lp});});
   if(e.lab)playT.push(setTimeout(function(){setNow(e.lab);},Math.max(0,(t-M.ctx.currentTime)*1000)));});
- playT.push(setTimeout(function(){setNow('');},(t0+tot*beat-M.ctx.currentTime)*1000+300));}
+ playT.push(setTimeout(function(){setNow('');},(t0+tot*beat-M.ctx.currentTime)*1000+300));return t0+tot*beat+0.3;}
 /* Приёмы левой руки: струна звучит одна, высота меняется скоростью воспроизведения
    (playbackRate) — так подтяжка, слайд и хаммер-он звучат без нового удара. */
 function techPlay(kind){var c=M.ctx,t=c.currentTime+0.1,s,i;function R(x){return Math.pow(2,x/12);}
@@ -830,7 +837,7 @@ function techPlay(kind){var c=M.ctx,t=c.currentTime+0.1,s,i;function R(x){return
  else if(kind==='ham'){for(i=0;i<2;i++){s=pluck(50,t+i*1.4,1.3);s.playbackRate.setValueAtTime(R(2),t+i*1.4+0.45);}lab(t,'открытая ре → хаммер-он на 2-й лад');}
  else if(kind==='pull'){for(i=0;i<2;i++){s=pluck(52,t+i*1.4,1.3);s.playbackRate.setValueAtTime(R(-2),t+i*1.4+0.45);}lab(t,'2-й лад → пулл-офф на открытую');}
  else if(kind==='trill'){s=pluck(60,t,2.6);lab(t,'трель 5-й ↔ 6-й лад');for(i=1;i<18;i++)s.playbackRate.setValueAtTime(i%2?R(1):1,t+0.3+i*0.12);}
- playT.push(setTimeout(function(){setNow('');},6000));}
+ playT.push(setTimeout(function(){setNow('');},6000));return c.currentTime+6;}
 /* ---------- метроном ---------- */
 /* Web Audio с планированием щелчков наперёд (интервал JS-таймера неточен,
    время AudioContext — точное). Темп читается на лету, его можно менять во время игры. */
@@ -870,11 +877,11 @@ function pluck(m,t,dur,o){o=o||{};var c=M.ctx,src=c.createBufferSource(),g=c.cre
  last.connect(M.out||c.destination);g.gain.setValueAtTime(G,t);g.gain.setValueAtTime(G,dur?end:end-0.4);g.gain.linearRampToValueAtTime(0,end+0.08);src.start(t);src.stop(end+0.1);return src;}
 function lit(el,t){playT.push(setTimeout(function(){el.classList.add('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)));
  playT.push(setTimeout(function(){el.classList.remove('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)+180));}
-function stopPlay(){playT.forEach(clearTimeout);playT=[];setNow('');var cbx=document.getElementById('countbar');if(cbx)cbx.innerHTML='';PLS.forEach(function(x){try{x.stop();}catch(e){}});PLS=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
-function playBox(box){stopPlay();if(!actx())return;
+function stopPlay(){playT.forEach(clearTimeout);playT=[];PLAYING=null;refreshBtns();setNow('');var cbx=document.getElementById('countbar');if(cbx)cbx.innerHTML='';PLS.forEach(function(x){try{x.stop();}catch(e){}});PLS=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
+function playBox(box){var key='box:'+Array.prototype.indexOf.call(document.querySelectorAll('.tabbox'),box),again=PLAYING===key;stopPlay();if(again||!actx())return;
  var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
  var bi=document.getElementById('bpmin'),bpm=bi&&+bi.value>=30?+bi.value:M.bpm,step=30/bpm,t=M.ctx.currentTime+0.05;
- seq.forEach(function(el,i){var at=t+i*step;pluck(+el.getAttribute('data-m'),at);lit(el,at);});}
+ seq.forEach(function(el,i){var at=t+i*step;pluck(+el.getAttribute('data-m'),at);lit(el,at);});setPlaying(key,t+seq.length*step+0.4);}
 /* ---------- роутер ---------- */
 var app=document.getElementById('app'),navEl=document.getElementById('nav');
 function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
@@ -888,7 +895,8 @@ function render(){var h=(location.hash||'#overview').slice(1)||'overview';var ht
  var ae=document.activeElement,fid=ae&&ae.id,sel=null;try{if(fid&&ae.selectionStart!=null)sel=[ae.selectionStart,ae.selectionEnd];}catch(e){}
  navEl.innerHTML=navHTML(h);app.innerHTML=html+'<p class="save" id="saveinfo">'+esc(saveInfo)+'</p>';
  if(fid){var fe=document.getElementById(fid);if(fe){fe.focus({preventScroll:true});if(sel)try{fe.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
- if(h.indexOf('t-')===0&&h.split('-')[2]==='learn')drawEdges();}
+ if(h.indexOf('t-')===0&&h.split('-')[2]==='learn')drawEdges();
+ refreshBtns();}
 window.addEventListener('hashchange',function(){if(M.on)metro(false);stopPlay();render();window.scrollTo(0,0);});
 window.addEventListener('resize',drawEdges);
 var tbox=document.createElement('div');tbox.className='toasts';tbox.id='toasts';tbox.setAttribute('aria-live','polite');document.body.appendChild(tbox);
