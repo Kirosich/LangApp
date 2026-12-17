@@ -223,7 +223,7 @@ function X(id,c,title,d,desc,steps,check,o){o=o||{};EX.push({id:id,c:c,t:title,d
 var P70='Темп 70, метроном на каждую долю.';
 /* Свинг */
 X('sw-voice','swing','Свинг голосом',1,'Почувствовать «длинная-короткая» без гитары.',['Включи метроном на 70, щелчок на каждую долю.','На каждый щелчок проговаривай пару «таа-та»: первый слог длиннее.','Сравни с ровным «та-та, та-та» и услышь разницу. Две минуты.'],'Две минуты подряд «таа-та» без сбоев.');
-X('sw-scale70','swing','Гамма Г со свингом на 70',1,'Твоя привычная гамма, но восьмые идут «длинная-короткая».',['Играй позицию Г вверх и вниз.','Каждая пара нот на долю: первая длиннее, вторая короче.',P70],'3 чистых прогона подряд на 70 со свингом.',{req:['sw-voice'],bpm:70,tabs:[{t:'Позиция Г',tab:TG}]});
+X('sw-scale70','swing','Гамма Г со свингом на 70',1,'Твоя привычная гамма, но восьмые идут «длинная-короткая».',['Послушай пример под диаграммой: сначала ровно, потом со свингом. Нота, которая звучит, подсвечивается на схеме.','Играй позицию Г вверх и вниз.','Каждая пара нот на долю: первая длиннее, вторая короче.',P70],'3 чистых прогона подряд на 70 со свингом.',{req:['sw-voice'],bpm:70,demo:'swing',tabs:[{t:'Позиция Г',tab:TG}]});
 X('sw-scale90','swing','Свинг на 90',2,'Тот же свинг, но быстрее.',['Поднимай темп на 2–3 bpm в день.','Следи, чтобы пары не превращались в ровные ноты.','Если сбиваешься, вернись на 5 bpm назад.'],'3 чистых прогона подряд на 90.',{req:['sw-scale70'],bpm:90});
 X('sw-24','swing','Метроном на 2 и 4',2,'В джазе щелчки метронома попадают на 2-ю и 4-ю доли.',['В метрономе ниже выбери режим «Щелчок на 2 и 4»: щелчки звучат только на второй и четвёртой долях.','Считай «раз-ДВА-три-ЧЕТЫРЕ»: щелчки на «ДВА» и «ЧЕТЫРЕ».','Играй позицию Г со свингом.'],'Играешь гамму ровно, держа щелчки на 2 и 4.',{req:['sw-scale70'],bpm:70});
 /* Гриф */
@@ -613,13 +613,13 @@ function exercise(id){var e=EXI[id];if(!e)return '<p>Упражнение не �
  var s=st(id),c=CI[e.c];var best=state.bpm[id];var hist=state.hist.filter(function(h){return h.id===id;}).slice(-5).reverse();
  var o='<a class="crumb" href="#topic-'+c.id+'">← '+esc(TRI[c.tr].t)+' · '+esc(c.t)+'</a><div class="exh"><h1>'+esc(e.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span><span class="chip">+'+e.d*10+' XP</span></div></div><p style="max-width:720px">'+esc(e.desc)+'</p>';
  if(s==='locked'){o+='<div class="card"><h3>Сначала выполни</h3>'+e.req.filter(function(r){return state.s[r]!=='done';}).map(function(r){return '<a href="#ex-'+r+'" style="display:block;margin:6px 0">→ '+esc(EXI[r].t)+'</a>';}).join('')+'</div>';return o;}
- o+=videoHTML(e)+demoHTML(e);
+ o+=videoHTML(e)+(DEMO_UNDER[e.demo]?'':demoHTML(e));
  o+='<h2>Как делать</h2><ol class="steps">'+e.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol><div class="check"><b>Чекпоинт:</b> '+esc(e.check)+'</div>';
  if(s==='done'){var k=rvKind(id);
   if(k==='rv'){var due=rvDue(id)<=today(),r=state.rv[id];
    o+='<div class="card rvcard'+(due?' due':'')+'"><h3>'+(due?'🔁 Пора повторить':'Повторение')+'</h3><p class="muted" style="margin:0 0 10px;font-size:13px">'+(due?'Пройди чекпоинт ещё раз и отметь, как получилось.':'Следующее — '+fmtD(r.due)+'. Можно и раньше.')+(r&&r.c?' Повторений: '+r.c+'.':'')+'</p><div class="row"><button class="btn ok" data-act="rv-ok" data-id="'+id+'">Получилось чисто</button><button class="btn ghost" data-act="rv-bad" data-id="'+id+'">Не получилось — повторить скоро</button></div></div>';}
   else if(k==='sup')o+='<p class="muted" style="font-size:13px">🔁 Отдельно не повторяется: входит в «<a href="#ex-'+SUP[id]+'">'+esc(EXI[SUP[id]].t)+'</a>».</p>';}
- o+=tabsHTML(e);
+ o+=tabsHTML(e)+(DEMO_UNDER[e.demo]?demoHTML(e):'');
  o+='<div class="row" style="margin:18px 0">'+(s==='done'?'<button class="btn ghost" data-act="reset" data-id="'+id+'">Вернуть в «Доступно»</button>':(s==='prog'?'':'<button class="btn ghost" data-act="start" data-id="'+id+'">Начать</button>')+'<button class="btn ok" data-act="done" data-id="'+id+'">Выполнено ✓</button>')+'</div>';
  var cur=metroBpm[id]||best||e.bpm||70;
  o+='<h2>Метроном и темп</h2><div class="card metro"><div class="mrow">'+[-5,-1].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп '+v+'">−'+(-v)+'</button>';}).join('')+
@@ -660,9 +660,22 @@ var DEMOS={intervals:[
  ['Квинта по одной ноте','Ми, потом си — самый устойчивый шаг',[[40],[47],[40,47]]],
  ['Малая секунда','Соседний лад — напряжение',[[52],[53],[52,53]]],
  ['Октава','Та же нота выше',[[40],[52],[40,52]]]]};
+/* Гамма со схемы упражнения восьмыми под щелчок на каждую долю, после такта отсчёта.
+   Свинг: первая восьмая пары длится 2/3 доли, вторая — 1/3. */
+DEMOS.swing=[
+ ['Ровно, темп 70','Обе восьмые одинаковые: та-та, та-та',{seq:1,bpm:70}],
+ ['Со свингом, темп 70','Длинная-короткая: таа-та, таа-та',{seq:1,bpm:70,swing:1}],
+ ['Со свингом, медленно (50)','То же, но медленнее — легче услышать',{seq:1,bpm:50,swing:1}]];
+var DEMO_UNDER={swing:1};
+function playSeq(box,o){var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
+ var beat=60/o.bpm,t=M.ctx.currentTime+0.1,i,n=Math.ceil(seq.length/2);
+ for(i=0;i<4;i++)PLS.push(click(t+i*beat,i===0));t+=4*beat;
+ for(i=0;i<n;i++)PLS.push(click(t+i*beat,false,true));
+ seq.forEach(function(el,i){var at=t+Math.floor(i/2)*beat+(i%2?(o.swing?beat*2/3:beat/2):0);pluck(+el.getAttribute('data-m'),at,0.6);lit(el,at);});}
 function demoHTML(e){var d=DEMOS[e.demo];if(!d)return '';
  return '<h2>Послушай</h2><div class="demos">'+d.map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+e.demo+':'+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div>';}
 function playDemo(key){var k=key.split(':'),d=DEMOS[k[0]]&&DEMOS[k[0]][+k[1]];if(!d||!actx())return;stopPlay();
+ if(d[2].seq){var bx=document.querySelector('.tabbox');if(bx)playSeq(bx,d[2]);return;}
  var t=M.ctx.currentTime+0.05;d[2].forEach(function(ch){ch.forEach(function(m,i){pluck(m,t+i*0.03);});t+=ch.length>1?1.6:0.7;});}
 /* ---------- метроном ---------- */
 /* Web Audio с планированием щелчков наперёд (интервал JS-таймера неточен,
@@ -673,7 +686,7 @@ var M={ctx:null,on:false,next:0,beat:0,timer:null,bpm:70,wake:null};
 function actx(){if(!M.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;M.ctx=new C();}if(M.ctx.state==='suspended')M.ctx.resume();return M.ctx;}
 function click(t,acc,soft){var c=M.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:soft?880:1320;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(soft?0.3:acc?1:0.7,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
- o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.06);}
+ o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.06);return o;}
 function flash(b,t){setTimeout(function(){var el=document.getElementById('beats');if(!el||!M.on)return;
  Array.prototype.forEach.call(el.children,function(x,i){x.className=i===b?(b===0?'on acc':'on'):'';});},Math.max(0,(t-M.ctx.currentTime)*1000));}
 function tick(){var c=M.ctx;while(M.next<c.currentTime+0.12){var spb=60/M.bpm,b=M.beat%4,t=M.next;
@@ -696,11 +709,13 @@ function pluckBuf(m){if(PL[m])return PL[m];var c=M.ctx,sr=c.sampleRate,f=440*Mat
  for(i=0;i<N;i++)r[i]=Math.random()*2-1;for(i=0;i<N;i++)r[i]=(r[i]+r[(i+1)%N])/2;
  for(i=0;i<len;i++){var q=(p+1)%N,v=r[p];d[i]=v*0.45;r[p]=0.997*(v+r[q])/2;p=q;}
  return PL[m]=buf;}
-function pluck(m,t){var c=M.ctx,src=c.createBufferSource(),g=c.createGain();src.buffer=pluckBuf(m);
+var PLS=[];
+function pluck(m,t,dur){var c=M.ctx,src=c.createBufferSource(),g=c.createGain();src.buffer=pluckBuf(m);PLS.push(src);src.onended=function(){var i=PLS.indexOf(src);if(i>=0)PLS.splice(i,1);};
+ if(dur){g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+0.08);src.connect(g);g.connect(c.destination);src.start(t);src.stop(t+dur+0.1);return;}
  g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+1.4);g.gain.linearRampToValueAtTime(0,t+1.8);src.connect(g);g.connect(c.destination);src.start(t);src.stop(t+1.8);}
 function lit(el,t){playT.push(setTimeout(function(){el.classList.add('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)));
  playT.push(setTimeout(function(){el.classList.remove('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)+180));}
-function stopPlay(){playT.forEach(clearTimeout);playT=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
+function stopPlay(){playT.forEach(clearTimeout);playT=[];PLS.forEach(function(x){try{x.stop();}catch(e){}});PLS=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
 function playBox(box){stopPlay();if(!actx())return;
  var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
  var bi=document.getElementById('bpmin'),bpm=bi&&+bi.value>=30?+bi.value:M.bpm,step=30/bpm,t=M.ctx.currentTime+0.05;
