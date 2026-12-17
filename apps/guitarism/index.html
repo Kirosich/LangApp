@@ -156,6 +156,11 @@ a.btn{text-decoration:none}
 .vfr{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.vfr iframe{width:100%;height:100%;border:0;display:block}
 .demos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}
 .demo{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink)}
+.countbar{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:12px 0 0;min-height:64px}
+.cb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:8px;background:var(--soft);border:2px solid transparent;transition:background .05s}
+.cb em{font-style:normal;font-size:9px;font-weight:600;color:var(--brand);min-height:12px}
+.cb b{font-size:13px}.cb.and b{font-weight:400;color:var(--muted)}.cb i{font-style:normal;font-size:11px;color:var(--muted)}
+.cb.now{background:var(--prog);border-color:var(--prog)}.cb.now b,.cb.now i,.cb.now em{color:#fff}
 .demonow{min-height:1.5em;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--brand)}
 .demo:hover{border-color:var(--brand)}.demo b{font-size:14px}.demo small{font-size:12px;color:var(--muted)}
 .tchart{display:block;width:100%;max-width:520px;height:auto}.tc-t{font:500 10px Poppins,sans-serif;fill:var(--muted)}.tc-v{fill:var(--ink);font-weight:600}.tc-p:hover circle+circle{r:6}
@@ -743,12 +748,24 @@ function playSeq(box,o){var cs=Array.prototype.slice.call(box.querySelectorAll('
  var beat=60/o.bpm,t=M.ctx.currentTime+0.1,i,n=Math.ceil(seq.length/2);
  for(i=0;i<4;i++)PLS.push(click(t+i*beat,i===0));t+=4*beat;
  for(i=0;i<n;i++){if(o.clicks==='24'&&i%2===0)continue;PLS.push(click(t+i*beat,false,true));}
- seq.forEach(function(el,i){var at=t+Math.floor(i/2)*beat+(i%2?(o.swing?beat*2/3:beat/2):0);pluck(+el.getAttribute('data-m'),at,0.6);lit(el,at);});}
+ seq.forEach(function(el,i){var at=t+Math.floor(i/2)*beat+(i%2?(o.swing?beat*2/3:beat/2):0);pluck(+el.getAttribute('data-m'),at,0.6);lit(el,at);
+  playT.push(setTimeout(function(){drawCount(seq,i,o);},Math.max(0,(at-M.ctx.currentTime)*1000)));});
+ var t0=t-4*beat;for(i=0;i<4;i++)(function(k){playT.push(setTimeout(function(){drawCountIn(k);},Math.max(0,(t0+k*beat-M.ctx.currentTime)*1000)));})(i);
+ playT.push(setTimeout(function(){var el=document.getElementById('countbar');if(el)el.innerHTML='';},(t+n*beat-M.ctx.currentTime)*1000+600));}
+/* Бегущий счёт под примером: такт из 8 клеток «раз-и-два-и-три-и-четыре-и», под каждой —
+   нота гаммы, над цифрами — где щёлкает метроном; звучащая клетка подсвечена. */
+var SYL=['раз','и','два','и','три','и','четыре','и'],SOLF=['до','до♯','ре','ми♭','ми','фа','фа♯','соль','ля♭','ля','си♭','си'];
+function drawCount(seq,i,o){var el=document.getElementById('countbar');if(!el)return;var bar=Math.floor(i/8),h='';
+ for(var j=0;j<8;j++){var k=bar*8+j,nt=seq[k],clk=j%2===0&&(o.clicks!=='24'||j%4===2);
+  h+='<span class="cb'+(k===i?' now':'')+(j%2?' and':'')+'"><em>'+(clk?'щёлк':'')+'</em><b>'+SYL[j]+'</b><i>'+(nt?SOLF[+nt.getAttribute('data-m')%12]:'')+'</i></span>';}
+ el.innerHTML=h;}
+function drawCountIn(k){var el=document.getElementById('countbar');if(!el)return;var h='';
+ for(var j=0;j<4;j++)h+='<span class="cb'+(j===k?' now':'')+'" style="grid-column:span 2"><em>щёлк</em><b>'+(j+1)+'</b><i>отсчёт</i></span>';el.innerHTML=h;}
 function demoList(e){return Array.isArray(e.demo)?e.demo:DEMOS[e.demo];}
 /* Примеры, которые подсвечивают ноты на схеме, стоят под ней, остальные — над шагами. */
 function demoUnder(e){var d=demoList(e);return !!d&&d.some(function(x){return x[2]&&x[2].seq;});}
 function demoHTML(e){var d=demoList(e);if(!d)return '';var pre=Array.isArray(e.demo)?e.id+'#':e.demo+':';
- return '<h2>Послушай</h2><div class="demos">'+d.map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+pre+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div><p class="demonow" id="demonow" aria-live="polite"></p>';}
+ return '<h2>Послушай</h2><div class="demos">'+d.map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+pre+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div>'+(demoUnder(e)?'<div class="countbar" id="countbar" aria-hidden="true"></div>':'')+'<p class="demonow" id="demonow" aria-live="polite"></p>';}
 function demoItem(key){if(key.indexOf('#')>0){var p=key.split('#'),e=EXI[p[0]];return e&&Array.isArray(e.demo)?e.demo[+p[1]]:null;}
  var k=key.split(':');return DEMOS[k[0]]&&DEMOS[k[0]][+k[1]];}
 function playDemo(key){var d=demoItem(key);if(!d||!actx())return;stopPlay();var sp=d[2];
@@ -853,7 +870,7 @@ function pluck(m,t,dur,o){o=o||{};var c=M.ctx,src=c.createBufferSource(),g=c.cre
  last.connect(M.out||c.destination);g.gain.setValueAtTime(G,t);g.gain.setValueAtTime(G,dur?end:end-0.4);g.gain.linearRampToValueAtTime(0,end+0.08);src.start(t);src.stop(end+0.1);return src;}
 function lit(el,t){playT.push(setTimeout(function(){el.classList.add('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)));
  playT.push(setTimeout(function(){el.classList.remove('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)+180));}
-function stopPlay(){playT.forEach(clearTimeout);playT=[];setNow('');PLS.forEach(function(x){try{x.stop();}catch(e){}});PLS=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
+function stopPlay(){playT.forEach(clearTimeout);playT=[];setNow('');var cbx=document.getElementById('countbar');if(cbx)cbx.innerHTML='';PLS.forEach(function(x){try{x.stop();}catch(e){}});PLS=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
 function playBox(box){stopPlay();if(!actx())return;
  var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
  var bi=document.getElementById('bpmin'),bpm=bi&&+bi.value>=30?+bi.value:M.bpm,step=30/bpm,t=M.ctx.currentTime+0.05;
