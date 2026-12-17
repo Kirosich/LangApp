@@ -660,6 +660,11 @@ export function runMigrations(db) {
     // client/public/theory/ and its path written here.
     addColumnIfMissing(db, 'theory_topics', 'image_url', 'TEXT');
 
+    // Revision counter for app_progress (2026-12-17): a PUT carries the
+    // revision the page last saw and is refused with 409 if another device
+    // wrote in between, so a stale open tab can't overwrite newer progress.
+    addColumnIfMissing(db, 'app_progress', 'rev', 'INTEGER NOT NULL DEFAULT 0');
+
     // Structured "laws" for a reference topic («Законы и формы» on the
     // topic page): a short rule, an optional table of forms, examples and
     // a comparison with Russian. Separate table rather than another

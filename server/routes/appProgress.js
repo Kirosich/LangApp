@@ -20,22 +20,41 @@ function validate(req, res) {
   return true;
 }
 
+function load(app, doc) {
+  return db.prepare('SELECT data_json, rev, updated_at FROM app_progress WHERE app = ? AND doc = ?').get(app, doc);
+}
+
 appProgressRouter.get('/:app/progress/:doc', (req, res) => {
   if (!validate(req, res)) return;
-  const row = db.prepare('SELECT data_json, updated_at FROM app_progress WHERE app = ? AND doc = ?').get(req.params.app, req.params.doc);
-  if (!row) return res.status(404).json({ error: 'No progress yet' });
-  res.json({ data: JSON.parse(row.data_json), updated_at: row.updated_at });
+  const row = load(req.params.app, req.params.doc);
+  if (!row) return res.status(404).json({ error: 'No progress yet', rev: 0 });
+  res.json({ data: JSON.parse(row.data_json), rev: row.rev, updated_at: row.updated_at });
 });
 
+// Optimistic concurrency: the body carries `rev`, the revision the page last
+// read. If another device has written since, nothing is saved and the 409
+// returns the current document so the page can merge and retry -- otherwise
+// an old tab left open on a phone would overwrite progress made on a laptop
+// with its stale copy. A body without `rev` (older page) still overwrites.
 appProgressRouter.put('/:app/progress/:doc', (req, res) => {
   if (!validate(req, res)) return;
-  const data = req.body?.data;
+  const { data, rev } = req.body || {};
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return res.status(400).json({ error: 'data must be an object' });
   }
-  db.prepare(
-    `INSERT INTO app_progress (app, doc, data_json) VALUES (?, ?, ?)
-     ON CONFLICT(app, doc) DO UPDATE SET data_json = excluded.data_json, updated_at = datetime('now')`
-  ).run(req.params.app, req.params.doc, JSON.stringify(data));
-  res.json({ ok: true });
+  const { app, doc } = req.params;
+  const result = db.transaction(() => {
+    const row = load(app, doc);
+    const current = row ? row.rev : 0;
+    if (Number.isInteger(rev) && rev !== current) {
+      return { conflict: true, data: row ? JSON.parse(row.data_json) : null, rev: current };
+    }
+    db.prepare(
+      `INSERT INTO app_progress (app, doc, data_json, rev) VALUES (?, ?, ?, ?)
+       ON CONFLICT(app, doc) DO UPDATE SET data_json = excluded.data_json, rev = excluded.rev, updated_at = datetime('now')`
+    ).run(app, doc, JSON.stringify(data), current + 1);
+    return { rev: current + 1 };
+  })();
+  if (result.conflict) return res.status(409).json({ error: 'Changed elsewhere', data: result.data, rev: result.rev });
+  res.json({ ok: true, rev: result.rev });
 });

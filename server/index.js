@@ -33,6 +33,9 @@ const app = express();
 // gzip for everything (the main JS bundle is ~800 KB raw, ~230 KB gzipped)
 // -- nginx in front only proxies, it doesn't compress.
 app.use(compression());
+// App progress documents (notes + every logged practice) outgrow the default
+// 100 KB over time; parsed here first, so the global parser skips them.
+app.use('/api/apps', express.json({ limit: '2mb' }));
 app.use(express.json());
 // Scoped to /api only (not the SPA shell/static assets below) -- gating
 // everything used to make the browser/OS's own native "Enter password"
@@ -68,7 +71,7 @@ app.use('/api/apps', appProgressRouter);
 // Separate self-contained learning apps the user built elsewhere, served as
 // plain static pages next to LangApp (no login, no shared data): e.g.
 // apps/guitarism -> /guitarism/. They keep their own progress in the
-// browser's localStorage.
+// browser's localStorage, synced to /api/apps when logged in to LangApp.
 const APPS_DIR = path.resolve(__dirname, '..', 'apps');
 app.use('/guitarism', express.static(path.join(APPS_DIR, 'guitarism')));
 

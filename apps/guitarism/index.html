@@ -5,56 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Гитаризм — путь гитариста</title>
 <meta name="claude:search" content="Личный трекер обучения игре на гитаре в стиле Exercism: шесть направлений (основы, техника, теория, блюз и рок, джаз, слух и песни), дерево навыков, упражнения со статусами, диаграммы грифа, ранги и достижения. Можно отмечать выполненные упражнения, записывать темп и вести серию занятий.">
-<script>
-/* LangApp server sync (2026-12-16). The page was exported from a Claude
-   artifact and saves through claude.use('db') when it exists; this shim
-   provides that API on top of LangApp's /api/apps/guitarism/progress, using
-   the login the LangApp app already stored in this browser (same site).
-   No login -> no shim, and the page keeps saving to localStorage only. */
-(function(){
-  var creds=null;try{creds=localStorage.getItem('langapp_credentials');}catch(e){}
-  var URL_BASE='/api/apps/guitarism/progress/';
-  function call(method,doc,body){
-    var h={'Authorization':'Basic '+creds};if(body)h['Content-Type']='application/json';
-    return fetch(URL_BASE+doc,{method:method,headers:h,body:body?JSON.stringify(body):undefined});
-  }
-  if(!creds){
-    document.addEventListener('DOMContentLoaded',function(){
-      var bar=document.createElement('div');
-      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;padding:10px 14px;border-radius:12px;background:#130b43;color:#fff;font:500 13px/1.4 Poppins,system-ui,sans-serif;text-align:center';
-      bar.innerHTML='Прогресс сохраняется только в этом браузере. <a href="/login" style="color:#c9c2ff;text-decoration:underline">Войди в LangApp</a>, чтобы он синхронизировался между устройствами.';
-      document.body.appendChild(bar);
-    });
-    return;
-  }
-  window.claude={use:function(name){
-    if(name!=='db')return Promise.resolve(null);
-    return Promise.resolve({doc:function(path){
-      var doc=String(path).split('/').pop();
-      return {
-        get:function(){
-          return call('GET',doc).then(function(r){
-            if(r.status===404){
-              // Nothing on the server yet: push this browser's existing
-              // progress right away instead of waiting for the next action.
-              var local=null;try{local=JSON.parse(localStorage.getItem('gitarism-v1'));}catch(e){}
-              if(local&&typeof local==='object'){
-                return call('PUT',doc,{data:local}).then(function(){return {exists:true,metadata:{fromCache:false},data:function(){return local;}};});
-              }
-              return {exists:false,metadata:{fromCache:false},data:function(){return null;}};
-            }
-            if(!r.ok)throw new Error('HTTP '+r.status);
-            return r.json().then(function(j){return {exists:true,metadata:{fromCache:false},data:function(){return j.data;}};});
-          });
-        },
-        set:function(data){
-          return call('PUT',doc,{data:data}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);});
-        }
-      };
-    }});
-  }};
-})();
-</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -92,7 +42,7 @@ button{font-family:inherit;cursor:pointer}
 .bar>i{display:block;height:100%;background:var(--brand);border-radius:999px;transition:width .4s}
 .grid{display:grid;gap:16px}
 .g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
 .card h3{margin:0 0 6px;font-size:16px}
 .stat b{font-size:30px;display:block;line-height:1.1}
@@ -160,7 +110,7 @@ ol.steps{padding-left:20px;margin:8px 0}
 ol.steps li{margin-bottom:6px}
 .check{border-left:4px solid var(--done);background:var(--soft);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
 .note{width:100%;min-height:80px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
-.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;margin:12px 0}
 .tabbox{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
 .tabbox h4{margin:0 0 6px;font-size:14px}
 .tabbox svg{display:block;margin:0 auto;max-width:100%;height:auto}
@@ -188,9 +138,12 @@ select,input[type=number]{padding:8px 10px;border-radius:8px;border:1px solid va
 a.btn{text-decoration:none}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
 .unl a{display:inline-block;margin:4px 8px 4px 0}
+.nosyncbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;padding:10px 14px;border-radius:12px;background:#130b43;color:#fff;font-size:13px;line-height:1.4;text-align:center;box-shadow:var(--shadow)}
+.nosyncbar a{color:#c9c2ff;text-decoration:underline}
+.nosync .wrap{padding-bottom:120px}.nosync .toasts{bottom:90px}
 </style>
 <style>
-.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
 .tico{font-size:28px;width:52px;height:52px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;flex:none}
 .tico.big{width:64px;height:64px;font-size:34px}
 a.trk{color:var(--ink);display:block;overflow:hidden}
@@ -272,7 +225,7 @@ X('pos-five','pos','Все 5 позиций подряд',3,'Гамма от о�
 X('ch-maj7','chords','maj7 аккорды',2,'Мягкое «джазовое» звучание.',['Cmaj7: x-3-2-0-0-0.','Fmaj7: x-x-3-2-1-0.','Меняй Cmaj7 и Fmaj7 без пауз на 60.'],'Смена без пауз на 60.',{req:['sw-scale70'],bpm:60});
 X('ch-m7','chords','m7 аккорды',2,'Минорные септаккорды.',['Am7: x-0-2-0-1-0.','Dm7: x-5-7-5-6-5.','Cm7: x-3-5-3-4-3. Меняй их по кругу на 60.'],'Три аккорда подряд без пауз на 60.',{req:['ch-maj7'],bpm:60});
 X('ch-dom7','chords','Доминантсептаккорды (7)',2,'Аккорды с напряжением, которое просит разрешения.',['G7: 3-2-0-0-0-1.','C7: x-3-2-3-1-0.','D7: x-x-0-2-1-2. Меняй их по кругу на 60.'],'Три аккорда подряд без пауз на 60.',{req:['ch-m7'],bpm:60});
-X('ch-m7b5','chords','m7♭5 аккорды',2,'Полууменьшенные аккорды: второй аккорд в мажорном ii–V–I.',['Bm7♭5: x-2-3-2-3-x.','Dm7♭5: x-x-0-1-1-1.','Меняй их и сравни по звучанию с m7.'],'Смена между двумя аккордами без пауз на 60.',{req:['ch-dom7'],bpm:60});
+X('ch-m7b5','chords','m7♭5 аккорды',2,'Полууменьшенные аккорды: первый аккорд минорного ii–V–i (Dm7♭5 – G7 – Cm).',['Bm7♭5: x-2-3-2-3-x.','Dm7♭5: x-x-0-1-1-1.','Меняй их и сравни по звучанию с m7.'],'Смена между двумя аккордами без пауз на 60.',{req:['ch-dom7'],bpm:60});
 /* ii-V-I */
 X('iivi-c','iivi','ii–V–I в до мажоре (шеллы)',2,'Dm7 – G7 – Cmaj7: самая частая последовательность в джазе.',['Шеллы с корнем на 6-й струне, играются на струнах E-A-D-G (x — не играем).','Dm7: 10-x-10-10; G7: 3-x-3-4; Cmaj7: 8-x-9-9.','По такту на аккорд на 60.'],'Три аккорда подряд, 4 круга на 60.',{req:['ch-maj7','ch-m7','ch-dom7'],bpm:60});
 X('iivi-f','iivi','ii–V–I в фа мажоре',2,'Gm7 – C7 – Fmaj7.',['Gm7: 3-x-3-3; C7: 8-x-8-9; Fmaj7: 1-x-2-2 (струны E-A-D-G).','По такту на аккорд.','Темп 60.'],'4 круга подряд на 60.',{req:['iivi-c'],bpm:60});
@@ -367,9 +320,9 @@ X('b-strum-down','b-strum','Бой вниз на четыре',1,'Ровная �
 X('b-strum-pat','b-strum','Классический бой',2,'Вниз, вниз-вверх, вверх, вниз-вверх: универсальный ритм.',['Счёт: раз, два-и, (три) и, четыре-и. Движения: вниз, вниз-вверх, вверх, вниз-вверх.','Рука качается постоянно, пропуски идут в воздухе.','Сыграй на Em и Am на 60.'],'1 минута боя без сбоя на 70.',{req:['b-strum-down'],bpm:70});
 X('b-song1','b-strum','Куплет в G–D–Em–C',2,'Самая частая прогрессия в песнях (I–V–vi–IV).',['Прогрессия: G | D | Em | C, по такту на аккорд.','Играй классическим боем на 70.','Спой или проговори любую песню на этих аккордах.'],'4 круга подряд на 70 без остановки.',{req:['b-strum-pat','b-c-g-d'],bpm:70});
 X('b-capo','b-strum','Каподастр',1,'Тот же аккорд в другой тональности.',['Поставь каподастр на 2-й лад.','Сыграй G–D–Em–C теми же формами: теперь это A–E–F♯m–D.','Попробуй на 4-м ладу и сравни высоту.'],'Играешь ту же прогрессию в трёх тональностях.',{req:['b-song1']});
-X('b-f','b-barre','Аккорд F (малое баррэ)',3,'Первое баррэ, которое всем даётся тяжело.',['F: 1-3-3-2-1-1 (баррэ на 1-м ладу).','Прижимай струны ближе к ладу, а не к середине.','Каждую струну проверь отдельно.'],'Все 6 струн звучат чисто, 10 раз подряд.',{req:['b-change']});
+X('b-f','b-barre','Аккорд F (большое баррэ)',3,'Первое баррэ, которое всем даётся тяжело.',['F: 1-3-3-2-1-1 (баррэ на 1-м ладу).','Прижимай струны ближе к ладу, а не к середине.','Каждую струну проверь отдельно.'],'Все 6 струн звучат чисто, 10 раз подряд.',{req:['b-change']});
 X('b-barre-m','b-barre','Баррэ Bm и Am',3,'Баррэ в разных местах грифа.',['Bm: x-2-4-4-3-2.','Am по форме Em на 5-м ладу: 5-7-7-5-5-5.','Меняй между ними на 60.'],'Смена Bm ↔ Am без пауз на 60.',{req:['b-f'],bpm:60});
-X('b-power','b-barre','Квинтаккорды (power chords)',2,'Два-три звука: основа рока.',['G5: 3-5-5 (струны E-A-D). A5: 5-7-7. C5: x-3-5-5 (струны E-A-D-G).','Играй только три нижние струны, остальные глуши.','Меняй G5–A5–C5 на 80.'],'Смена G5–A5–C5 без пауз на 80.',{req:['b-em-am'],bpm:80});
+X('b-power','b-barre','Квинтаккорды (power chords)',2,'Два-три звука: основа рока.',['G5: 3-5-5 (струны E-A-D). A5: 5-7-7. C5: x-3-5-5 (струны E-A-D-G).','Звучат только нужные струны (две-три), остальные глуши.','Меняй G5–A5–C5 на 80.'],'Смена G5–A5–C5 без пауз на 80.',{req:['b-em-am'],bpm:80});
 /* Техника */
 X('t-alt1','t-alt','Ход вниз-вверх на одной струне',1,'Первая ступень ровного хода.',['Выбери открытую струну.','Играй вниз-вверх восьмыми на 60.','Рука качается постоянно, даже на паузах.'],'1 минута ровно на 70.',{bpm:70});
 X('t-alt2','t-alt','Смена струн',2,'Удары вниз и вверх звучат одинаково.',['Играй пары струн: 3-я и 2-я, вниз-вверх.','Смена струны не должна менять громкость.','Темп 60, затем 70.'],'1 минута на 70 без сбоя.',{req:['t-alt1'],bpm:70});
@@ -426,7 +379,7 @@ var CI={};CONC.forEach(function(c){CI[c.id]=c;c.ex=EX.filter(function(e){return 
 var RANKS=[['Новичок',0],['Ученик',100],['Гитарист',300],['Исполнитель',650],['Мастер',1100],['Виртуоз',1700]];
 var DAILY=['Разминка: гамма или хроматика с метрономом (5 мин)','Приём или аккорды текущего упражнения (10 мин)','Песня или упражнение дня (10–15 мин)','Слух: подобрать 4 такта на слух (5 мин)'];
 var ACH=[
- {id:'a1',i:'🌱',t:'Первый шаг',d:'Выполнить 1 упражнение',f:function(s){return s.done>=2;}},
+ {id:'a1',i:'🌱',t:'Первый шаг',d:'Выполнить 1 упражнение',f:function(s){return EX.some(function(e){return e.id!=='pos-g'&&isDone(e);});}},
  {id:'a2',i:'🎷',t:'Свинг пошёл',d:'Пройти «Свинг на 90»',f:function(s){return st('sw-scale90')==='done';}},
  {id:'a3',i:'🧩',t:'Две позиции',d:'Склейка Г и Д',f:function(s){return st('pos-join-gd')==='done';}},
  {id:'a4',i:'🗺️',t:'Весь гриф',d:'Все 5 позиций подряд',f:function(s){return st('pos-five')==='done';}},
@@ -442,16 +395,40 @@ var ACH=[
  {id:'a14',i:'⚡',t:'Скорость 100',d:'Выполнить «Хроматика на 100»',f:function(s){return st('t-sp1')==='done';}}
 ];
 /* ---------- состояние ---------- */
-var LS='gitarism-v1';
-var state={s:{'pos-g':'done'},bpm:{},notes:{},days:[],hist:[],daily:{d:'',c:[0,0,0,0]}};
-var ref=null,saveTimer=null,saveInfo='';
-function merge(o){if(!o||typeof o!=='object')return;state.s=o.s||state.s;state.bpm=o.bpm||{};state.notes=o.notes||{};state.days=o.days||[];state.hist=o.hist||[];state.daily=o.daily||state.daily;}
-try{var raw=localStorage.getItem(LS);if(raw)merge(JSON.parse(raw));}catch(e){}
-function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}
- clearTimeout(saveTimer);saveTimer=setTimeout(function(){
-  if(ref){ref.set(JSON.parse(JSON.stringify(state))).then(function(){setSave('Сохранено');}).catch(function(){setSave('Сохранено только в этом браузере');});}
-  else setSave('Сохранено только в этом браузере');},500);}
+var LS='gitarism-v1',DIRTY=LS+'-dirty';
+/* Логин LangApp, сохранённый этим же сайтом: с ним прогресс синхронизируется
+   через /api/apps/guitarism/progress, без него живёт только в localStorage. */
+var CREDS=null;try{CREDS=localStorage.getItem('langapp_credentials');}catch(e){}
+/* dirty — есть локальные правки, которых сервер ещё не подтвердил. Нет флага
+   вовсе (данные до синхронизации) — тоже считаем неотправленными: при первой
+   загрузке они сольются с серверной копией, а не затрутся ею. */
+var dirty=false,seq=0;try{dirty=localStorage.getItem(LS+'-dirty')!=='0';}catch(e){}
+/* ts — время последнего изменения по ключам ('s:<id>' статус, 'n:<id>' заметка,
+   'daily'), чтобы при слиянии копий с двух устройств побеждала более свежая. */
+function norm(o){o=o&&typeof o==='object'?o:{};var d=o.daily&&typeof o.daily==='object'?o.daily:{};
+ return{s:o.s&&typeof o.s==='object'?o.s:{'pos-g':'done'},bpm:o.bpm||{},notes:o.notes||{},days:Array.isArray(o.days)?o.days:[],hist:Array.isArray(o.hist)?o.hist:[],daily:{d:d.d||'',c:Array.isArray(d.c)?d.c:[0,0,0,0]},ts:o.ts||{}};}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+var state=norm(null);
+try{var raw=lsGet(LS);if(raw)state=norm(JSON.parse(raw));}catch(e){}
+var saveTimer=null,saveInfo='';
+function touch(k){state.ts[k]=Date.now();}
+function save(){seq++;dirty=true;lsSet(LS,JSON.stringify(state));lsSet(DIRTY,'1');
+ if(!CREDS){setSave('Сохранено только в этом браузере');return;}
+ clearTimeout(saveTimer);saveTimer=setTimeout(function(){sync(false);},600);}
 function setSave(t){saveInfo=t;var el=document.getElementById('saveinfo');if(el)el.textContent=t;}
+/* Слияние серверной копии (a) с локальной, где есть неотправленные правки (b). */
+function mergeStates(a,b){a=norm(a);b=norm(b);var o={s:{},bpm:{},notes:{},days:[],hist:[],daily:null,ts:{}};var R={done:2,prog:1};
+ function keys(x,y){var k={};Object.keys(x).concat(Object.keys(y)).forEach(function(i){k[i]=1;});return Object.keys(k);}
+ function pick(key,va,vb,tie){var ta=a.ts[key]||0,tb=b.ts[key]||0;if(ta||tb)o.ts[key]=Math.max(ta,tb);return tb>ta?vb:ta>tb?va:tie(va,vb);}
+ keys(a.s,b.s).forEach(function(k){var v=pick('s:'+k,a.s[k],b.s[k],function(x,y){return (R[x]||0)>=(R[y]||0)?x:y;});if(v)o.s[k]=v;});
+ keys(a.notes,b.notes).forEach(function(k){var v=pick('n:'+k,a.notes[k],b.notes[k],function(x,y){return String(y||'').length>String(x||'').length?y:x;});if(v)o.notes[k]=v;});
+ keys(a.bpm,b.bpm).forEach(function(k){o.bpm[k]=Math.max(a.bpm[k]||0,b.bpm[k]||0);});
+ var days={};a.days.concat(b.days).forEach(function(d){days[d]=1;});o.days=Object.keys(days).sort();
+ var cnt={};function add(list){var seen={};list.forEach(function(h){var k=JSON.stringify([h.id,h.b,h.d,h.at||0]);seen[k]=(seen[k]||0)+1;if(seen[k]>(cnt[k]||0)){cnt[k]=seen[k];o.hist.push(h);}});}
+ add(a.hist);add(b.hist);o.hist.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:(x.at||0)-(y.at||0);});
+ o.daily=pick('daily',a.daily,b.daily,function(x,y){if(x.d!==y.d)return x.d>y.d?x:y;return{d:x.d,c:x.c.map(function(v,i){return v||y.c[i]?1:0;})};});
+ return o;}
 function ymd(d){var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;}
 function today(){return ymd(new Date());}
 function markDay(){var t=today();if(state.days.indexOf(t)<0)state.days.push(t);}
@@ -600,30 +577,63 @@ function render(){var h=(location.hash||'#overview').slice(1)||'overview';var ht
  else if(h==='practice')html=practice(null);
  else if(h==='about')html=about();
  else html=overview();
+ /* Перерисовка может прийти с сервера посреди ввода — не теряем фокус и курсор. */
+ var ae=document.activeElement,fid=ae&&ae.id,sel=null;try{if(fid&&ae.selectionStart!=null)sel=[ae.selectionStart,ae.selectionEnd];}catch(e){}
  navEl.innerHTML=navHTML(h);app.innerHTML=html+'<p class="save" id="saveinfo">'+esc(saveInfo)+'</p>';
+ if(fid){var fe=document.getElementById(fid);if(fe){fe.focus({preventScroll:true});if(sel)try{fe.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
  if(h.indexOf('t-')===0&&h.split('-')[2]==='learn')drawEdges();}
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
 window.addEventListener('resize',drawEdges);
 var tbox=document.createElement('div');tbox.className='toasts';tbox.id='toasts';tbox.setAttribute('aria-live','polite');document.body.appendChild(tbox);
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act'),id=b.getAttribute('data-id');var p=snap();
- if(a==='start'){state.s[id]='prog';markDay();save();render();notify(p);}
- else if(a==='done'){state.s[id]='done';markDay();save();render();notify(p);}
- else if(a==='reset'){delete state.s[id];save();render();}
- else if(a==='log'){var v=parseInt(document.getElementById('bpmin').value,10);if(!v||v<30)return;if(!state.bpm[id]||v>state.bpm[id])state.bpm[id]=v;state.hist.push({id:id,b:v,d:today()});if(st(id)==='avail')state.s[id]='prog';markDay();save();render();notify(p);}
+ if(a==='start'){state.s[id]='prog';touch('s:'+id);markDay();save();render();notify(p);}
+ else if(a==='done'){state.s[id]='done';touch('s:'+id);markDay();save();render();notify(p);}
+ else if(a==='reset'){delete state.s[id];touch('s:'+id);save();render();}
+ else if(a==='log'){var v=parseInt(document.getElementById('bpmin').value,10);if(!(v>=30&&v<=260)){setSave('Темп — число от 30 до 260 bpm');return;}if(!state.bpm[id]||v>state.bpm[id])state.bpm[id]=v;state.hist.push({id:id,b:v,d:today(),at:Date.now()});if(st(id)==='avail'){state.s[id]='prog';touch('s:'+id);}markDay();save();render();notify(p);}
  else if(a==='filt'){filt=b.getAttribute('data-v');render();}});
 document.addEventListener('change',function(ev){var t=ev.target;
  if(t.getAttribute('data-act')==='key'){viewKey[t.getAttribute('data-id')]=parseInt(t.value,10);render();}
- else if(t.getAttribute('data-act')==='daily'){var p=snap();var i=parseInt(t.getAttribute('data-i'),10);if(state.daily.d!==today())state.daily={d:today(),c:[0,0,0,0]};state.daily.c[i]=t.checked?1:0;if(t.checked)markDay();save();render();notify(p);}});
+ else if(t.getAttribute('data-act')==='daily'){var p=snap();var i=parseInt(t.getAttribute('data-i'),10);if(state.daily.d!==today())state.daily={d:today(),c:[0,0,0,0]};state.daily.c[i]=t.checked?1:0;touch('daily');if(t.checked)markDay();save();render();notify(p);}});
 document.addEventListener('input',function(ev){var t=ev.target;
  if(t.id==='q'){query=t.value;document.getElementById('plist').innerHTML=plist();}
- else if(t.id==='note'){state.notes[t.getAttribute('data-id')]=t.value;save();}});
+ else if(t.id==='note'){var nid=t.getAttribute('data-id');state.notes[nid]=t.value;touch('n:'+nid);save();}});
 render();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawEdges);
-/* ---------- хранилище ---------- */
-if(typeof claude!=='undefined'&&claude&&claude.use){claude.use('db').then(function(db){if(!db)return;ref=db.doc('progress/main');
- var timer=setTimeout(function(){},10000);
- ref.get().then(function(snap){clearTimeout(timer);if(snap.exists&&!(snap.metadata&&snap.metadata.fromCache)){merge(JSON.parse(JSON.stringify(snap.data())));try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}render();setSave('Сохранено');}else if(!snap.exists){setSave('Сохранится после первого действия');}}).catch(function(){clearTimeout(timer);});
- }).catch(function(){});}
+/* ---------- синхронизация с LangApp ---------- */
+var SYNC='/api/apps/guitarism/progress/main';
+var rev=null,busy=false,again=false,againPull=false;
+function api(method,body,keep){
+ var h={'Authorization':'Basic '+CREDS};var payload=body?JSON.stringify(body):undefined;if(body)h['Content-Type']='application/json';
+ return fetch(SYNC,{method:method,headers:h,body:payload,cache:'no-store',keepalive:!!keep&&payload.length<60000})
+  .then(function(r){return r.json().catch(function(){return{};}).then(function(j){j.status=r.status;return j;});});}
+/* Серверная копия: без локальных правок просто берём её, с правками — сливаем. */
+function adopt(j){rev=j.rev||0;
+ if(!j.data){dirty=true;return;}
+ var next=dirty?mergeStates(j.data,state):norm(j.data);
+ if(JSON.stringify(next)!==JSON.stringify(state)){state=next;lsSet(LS,JSON.stringify(state));render();}}
+function push(n,keep){if(!dirty)return;var mine=seq;
+ return api('PUT',{data:state,rev:rev},keep).then(function(j){
+  if(j.status===200){rev=j.rev;if(seq===mine){dirty=false;lsSet(DIRTY,'0');}return;}
+  if(j.status===409&&n>0){adopt(j);return push(n-1,keep);}
+  throw j;});}
+function sync(pull,keep){if(!CREDS)return;
+ if(busy){again=true;againPull=againPull||pull;return;}
+ busy=true;clearTimeout(saveTimer);
+ var p=(pull||rev===null)?api('GET').then(function(j){if(j.status===200||j.status===404)adopt(j);else throw j;}):Promise.resolve();
+ p.then(function(){return push(3,keep);})
+  .then(function(){setSave(dirty?'Сохранено в этом браузере, отправлю на сервер позже':'Сохранено');},
+   function(j){setSave(j&&j.status===401?'Не синхронизировано: войди в LangApp заново':'Нет связи с сервером — сохранено в этом браузере');})
+  .then(function(){busy=false;if(again){var pp=againPull;again=againPull=false;sync(pp);}});}
+if(CREDS){setSave('Синхронизация…');sync(true);
+ /* Вкладку снова открыли (или телефон достал её из фона) — сначала свежая копия с сервера. */
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')sync(true);else if(dirty)sync(false,true);});
+ window.addEventListener('pageshow',function(ev){if(ev.persisted)sync(true);});
+}else{
+ document.body.classList.add('nosync');
+ var bar=document.createElement('div');bar.className='nosyncbar';
+ bar.innerHTML='Прогресс сохраняется только в этом браузере. <a href="/login">Войди в LangApp</a>, чтобы он синхронизировался между устройствами.';
+ document.body.appendChild(bar);
+}
 })();
 </script>
 </body>
