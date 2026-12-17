@@ -42,6 +42,17 @@ const BRANCHES = [
   }
 ];
 
+// Separate static learning apps under apps/ (served by the same server,
+// outside the SPA router -- hence a plain <a>, not <Link>).
+const OTHER = [
+  {
+    href: '/guitarism/',
+    icon: '🎸',
+    label: 'Гитаризм',
+    description: 'Путь гитариста: упражнения, метроном, повторение навыков'
+  }
+];
+
 export default function Learn() {
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4 lg:max-w-3xl lg:p-6">
@@ -61,6 +72,23 @@ export default function Learn() {
               <div className="text-sm text-neutral-500 mt-0.5">{b.description}</div>
             </div>
           </Link>
+        ))}
+      </div>
+
+      <h2 className="text-sm font-medium text-neutral-500 pt-2">Другие занятия</h2>
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
+        {OTHER.map((b) => (
+          <a
+            key={b.href}
+            href={b.href}
+            className="flex items-start gap-3 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors"
+          >
+            <span className="text-2xl shrink-0">{b.icon}</span>
+            <div className="min-w-0">
+              <div className="font-medium">{b.label}</div>
+              <div className="text-sm text-neutral-500 mt-0.5">{b.description}</div>
+            </div>
+          </a>
         ))}
       </div>
     </div>

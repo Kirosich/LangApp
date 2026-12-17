@@ -530,7 +530,7 @@ function nextOf(t){var r=null;
 function legend(){return '<div class="leg"><span><i class="dot done sm">✓</i> Выполнено</span><span><i class="dot prog sm"></i> В процессе</span><span><i class="dot avail sm"></i> Доступно</span><span><i class="dot locked sm">🔒</i> Закрыто</span></div>';}
 function navHTML(r){var s=stats();var cur=RANKS[s.rank][0];
  var ls=[['overview','Обзор'],['practice','Все упражнения'],['about','О пути']];
- return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+'</a>';}).join('')+'<span class="sp"></span><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
+ return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+'</a>';}).join('')+'<span class="sp"></span><a class="l" href="/learn">← LangApp</a><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
 function hero(s){
  var cur=RANKS[s.rank],nx=s.next;var pct=nx?Math.round((s.xp-cur[1])/(nx[1]-cur[1])*100):100;
  return '<section class="hero"><h1>Твой путь</h1><p>Гитара: от основ до своих песен</p><div class="rank">Ранг: '+cur[0]+(nx?' · до «'+nx[0]+'» ещё '+(nx[1]-s.xp)+' XP':' · максимум')+'</div><div style="max-width:320px;margin:0 auto"><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
