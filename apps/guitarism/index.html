@@ -156,6 +156,7 @@ a.btn{text-decoration:none}
 .vfr{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.vfr iframe{width:100%;height:100%;border:0;display:block}
 .demos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}
 .demo{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink)}
+.demonow{min-height:1.5em;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--brand)}
 .demo:hover{border-color:var(--brand)}.demo b{font-size:14px}.demo small{font-size:12px;color:var(--muted)}
 .tchart{display:block;width:100%;max-width:520px;height:auto}.tc-t{font:500 10px Poppins,sans-serif;fill:var(--muted)}.tc-v{fill:var(--ink);font-weight:600}.tc-p:hover circle+circle{r:6}
 .rvb{border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:4px}
@@ -413,6 +414,78 @@ var SUP={'sw-scale70':'sw-scale90','fr-6':'fr-any','fr-5':'fr-any',
  'th-triads':'th-diatonic','th-prog':'th-diatonic','th-circle1':'th-keys','th-caged-shapes':'th-caged-link','r-palm':'r-riff1','r-lick1':'r-solo1'};
 var RVI=[1,3,7,14,30,60,120],RV_PER_DAY=3;
 var EXI={};EX.forEach(function(e){EXI[e.id]=e;});
+/* ---------- звуковые примеры по упражнениям ----------
+   Только там, где без звука непонятно, что должно получиться: ритм и свинг, звучание
+   аккордов и смен, приёмы техники, гаммы и лады. Творческие задания и мелодии
+   стандартов (они под авторским правом) — без примеров. */
+var CHROM=[45,46,47,48,50,51,52,53,55,56,57,58,60,61,62,63,64,65,66,67,69,70,71,72];
+function updown(a){return a.concat(a.slice(0,-1).reverse());}
+function eighths(a){return a.map(function(m,i){return [m,i*0.5,0.5];});}
+var DEMO_EX={
+ 'b-tune':[['Открытые струны','Ми, ля, ре, соль, си, ми — от 6-й к 1-й, на слух для сверки',{line:[40,45,50,55,59,64],step:2,bpm:60,clicks:'none',ci:false}]],
+ 'b-em-am':[['Em ↔ Am, темп 60','Удар на каждую долю, смена через такт',{prog:['Em','Am','Em','Am'],pat:'down4',bpm:60}]],
+ 'b-c-g-d':[['C → G → D, темп 60','Удар на каждую долю',{prog:['C','G','D','C'],pat:'down4',bpm:60}]],
+ 'b-e-a':[['E → A → D → A, темп 60','Удар на каждую долю',{prog:['E','A','D','A'],pat:'down4',bpm:60}]],
+ 'b-change':[['C → G → Am → Em, темп 80','Смена без остановки ритма',{prog:['C','G','Am','Em'],pat:'down4',bpm:80}]],
+ 'b-strum-down':[['Бой вниз на 4, темп 60','Em, потом Am',{prog:['Em','Em','Am','Am'],pat:'down4',bpm:60}]],
+ 'b-strum-pat':[['Классический бой, темп 60','Вниз, вниз-вверх, (пауза) вверх, вниз-вверх',{prog:['Em','Em','Am','Am'],pat:'pattern',bpm:60}],['Классический бой, темп 70','Тот же рисунок быстрее',{prog:['Em','Am'],pat:'pattern',bpm:70,loops:2}]],
+ 'b-song1':[['G → D → Em → C боем, темп 70','I–V–vi–IV — прогрессия тысяч песен',{prog:['G','D','Em','C'],pat:'pattern',bpm:70}]],
+ 'b-capo':[['Без каподастра','G → D → Em → C',{prog:['G','D','Em','C'],pat:'pattern',bpm:70}],['Каподастр на 2-м ладу','Те же формы звучат как A → E → F♯m → D',{prog:['G','D','Em','C'],pat:'pattern',bpm:70,tr:2,names:['A (форма G)','E (форма D)','F♯m (форма Em)','D (форма C)']}]],
+ 'b-f':[['F: по струне, потом целиком','Так проверяешь, что звучит каждая струна',{prog:['F'],pat:'arp',beats:6,bpm:70,clicks:'none',ci:false}]],
+ 'b-barre-m':[['Bm ↔ Am, темп 60','Баррэ на 2-м и 5-м ладах',{prog:['Bm','Am5','Bm','Am5'],pat:'down4',bpm:60}]],
+ 'b-power':[['G5 → A5 → C5, темп 80','Только две-три нижние струны',{prog:['G5','A5','C5','G5'],pat:'down4',bpm:80}]],
+ 't-chrom':[['Хроматика 1-2-3-4, темп 70','Лады 5–8 на каждой струне, восьмыми',{line:CHROM,bpm:70}]],
+ 't-ham':[['Хаммер-он','Вторая нота звучит от удара пальцем, без медиатора',{tech:'ham'}]],
+ 't-pull':[['Пулл-офф','Палец срывает струну — нижняя нота звучит так же громко',{tech:'pull'}]],
+ 't-trill':[['Трель','Хаммер-он и пулл-офф без остановки',{tech:'trill'}]],
+ 't-vib':[['Нота без вибрато и с вибрато','Вибрато — ровное покачивание высоты',{tech:'vib'}]],
+ 't-bend':[['Подтяжка на тон','Цель, потом подтяжка к ней, потом снова цель',{tech:'bend'}]],
+ 't-slide':[['Слайд','Скольжение на соседний лад и обратно, не отпуская струну',{tech:'slide'}]],
+ 't-sp1':[['Хроматика на 100','Цель упражнения',{line:CHROM,bpm:100}]],
+ 't-sp3':[['Триоли на 90','Три ноты на каждый щелчок',{line:CHROM,step:1/3,bpm:90}]],
+ 'th-i-fret':[['Квинта: соль → ре','3-й лад 6-й струны и 5-й лад 5-й',[[43],[50],[43,50]]],['Октава: соль → соль','3-й лад 6-й струны и 5-й лад 4-й',[[43],[55],[43,55]]]],
+ 'th-major':[['Соль мажор на 6-й струне','Т-Т-П-Т-Т-Т-П',{line:[43,45,47,48,50,52,54,55],step:1,bpm:90}]],
+ 'th-minor':[['Ля минор','Т-П-Т-Т-П-Т-Т',{line:[45,47,48,50,52,53,55,57],step:1,bpm:90}],['До мажор для сравнения','Те же ноты, но от до — и звучит светло',{line:[48,50,52,53,55,57,59,60],step:1,bpm:90}]],
+ 'th-rel':[['C ↔ Am','Параллельные: общие ноты, разное настроение',{prog:['C','Am','C','Am'],pat:'once',beats:3,bpm:60,clicks:'none',ci:false}]],
+ 'th-triads':[['C, Cm, G, Gm','Мажор и минор отличаются одной нотой — терцией',{prog:['C','Cm','G','Gm'],pat:'once',beats:3,bpm:60,clicks:'none',ci:false}]],
+ 'th-diatonic':[['Аккорды до мажора по порядку','C, Dm, Em, F, G, Am, Bdim',{prog:['C','Dm','Em','F','G','Am','Bdim','C'],pat:'once',beats:2,bpm:70}]],
+ 'th-prog':[['I–IV–V: C → F → G','Основа блюза и рок-н-ролла',{prog:['C','F','G','C'],pat:'down4',bpm:70}],['I–V–vi–IV: C → G → Am → F','Прогрессия тысяч поп-песен',{prog:['C','G','Am','F'],pat:'down4',bpm:70}]],
+ 'th-caged-shapes':[['Пять форм до мажора','C, A, G, E, D — один аккорд в разных местах грифа',{prog:['cC','cA','cG','cE','cD'],pat:'once',beats:3,bpm:60,clicks:'none',ci:false}]],
+ 'r-palm':[['С глушением и без','Восьмые на 6-й струне, темп 100',{ev:'palm',bpm:100}]],
+ 'r-riff1':[['Рифф E5–G5–A5, темп 90','E5 глушёный, G5 и A5 открыто',{ev:'riff',bpm:90}]],
+ 'r-12':[['Блюз в A, шаффл, темп 80','12 тактов: A ×4 | D ×2, A ×2 | E, D, A, E',{prog:['bA','bA','bA','bA','bD','bD','bA','bA','bE','bD','bA','bE'],pat:'boogie',bpm:80,swing:1}]],
+ 'r-shuffle':[['Шаффл на A7, темп 80','Восьмые «длинная-короткая», акцент на 2 и 4',{prog:['A7'],pat:'swing8',beats:8,bpm:80,swing:1}]],
+ 'sw-scale90':[['Ровно, темп 90','Для сравнения',{seq:1,bpm:90}],['Со свингом, темп 90','Цель упражнения',{seq:1,bpm:90,swing:1}]],
+ 'sw-24':[['Щелчок на каждую долю','Свинг на 70, как раньше',{seq:1,bpm:70,swing:1}],['Щелчок на 2 и 4','То же, но метроном только на «два» и «четыре»',{seq:1,bpm:70,swing:1,clicks:'24'}]],
+ 'ch-maj7':[['Cmaj7 ↔ Fmaj7','Мягкое «джазовое» звучание',{prog:['Cmaj7','Fmaj7','Cmaj7','Fmaj7'],pat:'once',bpm:60}]],
+ 'ch-m7':[['Am7 → Dm7 → Cm7','Минорные септаккорды — мягкая грусть',{prog:['Am7','Dm7','Cm7'],pat:'once',bpm:60}]],
+ 'ch-dom7':[['G7 → C7 → D7','Напряжение, которое просит разрешения',{prog:['G7','C7','D7'],pat:'once',bpm:60}]],
+ 'ch-m7b5':[['Bm7♭5 ↔ Dm7♭5','Полууменьшенный — тёмный, неустойчивый',{prog:['Bm7b5','Dm7b5','Bm7b5','Dm7b5'],pat:'once',bpm:60}],['Bm7 → Bm7♭5','Разница — одна нота (квинта ниже на лад)',{prog:['Bm7','Bm7b5','Bm7','Bm7b5'],pat:'once',beats:3,bpm:60,clicks:'none',ci:false}]],
+ 'iivi-c':[['Dm7 → G7 → Cmaj7 шеллами','По такту на аккорд, темп 60',{prog:['sDm7','sG7','sCmaj7','sCmaj7'],pat:'once',bpm:60}]],
+ 'iivi-f':[['Gm7 → C7 → Fmaj7','Шеллами, по такту на аккорд',{prog:['sGm7','sC7','sFmaj7','sFmaj7'],pat:'once',bpm:60}]],
+ 'iivi-bb':[['Cm7 → F7 → B♭maj7','Шеллами, по такту на аккорд',{prog:['sCm7','sF7','sBbmaj7','sBbmaj7'],pat:'once',bpm:60}]],
+ 'iivi-g':[['Am7 → D7 → Gmaj7','Шеллами, по такту на аккорд',{prog:['sAm7','sD7','sGmaj7','sGmaj7'],pat:'once',bpm:60}]],
+ 'cp-swing':[['Комп ii–V–I, темп 70','Короткие аккорды на каждую долю, акцент на 2 и 4',{prog:['sDm7','sG7','sCmaj7','sCmaj7'],pat:'comp',bpm:70,swing:1,clicks:'24'}]],
+ 'cp-leaves':[['Аккорды Autumn Leaves, темп 70','Комп со свингом',{prog:['sCm7','sF7','sBbmaj7','sEbmaj7','sAm7b5','sD7a','sGm7','sGm7'],pat:'comp',bpm:70,swing:1,clicks:'24'}],['То же на 100','Цель упражнения',{prog:['sCm7','sF7','sBbmaj7','sEbmaj7','sAm7b5','sD7a','sGm7','sGm7'],pat:'comp',bpm:100,swing:1,clicks:'24'}]],
+ 'cp-bossa':[['Аккорды Blue Bossa, темп 100','Ровно, без свинга — ритм босса-новы',{prog:['sCm7','sCm7','sFm7','sFm7','sDm7b5','sG7','sCm7','sCm7'],pat:'bossa',bpm:100}]],
+ 'im-blues':[['Джазовый блюз в F, темп 80','12 тактов шеллами, свинг, акцент на 2 и 4',{prog:['sF7','sBb7','sF7',['sCm7','sF7'],'sBb7','sBdim7','sF7',['sAm7','sD7a'],'sGm7','sC7',['sF7','sD7a'],['sGm7','sC7']],pat:'comp',bpm:80,swing:1,clicks:'24'}]],
+ 'ar-cmaj7':[['Арпеджио Cmaj7 со свингом','До, ми, соль, си — вверх и вниз',{line:updown([48,52,55,59,60,64,67,71,72]),chord:'Cmaj7',bpm:70,swing:1}]],
+ 'ar-dm7':[['Арпеджио Dm7 со свингом','Ре, фа, ля, до',{line:updown([50,53,57,60,62,65,69,72,74]),chord:'Dm7',bpm:70,swing:1}]],
+ 'ar-g7':[['Арпеджио G7 со свингом','Соль, си, ре, фа',{line:updown([55,59,62,65,67,71,74]),chord:'G7',bpm:70,swing:1}]],
+ 'ar-bm7b5':[['Арпеджио Bm7♭5 со свингом','Си, ре, фа, ля',{line:updown([59,62,65,69,71,74]),chord:'Bm7b5',bpm:70,swing:1}]],
+ 'ar-iivi':[['Арпеджио по ii–V–I','Такт на аккорд, темп 70',{bars:[['sDm7',eighths([50,53,57,60,62,60,57,53])],['sG7',eighths([55,59,62,65,67,65,62,59])],['sCmaj7',eighths([48,52,55,59,60,59,55,52])]],bpm:70,swing:1,clicks:'24'}]],
+ 'md-dorian':[['Ре дорийский на Dm7','Ноты до мажора от ре',{line:updown([50,52,53,55,57,59,60,62]),chord:'Dm7',bpm:70,swing:1}]],
+ 'md-mixo':[['Соль миксолидийский на G7','Ноты до мажора от соль — слышно фа',{line:updown([55,57,59,60,62,64,65,67]),chord:'G7',bpm:70,swing:1}]],
+ 'md-match':[['Гамма на каждый аккорд ii–V–I','Dm7 — дорийский, G7 — миксолидийский, Cmaj7 — мажор',{bars:[['sDm7',eighths([50,52,53,55,57,59,60,62])],['sG7',eighths([55,57,59,60,62,64,65,67])],['sCmaj7',eighths([48,50,52,53,55,57,59,60])]],bpm:70,swing:1}]],
+ 'gv-37':[['До → си: Dm7 → G7','Септима Dm7 становится терцией G7',{bars:[['sDm7',[[72,0,4]]],['sG7',[[71,0,4]]]],bpm:60}],['Фа → ми: G7 → Cmaj7','Септима G7 становится терцией Cmaj7',{bars:[['sG7',[[65,0,4]]],['sCmaj7',[[64,0,4]]]],bpm:60}]],
+ 'mt-enclose':[['Окружение терции','Полутон выше, полутон ниже, цель: фа–ре♯–ми на Cmaj7, до–ля♯–си на G7',{bars:[['Cmaj7',[[65,0,0.5],[63,0.5,0.5],[64,1,3]]],['G7',[[60,0,0.5],[58,0.5,0.5],[59,1,3]]]],bpm:70,swing:1}]],
+ 's-maj-min':[['Мажор или минор','C, Cm, G, Gm, A, Am — светло и грустно по очереди',{prog:['C','Cm','G','Gm','A','Am'],pat:'once',beats:3,bpm:60,clicks:'none',ci:false}]],
+ 's-int':[['Квинта','ля → ми',[[45],[52],[45,52]]],['Октава','ля → ля',[[45],[57],[45,57]]],['Большая терция','ля → до♯',[[45],[49],[45,49]]]],
+ 's-fp':[['Перебор, темп 60','Бас — 3-я — 2-я — 1-я — 2-я — 3-я на Am, C, G, Em',{prog:['Am','C','G','Em'],pat:'fp',beats:3,bpm:60}]]
+};
+Object.keys(DEMO_EX).forEach(function(k){EXI[k].demo=DEMO_EX[k];});
+/* У свинг-упражнений на 90 и на 2 и 4 своей схемы не было — пример играет позицию Г с неё. */
+['sw-scale90','sw-24'].forEach(function(k){EXI[k].tabs=[{t:'Позиция Г',tab:TG}];EXI[k].mov=true;});
 var CI={};CONC.forEach(function(c){CI[c.id]=c;c.ex=EX.filter(function(e){return e.c===c.id;});});
 var RANKS=[['Новичок',0],['Ученик',100],['Гитарист',300],['Исполнитель',650],['Мастер',1100],['Виртуоз',1700]];
 var DAILY=['Разминка: гамма или хроматика с метрономом (5 мин)','Приём или аккорды текущего упражнения (10 мин)','Песня или упражнение дня (10–15 мин)','Слух: подобрать 4 такта на слух (5 мин)'];
@@ -613,13 +686,13 @@ function exercise(id){var e=EXI[id];if(!e)return '<p>Упражнение не �
  var s=st(id),c=CI[e.c];var best=state.bpm[id];var hist=state.hist.filter(function(h){return h.id===id;}).slice(-5).reverse();
  var o='<a class="crumb" href="#topic-'+c.id+'">← '+esc(TRI[c.tr].t)+' · '+esc(c.t)+'</a><div class="exh"><h1>'+esc(e.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span><span class="chip">+'+e.d*10+' XP</span></div></div><p style="max-width:720px">'+esc(e.desc)+'</p>';
  if(s==='locked'){o+='<div class="card"><h3>Сначала выполни</h3>'+e.req.filter(function(r){return state.s[r]!=='done';}).map(function(r){return '<a href="#ex-'+r+'" style="display:block;margin:6px 0">→ '+esc(EXI[r].t)+'</a>';}).join('')+'</div>';return o;}
- o+=videoHTML(e)+(DEMO_UNDER[e.demo]?'':demoHTML(e));
+ o+=videoHTML(e)+(demoUnder(e)?'':demoHTML(e));
  o+='<h2>Как делать</h2><ol class="steps">'+e.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol><div class="check"><b>Чекпоинт:</b> '+esc(e.check)+'</div>';
  if(s==='done'){var k=rvKind(id);
   if(k==='rv'){var due=rvDue(id)<=today(),r=state.rv[id];
    o+='<div class="card rvcard'+(due?' due':'')+'"><h3>'+(due?'🔁 Пора повторить':'Повторение')+'</h3><p class="muted" style="margin:0 0 10px;font-size:13px">'+(due?'Пройди чекпоинт ещё раз и отметь, как получилось.':'Следующее — '+fmtD(r.due)+'. Можно и раньше.')+(r&&r.c?' Повторений: '+r.c+'.':'')+'</p><div class="row"><button class="btn ok" data-act="rv-ok" data-id="'+id+'">Получилось чисто</button><button class="btn ghost" data-act="rv-bad" data-id="'+id+'">Не получилось — повторить скоро</button></div></div>';}
   else if(k==='sup')o+='<p class="muted" style="font-size:13px">🔁 Отдельно не повторяется: входит в «<a href="#ex-'+SUP[id]+'">'+esc(EXI[SUP[id]].t)+'</a>».</p>';}
- o+=tabsHTML(e)+(DEMO_UNDER[e.demo]?demoHTML(e):'');
+ o+=tabsHTML(e)+(demoUnder(e)?demoHTML(e):'');
  o+='<div class="row" style="margin:18px 0">'+(s==='done'?'<button class="btn ghost" data-act="reset" data-id="'+id+'">Вернуть в «Доступно»</button>':(s==='prog'?'':'<button class="btn ghost" data-act="start" data-id="'+id+'">Начать</button>')+'<button class="btn ok" data-act="done" data-id="'+id+'">Выполнено ✓</button>')+'</div>';
  var cur=metroBpm[id]||best||e.bpm||70;
  o+='<h2>Метроном и темп</h2><div class="card metro"><div class="mrow">'+[-5,-1].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп '+v+'">−'+(-v)+'</button>';}).join('')+
@@ -666,24 +739,88 @@ DEMOS.swing=[
  ['Ровно, темп 70','Обе восьмые одинаковые: та-та, та-та',{seq:1,bpm:70}],
  ['Со свингом, темп 70','Длинная-короткая: таа-та, таа-та',{seq:1,bpm:70,swing:1}],
  ['Со свингом, медленно (50)','То же, но медленнее — легче услышать',{seq:1,bpm:50,swing:1}]];
-var DEMO_UNDER={swing:1};
 function playSeq(box,o){var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
  var beat=60/o.bpm,t=M.ctx.currentTime+0.1,i,n=Math.ceil(seq.length/2);
  for(i=0;i<4;i++)PLS.push(click(t+i*beat,i===0));t+=4*beat;
- for(i=0;i<n;i++)PLS.push(click(t+i*beat,false,true));
+ for(i=0;i<n;i++){if(o.clicks==='24'&&i%2===0)continue;PLS.push(click(t+i*beat,false,true));}
  seq.forEach(function(el,i){var at=t+Math.floor(i/2)*beat+(i%2?(o.swing?beat*2/3:beat/2):0);pluck(+el.getAttribute('data-m'),at,0.6);lit(el,at);});}
-function demoHTML(e){var d=DEMOS[e.demo];if(!d)return '';
- return '<h2>Послушай</h2><div class="demos">'+d.map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+e.demo+':'+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div>';}
-function playDemo(key){var k=key.split(':'),d=DEMOS[k[0]]&&DEMOS[k[0]][+k[1]];if(!d||!actx())return;stopPlay();
- if(d[2].seq){var bx=document.querySelector('.tabbox');if(bx)playSeq(bx,d[2]);return;}
- var t=M.ctx.currentTime+0.05;d[2].forEach(function(ch){ch.forEach(function(m,i){pluck(m,t+i*0.03);});t+=ch.length>1?1.6:0.7;});}
+function demoList(e){return Array.isArray(e.demo)?e.demo:DEMOS[e.demo];}
+/* Примеры, которые подсвечивают ноты на схеме, стоят под ней, остальные — над шагами. */
+function demoUnder(e){var d=demoList(e);return !!d&&d.some(function(x){return x[2]&&x[2].seq;});}
+function demoHTML(e){var d=demoList(e);if(!d)return '';var pre=Array.isArray(e.demo)?e.id+'#':e.demo+':';
+ return '<h2>Послушай</h2><div class="demos">'+d.map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+pre+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div><p class="demonow" id="demonow" aria-live="polite"></p>';}
+function demoItem(key){if(key.indexOf('#')>0){var p=key.split('#'),e=EXI[p[0]];return e&&Array.isArray(e.demo)?e.demo[+p[1]]:null;}
+ var k=key.split(':');return DEMOS[k[0]]&&DEMOS[k[0]][+k[1]];}
+function playDemo(key){var d=demoItem(key);if(!d||!actx())return;stopPlay();var sp=d[2];
+ if(Array.isArray(sp)){var t=M.ctx.currentTime+0.05;sp.forEach(function(ch){ch.forEach(function(m,i){pluck(m,t+i*0.03);});t+=ch.length>1?1.6:0.7;});return;}
+ if(sp.seq){var bx=document.querySelector('.tabbox');if(bx)playSeq(bx,sp);return;}
+ if(sp.tech)return techPlay(sp.tech);
+ sched(sp.prog?progEv(sp):sp.line?lineEv(sp):sp.bars?barsEv(sp):EVG[sp.ev](),{bpm:sp.bpm||70,swing:sp.swing,clicks:sp.clicks,ci:sp.ci});}
+/* Аккорды по аппликатуре (струны E-A-D-G-B-e, x — не звучит). sX — шеллы на струнах
+   E-A-D-G, cX — пять форм CAGED аккорда до мажор. */
+var CH={Em:'0-2-2-0-0-0',Am:'x-0-2-2-1-0',C:'x-3-2-0-1-0',G:'3-2-0-0-0-3',D:'x-x-0-2-3-2',E:'0-2-2-1-0-0',A:'x-0-2-2-2-0',F:'1-3-3-2-1-1',Bm:'x-2-4-4-3-2',Am5:'5-7-7-5-5-5',
+ E5:'0-2-2',G5:'3-5-5',A5:'5-7-7',C5:'x-3-5-5',Dm:'x-x-0-2-3-1',Cm:'x-3-5-5-4-3',Gm:'3-5-5-3-3-3',Bdim:'x-2-3-4-3-x',
+ Cmaj7:'x-3-2-0-0-0',Fmaj7:'x-x-3-2-1-0',Am7:'x-0-2-0-1-0',Dm7:'x-5-7-5-6-5',Cm7:'x-3-5-3-4-3',G7:'3-2-0-0-0-1',C7:'x-3-2-3-1-0',D7:'x-x-0-2-1-2',
+ Bm7:'x-2-4-2-3-2',Bm7b5:'x-2-3-2-3-x',Dm7b5:'x-x-0-1-1-1',A7:'x-0-2-0-2-0',
+ sDm7:'10-x-10-10',sG7:'3-x-3-4',sCmaj7:'8-x-9-9',sGm7:'3-x-3-3',sC7:'8-x-8-9',sFmaj7:'1-x-2-2',sCm7:'8-x-8-8',sF7:'1-x-1-2',sBbmaj7:'6-x-7-7',
+ sAm7:'5-x-5-5',sD7:'10-x-10-11',sGmaj7:'3-x-4-4',sEbmaj7:'x-6-5-7',sAm7b5:'5-x-5-5-4-x',sD7a:'x-5-4-5',sFm7:'1-x-1-1',sDm7b5:'x-5-6-5-6-x',sBb7:'6-x-6-7',sBdim7:'x-2-3-1-3-x',
+ cC:'x-3-2-0-1-0',cA:'x-3-5-5-5-3',cG:'8-7-5-5-5-8',cE:'8-10-10-9-8-8',cD:'x-x-10-12-13-12'};
+var CHN={cC:'C, форма C',cA:'C, форма A',cG:'C, форма G',cE:'C, форма E',cD:'C, форма D',Am5:'Am (баррэ на 5-м ладу)',bA:'A7',bD:'D7',bE:'E7'};
+function cname(t){return CHN[t]||t.replace(/^s(?=[A-G])/,'').replace(/a$/,'').replace('b5','♭5').replace(/^([A-G])b/,'$1♭');}
+function strs(t){return CH[t].split('-').map(function(f,i){return f==='x'?null:OPEN_MIDI[i]+(+f);});}
+function notesOf(t,tr){return strs(t).filter(function(x){return x!==null;}).map(function(m){return m+(tr||0);});}
+/* Паттерны: событие — {b: доля от начала, n: ноты, d: длительность в долях, g: громкость,
+   dir: 'u' — удар вверх, lp: глушение (фильтр), lab: подпись «Сейчас: …»}. */
+var PAT={
+ once:function(t,B,L,tr){return [{b:B,n:notesOf(t,tr),d:L}];},
+ down4:function(t,B,L,tr){var r=[];for(var i=0;i<L;i++)r.push({b:B+i,n:notesOf(t,tr),d:1,g:i?0.75:1});return r;},
+ pattern:function(t,B,L,tr){var n=notesOf(t,tr),r=[];for(var k=0;k<L;k+=4)[[0,'d'],[1,'d'],[1.5,'u'],[2.5,'u'],[3,'d'],[3.5,'u']].forEach(function(x){r.push({b:B+k+x[0],n:x[1]==='u'?n.slice(-4):n,dir:x[1],d:0.5,g:x[1]==='u'?0.55:0.9});});return r;},
+ comp:function(t,B,L,tr){var r=[];for(var i=0;i<L;i++)r.push({b:B+i,n:notesOf(t,tr),d:0.35,g:(B+i)%2?1:0.45});return r;},
+ bossa:function(t,B,L,tr){var r=[];for(var k=0;k<L;k+=4)[0,1.5,3].forEach(function(x){if(k+x<L)r.push({b:B+k+x,n:notesOf(t,tr),d:0.6,g:x?0.8:1});});return r;},
+ swing8:function(t,B,L,tr){var n=notesOf(t,tr),r=[];for(var i=0;i<L;i++){r.push({b:B+i,n:n,d:0.5,g:i%2?1:0.7});r.push({b:B+i+0.5,n:n.slice(-4),dir:'u',d:0.5,g:0.45});}return r;},
+ fp:function(t,B,L,tr){var s=strs(t),bass=s[0]!==null?s[0]:s[1]!==null?s[1]:s[2];var r=[{b:B,n:[bass],d:L}];[s[3],s[4],s[5],s[4],s[3]].forEach(function(m,k){r.push({b:B+(k+1)*0.5,n:[m],d:0.9,g:0.7});});return r;},
+ arp:function(t,B,L,tr){var n=notesOf(t,tr),r=n.map(function(m,i){return {b:B+i*0.5,n:[m],d:1,g:0.8};});r.push({b:B+n.length*0.5+0.5,n:n,d:L-n.length*0.5-0.5});return r;},
+ boogie:function(t,B,L){var r0={bA:1,bD:2,bE:0}[t],root=OPEN_MIDI[r0],nx=OPEN_MIDI[r0+1],r=[];for(var i=0;i<L;i++){var top=nx+(i%2?4:2);r.push({b:B+i,n:[root,top],d:0.5,g:i%2?1:0.8});r.push({b:B+i+0.5,n:[root,top],d:0.5,g:0.6});}return r;}};
+/* prog: аккорды по паттерну (вложенный массив — два аккорда в такте); line: ноты подряд
+   (по умолчанию восьмыми) поверх аккорда; bars: аккорд на такт + ноты [midi, доля, длительность]. */
+function progEv(o){var ev=[],B=0,idx=0;for(var k=0;k<(o.loops||1);k++)o.prog.forEach(function(tok){var ts=Array.isArray(tok)?tok:[tok],l=(o.beats||4)/ts.length;
+ ts.forEach(function(t){var e=PAT[o.pat||'once'](t,B,l,o.tr);e[0].lab=o.names?o.names[idx%o.names.length]:cname(t);idx++;ev=ev.concat(e);B+=l;});});return ev;}
+function lineEv(o){var st=o.step||0.5,ev=[],tot=o.line.length*st;o.line.forEach(function(m,i){ev.push({b:i*st,n:[m],d:Math.max(st,0.5)*1.2,g:0.85});});
+ if(o.chord)for(var b=0;b<tot;b+=4)ev.push({b:b,n:notesOf(o.chord),d:Math.min(4,tot-b),g:0.3,lab:b?null:cname(o.chord)});return ev;}
+function barsEv(o){var ev=[];o.bars.forEach(function(br,k){var B=k*4;if(br[0])ev.push({b:B,n:notesOf(br[0]),d:4,g:0.35,lab:cname(br[0])});(br[1]||[]).forEach(function(x){ev.push({b:B+x[1],n:[x[0]],d:x[2]||1});});});return ev;}
+var EVG={
+ palm:function(){var r=[],i;for(i=0;i<8;i++)r.push({b:i*0.5,n:[40],d:0.25,lp:700,lab:i?null:'с глушением'});for(i=0;i<8;i++)r.push({b:4+i*0.5,n:[40],d:0.5,g:0.9,lab:i?null:'без глушения'});return r;},
+ riff:function(){var r=[],E5=notesOf('E5'),G5=notesOf('G5'),A5=notesOf('A5');for(var k=0;k<2;k++){var B=k*4;for(var i=0;i<4;i++)r.push({b:B+i*0.5,n:E5,d:0.3,lp:900,lab:i?null:'E5 с глушением'});
+  r.push({b:B+2,n:G5,d:0.5,lab:'G5'},{b:B+2.5,n:G5,d:0.5},{b:B+3,n:A5,d:0.5,lab:'A5'},{b:B+3.5,n:A5,d:0.5});}return r;}};
+function setNow(t){var el=document.getElementById('demonow');if(el)el.textContent=t?'Сейчас: '+t:'';}
+function sched(ev,o){var beat=60/o.bpm,t0=M.ctx.currentTime+0.1,i,tot=0,ci=o.ci===false?0:4;
+ for(i=0;i<ci;i++)PLS.push(click(t0+i*beat,i===0));t0+=ci*beat;
+ function at(b){var w=Math.floor(b+1e-9),f=b-w;if(o.swing&&Math.abs(f-0.5)<1e-6)f=2/3;return t0+(w+f)*beat;}
+ ev.forEach(function(e){tot=Math.max(tot,e.b+(e.d||1));});
+ if(o.clicks!=='none')for(i=0;i<Math.ceil(tot-1e-9);i++){if(o.clicks==='24'&&i%2===0)continue;PLS.push(click(t0+i*beat,false,true));}
+ ev.forEach(function(e){var t=at(e.b),ns=e.dir==='u'?e.n.slice().reverse():e.n,sp=ns.length>1?(e.dir==='u'?0.008:0.014):0;
+  ns.forEach(function(m,k){pluck(m,t+k*sp,(e.d||1)*beat,{g:(e.g||1)*(ns.length>1?0.55:1),lp:e.lp});});
+  if(e.lab)playT.push(setTimeout(function(){setNow(e.lab);},Math.max(0,(t-M.ctx.currentTime)*1000)));});
+ playT.push(setTimeout(function(){setNow('');},(t0+tot*beat-M.ctx.currentTime)*1000+300));}
+/* Приёмы левой руки: струна звучит одна, высота меняется скоростью воспроизведения
+   (playbackRate) — так подтяжка, слайд и хаммер-он звучат без нового удара. */
+function techPlay(kind){var c=M.ctx,t=c.currentTime+0.1,s,i;function R(x){return Math.pow(2,x/12);}
+ function lab(at,x){playT.push(setTimeout(function(){setNow(x);},Math.max(0,(at-c.currentTime)*1000)));}
+ if(kind==='bend'){pluck(64,t,1.2);lab(t,'цель — ми, 9-й лад');s=pluck(62,t+1.6,2.2);lab(t+1.6,'7-й лад и подтяжка на тон');s.playbackRate.setValueAtTime(1,t+1.95);s.playbackRate.linearRampToValueAtTime(R(2),t+2.25);
+  pluck(64,t+4.2,1.2);lab(t+4.2,'снова цель — должно совпасть');}
+ else if(kind==='vib'){pluck(66,t,1.6);lab(t,'без вибрато');s=pluck(66,t+2,2.2);lab(t+2,'с вибрато');for(i=0;i<10;i++){s.playbackRate.linearRampToValueAtTime(R(0.45),t+2.25+i*0.2);s.playbackRate.linearRampToValueAtTime(1,t+2.35+i*0.2);}}
+ else if(kind==='slide'){s=pluck(60,t,2.4);lab(t,'слайд вверх с 5-го на 7-й лад и обратно');s.playbackRate.setValueAtTime(R(1),t+0.5);s.playbackRate.setValueAtTime(R(2),t+0.56);s.playbackRate.setValueAtTime(R(1),t+1.5);s.playbackRate.setValueAtTime(1,t+1.56);}
+ else if(kind==='ham'){for(i=0;i<2;i++){s=pluck(50,t+i*1.4,1.3);s.playbackRate.setValueAtTime(R(2),t+i*1.4+0.45);}lab(t,'открытая ре → хаммер-он на 2-й лад');}
+ else if(kind==='pull'){for(i=0;i<2;i++){s=pluck(52,t+i*1.4,1.3);s.playbackRate.setValueAtTime(R(-2),t+i*1.4+0.45);}lab(t,'2-й лад → пулл-офф на открытую');}
+ else if(kind==='trill'){s=pluck(60,t,2.6);lab(t,'трель 5-й ↔ 6-й лад');for(i=1;i<18;i++)s.playbackRate.setValueAtTime(i%2?R(1):1,t+0.3+i*0.12);}
+ playT.push(setTimeout(function(){setNow('');},6000));}
 /* ---------- метроном ---------- */
 /* Web Audio с планированием щелчков наперёд (интервал JS-таймера неточен,
    время AudioContext — точное). Темп читается на лету, его можно менять во время игры. */
 var MMODES=[['all','Каждая доля'],['24','Щелчок на 2 и 4'],['swing','Свинг-восьмые'],['eighth','Ровные восьмые']];
 var metroMode=lsGet('gitarism-metro')||'all',metroBpm={};
 var M={ctx:null,on:false,next:0,beat:0,timer:null,bpm:70,wake:null};
-function actx(){if(!M.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;M.ctx=new C();}if(M.ctx.state==='suspended')M.ctx.resume();return M.ctx;}
+function actx(){if(!M.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;M.ctx=new C();M.out=M.ctx.createDynamicsCompressor();M.out.connect(M.ctx.destination);}if(M.ctx.state==='suspended')M.ctx.resume();return M.ctx;}
 function click(t,acc,soft){var c=M.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:soft?880:1320;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(soft?0.3:acc?1:0.7,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.06);return o;}
@@ -710,12 +847,13 @@ function pluckBuf(m){if(PL[m])return PL[m];var c=M.ctx,sr=c.sampleRate,f=440*Mat
  for(i=0;i<len;i++){var q=(p+1)%N,v=r[p];d[i]=v*0.45;r[p]=0.997*(v+r[q])/2;p=q;}
  return PL[m]=buf;}
 var PLS=[];
-function pluck(m,t,dur){var c=M.ctx,src=c.createBufferSource(),g=c.createGain();src.buffer=pluckBuf(m);PLS.push(src);src.onended=function(){var i=PLS.indexOf(src);if(i>=0)PLS.splice(i,1);};
- if(dur){g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+0.08);src.connect(g);g.connect(c.destination);src.start(t);src.stop(t+dur+0.1);return;}
- g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+1.4);g.gain.linearRampToValueAtTime(0,t+1.8);src.connect(g);g.connect(c.destination);src.start(t);src.stop(t+1.8);}
+function pluck(m,t,dur,o){o=o||{};var c=M.ctx,src=c.createBufferSource(),g=c.createGain(),last=g,G=o.g||1,end=t+(dur||1.8);
+ src.buffer=pluckBuf(m);PLS.push(src);src.onended=function(){var i=PLS.indexOf(src);if(i>=0)PLS.splice(i,1);};src.connect(g);
+ if(o.lp){var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;g.connect(f);last=f;}
+ last.connect(M.out||c.destination);g.gain.setValueAtTime(G,t);g.gain.setValueAtTime(G,dur?end:end-0.4);g.gain.linearRampToValueAtTime(0,end+0.08);src.start(t);src.stop(end+0.1);return src;}
 function lit(el,t){playT.push(setTimeout(function(){el.classList.add('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)));
  playT.push(setTimeout(function(){el.classList.remove('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)+180));}
-function stopPlay(){playT.forEach(clearTimeout);playT=[];PLS.forEach(function(x){try{x.stop();}catch(e){}});PLS=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
+function stopPlay(){playT.forEach(clearTimeout);playT=[];setNow('');PLS.forEach(function(x){try{x.stop();}catch(e){}});PLS=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
 function playBox(box){stopPlay();if(!actx())return;
  var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
  var bi=document.getElementById('bpmin'),bpm=bi&&+bi.value>=30?+bi.value:M.bpm,step=30/bpm,t=M.ctx.currentTime+0.05;
