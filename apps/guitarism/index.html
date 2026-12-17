@@ -118,7 +118,10 @@ pre.tx{margin:8px 0 0;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(
 select,input[type=number]{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 .log li{font-size:13px;color:var(--muted)}
 .save{font-size:12px;color:var(--muted);text-align:center;margin-top:30px}
-.fb-dot{font:600 9px Poppins,sans-serif}
+.fb-dot{font:600 9px Poppins,sans-serif;pointer-events:none}
+circle[data-m]{cursor:pointer;transition:transform .08s;transform-box:fill-box;transform-origin:center}circle.pl{transform:scale(1.35);fill:var(--prog)}
+.tbh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.tbh h4{margin:0}
+.btn.mini{padding:4px 10px;font-size:12px;border-radius:8px}
 </style>
 <style>
 .toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(360px,90vw)}
@@ -173,7 +176,7 @@ var TB={E:[3,5],A:[2,3,5],D:[2,3,5],G:[2,4,5],B:[3,5],e:[3,5]};
 var TA={E:[0,1,3],A:[0,2,3],D:[0,2,3],G:[0,2],B:[0,1,3],e:[0,1,3]};
 var KEYS=['до','до♯/ре♭','ре','ми♭','ми','фа','фа♯','соль','ля♭','ля','си♭','си'];
 var NOTE=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
-var OPEN=[4,9,2,7,11,4], SK=['E','A','D','G','B','e'];
+var OPEN=[4,9,2,7,11,4], SK=['E','A','D','G','B','e'], OPEN_MIDI=[40,45,50,55,59,64];
 
 var CONC=[
  {id:'swing',t:'Свинг',ab:'Sw',l:1,about:'Свинг — «длинная-короткая» пульсация восьмых. Без неё любая джазовая игра звучит ровно и «по-учебному».',deps:[]},
@@ -498,7 +501,7 @@ function fretSVG(tab,key,mov,base){
   var pc=(OPEN[i]+f)%12;var root=pc===(mov?key%12:base);
   var y=f===0?T-14:T+(f-start)*dy+dy/2;
   var rad=f===0?8:11;
-  o+='<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="'+(root?'var(--brand)':'var(--soft)')+'" stroke="var(--brand)" stroke-width="1.5"/>';
+  o+='<circle data-m="'+(OPEN_MIDI[i]+f)+'" cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="'+(root?'var(--brand)':'var(--soft)')+'" stroke="var(--brand)" stroke-width="1.5"/>';
   o+='<text class="fb-dot" x="'+x+'" y="'+(y+3.2)+'" text-anchor="middle" fill="'+(root?'#fff':'var(--ink)')+'" style="font-size:'+(f===0?7:9)+'px">'+NOTE[pc]+'</text>';});});
  o+='</svg>';
  var tx=SK.slice().reverse().map(function(k){return k+': '+(fr[k].length?fr[k].join(' '):'—');}).join('\n');
@@ -507,8 +510,8 @@ function tabsHTML(e){if(!e.tabs)return '';
  var key=e.mov?(viewKey[e.id]!==undefined?viewKey[e.id]:e.key):0;
  var sel='';
  if(e.mov){sel='<div class="row" style="margin:10px 0"><label class="muted" style="font-size:13px">Тональность:</label><select data-act="key" data-id="'+e.id+'">'+KEYS.map(function(k,i){return '<option value="'+i+'"'+(i===key?' selected':'')+'>'+k+'</option>';}).join('')+'</select></div>';}
- var boxes=e.tabs.map(function(t){var f=fretSVG(t.tab,key,e.mov,e.base);return '<div class="tabbox"><h4>'+esc(t.t)+'</h4>'+f.svg+'<pre class="tx">'+esc(f.txt)+'</pre></div>';}).join('');
- return '<h2>Диаграммы</h2>'+sel+'<div class="tabs">'+boxes+'</div><p class="muted" style="font-size:12px">Цифры — номера ладов, строки идут от тонкой струны (e) к басовой (E). Закрашенная нота — корень тональности.</p>';}
+ var boxes=e.tabs.map(function(t){var f=fretSVG(t.tab,key,e.mov,e.base);return '<div class="tabbox"><div class="tbh"><h4>'+esc(t.t)+'</h4><button class="btn ghost mini" data-act="play">▶ Проиграть</button></div>'+f.svg+'<pre class="tx">'+esc(f.txt)+'</pre></div>';}).join('');
+ return '<h2>Диаграммы</h2>'+sel+'<div class="tabs">'+boxes+'</div><p class="muted" style="font-size:12px">Цифры — номера ладов, строки идут от тонкой струны (e) к басовой (E). Закрашенная нота — корень тональности. Нажми на ноту, чтобы услышать её; «Проиграть» — вся позиция вверх и вниз восьмыми в темпе метронома.</p>';}
 /* ---------- вьюхи ---------- */
 var TRI={};TRK.forEach(function(t){TRI[t.id]=t;});
 var DIFF=['','Лёгкое','Среднее','Сложное'];
@@ -643,6 +646,24 @@ function metro(on){if(on){if(!actx())return setSave('Браузер не под�
  else{M.on=false;clearInterval(M.timer);wake(false);var el=document.getElementById('beats');if(el)Array.prototype.forEach.call(el.children,function(x){x.className='';});}
  var bt=document.getElementById('mbtn');if(bt)bt.textContent=M.on?'■ Стоп':'▶ Старт';}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&M.on)wake(true);});
+/* ---------- звук нот ---------- */
+/* Щипок струны синтезом Карплуса — Стронга: шум в кольцевом буфере длиной в период
+   ноты, на каждом проходе усредняется соседними отсчётами и затухает. */
+var PL={},playT=[];
+function pluckBuf(m){if(PL[m])return PL[m];var c=M.ctx,sr=c.sampleRate,f=440*Math.pow(2,(m-69)/12),N=Math.max(2,Math.round(sr/f)),len=Math.round(sr*1.8);
+ var buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0),r=new Float32Array(N),i,p=0;
+ for(i=0;i<N;i++)r[i]=Math.random()*2-1;for(i=0;i<N;i++)r[i]=(r[i]+r[(i+1)%N])/2;
+ for(i=0;i<len;i++){var q=(p+1)%N,v=r[p];d[i]=v*0.45;r[p]=0.997*(v+r[q])/2;p=q;}
+ return PL[m]=buf;}
+function pluck(m,t){var c=M.ctx,src=c.createBufferSource(),g=c.createGain();src.buffer=pluckBuf(m);
+ g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+1.4);g.gain.linearRampToValueAtTime(0,t+1.8);src.connect(g);g.connect(c.destination);src.start(t);src.stop(t+1.8);}
+function lit(el,t){playT.push(setTimeout(function(){el.classList.add('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)));
+ playT.push(setTimeout(function(){el.classList.remove('pl');},Math.max(0,(t-M.ctx.currentTime)*1000)+180));}
+function stopPlay(){playT.forEach(clearTimeout);playT=[];Array.prototype.forEach.call(document.querySelectorAll('circle.pl'),function(x){x.classList.remove('pl');});}
+function playBox(box){stopPlay();if(!actx())return;
+ var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
+ var bi=document.getElementById('bpmin'),bpm=bi&&+bi.value>=30?+bi.value:M.bpm,step=30/bpm,t=M.ctx.currentTime+0.05;
+ seq.forEach(function(el,i){var at=t+i*step;pluck(+el.getAttribute('data-m'),at);lit(el,at);});}
 /* ---------- роутер ---------- */
 var app=document.getElementById('app'),navEl=document.getElementById('nav');
 function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
@@ -657,16 +678,18 @@ function render(){var h=(location.hash||'#overview').slice(1)||'overview';var ht
  navEl.innerHTML=navHTML(h);app.innerHTML=html+'<p class="save" id="saveinfo">'+esc(saveInfo)+'</p>';
  if(fid){var fe=document.getElementById(fid);if(fe){fe.focus({preventScroll:true});if(sel)try{fe.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
  if(h.indexOf('t-')===0&&h.split('-')[2]==='learn')drawEdges();}
-window.addEventListener('hashchange',function(){if(M.on)metro(false);render();window.scrollTo(0,0);});
+window.addEventListener('hashchange',function(){if(M.on)metro(false);stopPlay();render();window.scrollTo(0,0);});
 window.addEventListener('resize',drawEdges);
 var tbox=document.createElement('div');tbox.className='toasts';tbox.id='toasts';tbox.setAttribute('aria-live','polite');document.body.appendChild(tbox);
-document.addEventListener('click',function(ev){var b=ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act'),id=b.getAttribute('data-id');var p=snap();
+document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[data-m]');if(nt&&actx()){pluck(+nt.getAttribute('data-m'),M.ctx.currentTime+0.01);lit(nt,M.ctx.currentTime);return;}
+ var b=ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act'),id=b.getAttribute('data-id');var p=snap();
  if(a==='start'){state.s[id]='prog';touch('s:'+id);markDay();save();render();notify(p);}
  else if(a==='done'){state.s[id]='done';touch('s:'+id);if(state.rv[id])delete state.rv[id];schedule(id,null);markDay();save();render();notify(p);}
  else if(a==='reset'){delete state.s[id];touch('s:'+id);delete state.rv[id];touch('r:'+id);save();render();}
  else if(a==='rv-ok'||a==='rv-bad'){schedule(id,a==='rv-ok');markDay();save();render();notify(p);setSave(a==='rv-ok'?'Следующее повторение — '+fmtD(state.rv[id].due):'Вернётся завтра');}
  else if(a==='log'){var v=parseInt(document.getElementById('bpmin').value,10);if(!(v>=30&&v<=260)){setSave('Темп — число от 30 до 260 bpm');return;}if(!state.bpm[id]||v>state.bpm[id])state.bpm[id]=v;state.hist.push({id:id,b:v,d:today(),at:Date.now()});if(st(id)==='avail'){state.s[id]='prog';touch('s:'+id);}markDay();save();render();notify(p);}
  else if(a==='metro')metro(!M.on);
+ else if(a==='play')playBox(b.closest('.tabbox'));
  else if(a==='bpm'){var bi=document.getElementById('bpmin');var nv=Math.min(260,Math.max(30,(parseInt(bi.value,10)||M.bpm)+parseInt(b.getAttribute('data-v'),10)));bi.value=nv;M.bpm=nv;metroBpm[bi.getAttribute('data-id')]=nv;}
  else if(a==='filt'){filt=b.getAttribute('data-v');render();}});
 document.addEventListener('change',function(ev){var t=ev.target;
