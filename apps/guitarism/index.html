@@ -148,6 +148,15 @@ a.btn{text-decoration:none}
 .beats i{width:16px;height:16px;border-radius:50%;background:var(--soft);border:2px solid var(--line);transition:background .05s}
 .beats i.on{background:var(--prog);border-color:var(--prog)}.beats i.acc{background:var(--brand);border-color:var(--brand)}
 .mctl{justify-content:center}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
+.vid{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 0 10px;overflow:hidden;color:var(--ink)}
+.vid:hover{border-color:var(--brand)}.vid b{font-size:14px;padding:8px 12px 0}.vid small{font-size:12px;color:var(--muted);padding:0 12px}
+.vth{position:relative;display:block;aspect-ratio:16/9;background:var(--soft)}.vth img{width:100%;height:100%;object-fit:cover;display:block}
+.vth i{position:absolute;inset:0;margin:auto;width:56px;height:40px;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;font-style:normal;font-size:18px;display:flex;align-items:center;justify-content:center}
+.vfr{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.vfr iframe{width:100%;height:100%;border:0;display:block}
+.demos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}
+.demo{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink)}
+.demo:hover{border-color:var(--brand)}.demo b{font-size:14px}.demo small{font-size:12px;color:var(--muted)}
 .tchart{display:block;width:100%;max-width:520px;height:auto}.tc-t{font:500 10px Poppins,sans-serif;fill:var(--muted)}.tc-v{fill:var(--ink);font-weight:600}.tc-p:hover circle+circle{r:6}
 .rvb{border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:4px}
 .rvcard{margin:14px 0}.rvcard.due{border:2px solid var(--prog)}
@@ -210,7 +219,7 @@ var TRK=[
 ];
 var LV={1:'Уровень 1',2:'Уровень 2',3:'Уровень 3',4:'Уровень 4',5:'Уровень 5'};
 var EX=[];
-function X(id,c,title,d,desc,steps,check,o){o=o||{};EX.push({id:id,c:c,t:title,d:d,desc:desc,steps:steps,check:check,req:o.req||[],bpm:o.bpm||0,tabs:o.tabs||null,mov:!!o.mov,key:o.key||0,base:o.base||0});}
+function X(id,c,title,d,desc,steps,check,o){o=o||{};EX.push({id:id,c:c,t:title,d:d,desc:desc,steps:steps,check:check,req:o.req||[],bpm:o.bpm||0,tabs:o.tabs||null,demo:o.demo||'',video:o.video||null,mov:!!o.mov,key:o.key||0,base:o.base||0});}
 var P70='Темп 70, метроном на каждую долю.';
 /* Свинг */
 X('sw-voice','swing','Свинг голосом',1,'Почувствовать «длинная-короткая» без гитары.',['Включи метроном на 70, щелчок на каждую долю.','На каждый щелчок проговаривай пару «таа-та»: первый слог длиннее.','Сравни с ровным «та-та, та-та» и услышь разницу. Две минуты.'],'Две минуты подряд «таа-та» без сбоев.');
@@ -351,7 +360,7 @@ X('t-sp1','t-speed','Хроматика на 100',3,'Скорость через
 X('t-sp2','t-speed','Гамма восьмыми на 100',3,'Скорость на гамме.',['Любая позиция мажорной гаммы.','Играй вверх и вниз восьмыми.','Метроном 100.'],'3 чистых прогона подряд на 100.',{req:['t-sp1'],bpm:100});
 X('t-sp3','t-speed','Триоли на 90',3,'Три ноты на долю.',['Играй по три ноты на долю (триоли).','Хаммер-он и пулл-офф разрешены.','Метроном 90.'],'3 чистых прогона подряд на 90.',{req:['t-sp2'],bpm:90});
 /* Теория и гриф */
-X('th-i-names','th-int','Названия интервалов',1,'Интервал — расстояние между двумя нотами. Его считают в полутонах: полутон — это соседний лад, тон — два лада.',['Как читать сокращения: цифра — какой это интервал (2 — секунда, 3 — терция, 4 — кварта, 5 — квинта, 6 — секста, 7 — септима), буква перед ней — его вид: м — малая, б — большая, ч — чистая. Например, м3 — малая терция, ч5 — чистая квинта.','Полутонов столько, на сколько ладов вторая нота выше первой на той же струне.','Таблица «полутонов → интервал»: 1 — м2, 2 — б2, 3 — м3, 4 — б3, 5 — ч4, 7 — ч5, 8 — м6, 9 — б6, 10 — м7, 11 — б7, 12 — октава. 6 полутонов — тритон, он между квартой и квинтой.','На диаграмме ниже — 6-я струна. Нажми открытую ми, потом лад с нужным номером: так звучит интервал. Например, 4-й лад — б3 (ми → соль♯), 7-й — ч5 (ми → си), 12-й — октава.','Подсказка на слух: м3 звучит грустно, б3 — светло, ч5 — «пустой» устойчивый звук, как у квинтаккорда.','Запиши шпаргалку и проверь себя: называй интервал по числу ладов, потом наоборот.'],'Называешь интервал по числу полутонов и находишь его на грифе без шпаргалки.',{tabs:[{t:'Интервалы от ми (6-я струна)',tab:{E:[0,1,2,3,4,5,6,7,8,9,10,11,12]}}],base:4});
+X('th-i-names','th-int','Что такое интервалы',1,'Интервал — расстояние между двумя нотами. От него зависит, как ноты звучат вместе: светло, грустно, напряжённо или спокойно. Из интервалов собраны все аккорды и мелодии.',['Сначала посмотри видео и послушай примеры выше — ухом, без названий.','Название интервала — сколько нот по счёту, включая обе крайние: до→ре — 2 ноты, секунда; до→ми — 3, терция; до→соль — 5, квинта; до→до выше — 8, октава.','Малая и большая. Соседние ноты стоят то через 2 лада, то через 1 (ми–фа и си–до), поэтому одна и та же «терция» бывает узкой — малая, 3 лада, — и широкой — большая, 4 лада. Малая звучит грустно, большая — светло.','Чистые — кварта, квинта и октава. У них один обычный вариант, и звучат они очень устойчиво, поэтому малых и больших у них нет.','Зажми E (0-2-2-1-0-0), потом Em (0-2-2-0-0-0). Разница — один палец на 3-й струне: большая терция против малой. Это и есть вся разница между мажором и минором.','Сокращения: цифра — интервал, буква — вид (м — малая, б — большая, ч — чистая). Справка «сколько ладов»: м2 — 1, б2 — 2, м3 — 3, б3 — 4, ч4 — 5, ч5 — 7, м6 — 8, б6 — 9, м7 — 10, б7 — 11, октава — 12. Наизусть не нужно — подглядывай.'],'На слух отличаешь мажор от минора, своими словами объясняешь, что такое терция и квинта, и находишь м3, б3 и ч5 от ми на 6-й струне.',{tabs:[{t:'Интервалы от ми (6-я струна)',tab:{E:[0,1,2,3,4,5,6,7,8,9,10,11,12]}}],base:4,demo:'intervals',video:[['2SZlp9lhHfI','Что такое интервалы и как их строить','PimaLIVE'],['g8ABJuCAwJU','9 простых интервалов','Владимир Лицов']]});
 X('th-i-fret','th-int','Интервалы на грифе',2,'Закономерности расположения интервалов.',['Квинта от ноты на 6-й струне: на 5-й струне на 2 лада выше (пример: соль на 3-м ладу → ре на 5-м).','Октава: на 4-й струне на 2 лада выше (соль на 3-м → соль на 5-м).','Проверь на нотах ми и ля.'],'Находишь квинту и октаву от любой ноты за 3 секунды.',{req:['th-i-names']});
 X('th-major','th-scale','Формула мажорной гаммы',1,'Тон-тон-полутон-тон-тон-тон-полутон.',['Запомни формулу: Т-Т-П-Т-Т-Т-П.','Построй гамму от соль на 6-й струне (лады 3-5-7-8-10-12-14-15): соль, ля, си, до, ре, ми, фа♯, соль.','Построй гамму от ля.'],'Строишь мажорную гамму от любой ноты 6-й струны.',{req:['th-i-names']});
 X('th-minor','th-scale','Натуральный минор',2,'Тон-полутон-тон-тон-полутон-тон-тон.',['Запомни формулу: Т-П-Т-Т-П-Т-Т.','Построй ля минор на 6-й струне (лады 5-7-8-10-12-13-15-17).','Сравни со звучанием до мажора.'],'Строишь минорную гамму от любой ноты 6-й струны.',{req:['th-major']});
@@ -604,6 +613,7 @@ function exercise(id){var e=EXI[id];if(!e)return '<p>Упражнение не �
  var s=st(id),c=CI[e.c];var best=state.bpm[id];var hist=state.hist.filter(function(h){return h.id===id;}).slice(-5).reverse();
  var o='<a class="crumb" href="#topic-'+c.id+'">← '+esc(TRI[c.tr].t)+' · '+esc(c.t)+'</a><div class="exh"><h1>'+esc(e.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span><span class="chip">+'+e.d*10+' XP</span></div></div><p style="max-width:720px">'+esc(e.desc)+'</p>';
  if(s==='locked'){o+='<div class="card"><h3>Сначала выполни</h3>'+e.req.filter(function(r){return state.s[r]!=='done';}).map(function(r){return '<a href="#ex-'+r+'" style="display:block;margin:6px 0">→ '+esc(EXI[r].t)+'</a>';}).join('')+'</div>';return o;}
+ o+=videoHTML(e)+demoHTML(e);
  o+='<h2>Как делать</h2><ol class="steps">'+e.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol><div class="check"><b>Чекпоинт:</b> '+esc(e.check)+'</div>';
  if(s==='done'){var k=rvKind(id);
   if(k==='rv'){var due=rvDue(id)<=today(),r=state.rv[id];
@@ -639,6 +649,21 @@ function tempoChart(id,goal){var by={};state.hist.forEach(function(h){if(h.id===
   if(last&&(!goal||Math.abs(Y(by[d])-Y(goal))>12))o+='<text x="'+(X(d)+8)+'" y="'+(Y(by[d])+4)+'" class="tc-t tc-v">'+by[d]+'</text>';});
  o+='<text x="'+L+'" y="'+(H-6)+'" class="tc-t">'+fmtD(ds[0])+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" class="tc-t">'+fmtD(ds[ds.length-1])+'</text></svg>';
  return '<div class="tcw"><p class="muted" style="font-size:12px;margin:14px 0 2px">Лучший темп по дням занятий</p>'+o+'</div>';}
+/* Видео со стороны: превью с картинкой, плеер YouTube грузится только по нажатию. */
+function videoHTML(e){if(!e.video)return '';
+ return '<h2>Видео</h2><div class="vids">'+e.video.map(function(v){return '<button class="vid" data-act="video" data-v="'+v[0]+'" aria-label="Смотреть: '+esc(v[1])+'"><span class="vth"><img src="https://i.ytimg.com/vi/'+v[0]+'/mqdefault.jpg" alt="" loading="lazy"><i>▶</i></span><b>'+esc(v[1])+'</b><small>'+esc(v[2])+' · YouTube</small></button>';}).join('')+'</div>';}
+/* Звуковые примеры к теории: аккорды и пары нот через тот же синтез струны. */
+var DEMOS={intervals:[
+ ['E мажор → E минор','Отличие — одна нота: соль♯ (б3) или соль (м3)',[[40,47,52,56,59,64],[40,47,52,55,59,64]]],
+ ['Большая терция → малая','Ми + соль♯, потом ми + соль',[[52,56],[52,55]]],
+ ['Квинтаккорд E5','Нота и её квинта: ни грустно, ни весело — мощно',[[40,47,52]]],
+ ['Квинта по одной ноте','Ми, потом си — самый устойчивый шаг',[[40],[47],[40,47]]],
+ ['Малая секунда','Соседний лад — напряжение',[[52],[53],[52,53]]],
+ ['Октава','Та же нота выше',[[40],[52],[40,52]]]]};
+function demoHTML(e){var d=DEMOS[e.demo];if(!d)return '';
+ return '<h2>Послушай</h2><div class="demos">'+d.map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+e.demo+':'+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div>';}
+function playDemo(key){var k=key.split(':'),d=DEMOS[k[0]]&&DEMOS[k[0]][+k[1]];if(!d||!actx())return;stopPlay();
+ var t=M.ctx.currentTime+0.05;d[2].forEach(function(ch){ch.forEach(function(m,i){pluck(m,t+i*0.03);});t+=ch.length>1?1.6:0.7;});}
 /* ---------- метроном ---------- */
 /* Web Audio с планированием щелчков наперёд (интервал JS-таймера неточен,
    время AudioContext — точное). Темп читается на лету, его можно менять во время игры. */
@@ -706,6 +731,8 @@ document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[
  else if(a==='log'){var v=parseInt(document.getElementById('bpmin').value,10);if(!(v>=30&&v<=260)){setSave('Темп — число от 30 до 260 bpm');return;}if(!state.bpm[id]||v>state.bpm[id])state.bpm[id]=v;state.hist.push({id:id,b:v,d:today(),at:Date.now()});if(st(id)==='avail'){state.s[id]='prog';touch('s:'+id);}markDay();save();render();notify(p);}
  else if(a==='metro')metro(!M.on);
  else if(a==='play')playBox(b.closest('.tabbox'));
+ else if(a==='demo')playDemo(b.getAttribute('data-v'));
+ else if(a==='video'){var vid=b.getAttribute('data-v'),fr=document.createElement('div');fr.className='vfr';fr.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&rel=0" title="Видео" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';b.replaceWith(fr);}
  else if(a==='bpm'){var bi=document.getElementById('bpmin');var nv=Math.min(260,Math.max(30,(parseInt(bi.value,10)||M.bpm)+parseInt(b.getAttribute('data-v'),10)));bi.value=nv;M.bpm=nv;metroBpm[bi.getAttribute('data-id')]=nv;}
  else if(a==='filt'){filt=b.getAttribute('data-v');render();}});
 document.addEventListener('change',function(ev){var t=ev.target;
