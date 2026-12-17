@@ -138,6 +138,13 @@ select,input[type=number]{padding:8px 10px;border-radius:8px;border:1px solid va
 a.btn{text-decoration:none}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
 .unl a{display:inline-block;margin:4px 8px 4px 0}
+.mrow{display:flex;gap:6px;align-items:center;justify-content:center}
+.btn.sq{padding:9px 0;width:42px;flex:none}
+.mbpm{display:flex;align-items:baseline;gap:6px}.mbpm input{width:76px;font-size:26px;font-weight:700;text-align:center;padding:4px 6px}.mbpm span{color:var(--muted);font-size:13px}
+.beats{display:flex;gap:12px;justify-content:center;margin:14px 0}
+.beats i{width:16px;height:16px;border-radius:50%;background:var(--soft);border:2px solid var(--line);transition:background .05s}
+.beats i.on{background:var(--prog);border-color:var(--prog)}.beats i.acc{background:var(--brand);border-color:var(--brand)}
+.mctl{justify-content:center}
 .rvb{border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:4px}
 .rvcard{margin:14px 0}.rvcard.due{border:2px solid var(--prog)}
 .nosyncbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;padding:10px 14px;border-radius:12px;background:#130b43;color:#fff;font-size:13px;line-height:1.4;text-align:center;box-shadow:var(--shadow)}
@@ -205,7 +212,7 @@ var P70='Темп 70, метроном на каждую долю.';
 X('sw-voice','swing','Свинг голосом',1,'Почувствовать «длинная-короткая» без гитары.',['Включи метроном на 70, щелчок на каждую долю.','На каждый щелчок проговаривай пару «таа-та»: первый слог длиннее.','Сравни с ровным «та-та, та-та» и услышь разницу. Две минуты.'],'Две минуты подряд «таа-та» без сбоев.');
 X('sw-scale70','swing','Гамма Г со свингом на 70',1,'Твоя привычная гамма, но восьмые идут «длинная-короткая».',['Играй позицию Г вверх и вниз.','Каждая пара нот на долю: первая длиннее, вторая короче.',P70],'3 чистых прогона подряд на 70 со свингом.',{req:['sw-voice'],bpm:70,tabs:[{t:'Позиция Г',tab:TG}]});
 X('sw-scale90','swing','Свинг на 90',2,'Тот же свинг, но быстрее.',['Поднимай темп на 2–3 bpm в день.','Следи, чтобы пары не превращались в ровные ноты.','Если сбиваешься, вернись на 5 bpm назад.'],'3 чистых прогона подряд на 90.',{req:['sw-scale70'],bpm:90});
-X('sw-24','swing','Метроном на 2 и 4',2,'В джазе щелчки метронома попадают на 2-ю и 4-ю доли.',['Включи метроном так, чтобы щёлкала каждая вторая доля (темп вдвое медленнее).','Считай «раз-ДВА-три-ЧЕТЫРЕ»: щелчки на «ДВА» и «ЧЕТЫРЕ».','Играй позицию Г со свингом.'],'Играешь гамму ровно, держа щелчки на 2 и 4.',{req:['sw-scale70'],bpm:70});
+X('sw-24','swing','Метроном на 2 и 4',2,'В джазе щелчки метронома попадают на 2-ю и 4-ю доли.',['В метрономе ниже выбери режим «Щелчок на 2 и 4»: щелчки звучат только на второй и четвёртой долях.','Считай «раз-ДВА-три-ЧЕТЫРЕ»: щелчки на «ДВА» и «ЧЕТЫРЕ».','Играй позицию Г со свингом.'],'Играешь гамму ровно, держа щелчки на 2 и 4.',{req:['sw-scale70'],bpm:70});
 /* Гриф */
 X('fr-6','fret','Ноты на 6-й струне',1,'Выучить названия нот на низкой ми.',['Играй лады 0–12 и называй ноты вслух.','Опорные лады: 3 — соль, 5 — ля, 7 — си, 8 — до, 10 — ре, 12 — ми.','Потом называй ноты на случайных ладах.'],'Называешь любую ноту на 6-й струне за 2 секунды.');
 X('fr-5','fret','Ноты на 5-й струне',1,'То же на струне ля.',['Опорные лады: 2 — си, 3 — до, 5 — ре, 7 — ми, 8 — фа, 10 — соль, 12 — ля.','Играй вверх и вниз и называй ноты вслух.','Потом случайные лады.'],'Называешь любую ноту на 5-й струне за 2 секунды.',{req:['fr-6']});
@@ -600,12 +607,42 @@ function exercise(id){var e=EXI[id];if(!e)return '<p>Упражнение не �
   else if(k==='sup')o+='<p class="muted" style="font-size:13px">🔁 Отдельно не повторяется: входит в «<a href="#ex-'+SUP[id]+'">'+esc(EXI[SUP[id]].t)+'</a>».</p>';}
  o+=tabsHTML(e);
  o+='<div class="row" style="margin:18px 0">'+(s==='done'?'<button class="btn ghost" data-act="reset" data-id="'+id+'">Вернуть в «Доступно»</button>':(s==='prog'?'':'<button class="btn ghost" data-act="start" data-id="'+id+'">Начать</button>')+'<button class="btn ok" data-act="done" data-id="'+id+'">Выполнено ✓</button>')+'</div>';
- o+='<h2>Темп и записи</h2><div class="card"><div class="row"><label class="muted" style="font-size:13px">Записать тренировку, bpm:</label><input type="number" id="bpmin" min="30" max="260" value="'+(best||e.bpm||70)+'" style="width:100px"><button class="btn" data-act="log" data-id="'+id+'">Записать</button></div><p class="muted" style="font-size:13px;margin:10px 0 0">'+(e.bpm?'Цель: '+e.bpm+' bpm. ':'')+(best?'Лучший: '+best+' bpm.':'Записей пока нет.')+'</p>'+(hist.length?'<ul class="log">'+hist.map(function(h){return '<li>'+esc(h.d)+': '+h.b+' bpm</li>';}).join('')+'</ul>':'')+'</div>';
+ var cur=metroBpm[id]||best||e.bpm||70;
+ o+='<h2>Метроном и темп</h2><div class="card metro"><div class="mrow">'+[-5,-1].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп '+v+'">−'+(-v)+'</button>';}).join('')+
+  '<label class="mbpm"><input type="number" id="bpmin" data-id="'+id+'" min="30" max="260" value="'+cur+'" aria-label="Темп, bpm"><span>bpm</span></label>'+
+  [1,5].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп +'+v+'">+'+v+'</button>';}).join('')+'</div>'+
+  '<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'+
+  '<div class="row mctl"><select id="mmode" data-act="mmode" aria-label="Режим метронома">'+MMODES.map(function(m){return '<option value="'+m[0]+'"'+(metroMode===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select>'+
+  '<button class="btn" data-act="metro" id="mbtn">'+(M.on?'■ Стоп':'▶ Старт')+'</button><button class="btn ghost" data-act="log" data-id="'+id+'">Записать тренировку</button></div>'+
+  '<p class="muted" style="font-size:13px;margin:10px 0 0">'+(e.bpm?'Цель: '+e.bpm+' bpm. ':'')+(best?'Лучший: '+best+' bpm.':'Записей пока нет.')+' «Записать» сохраняет темп, выставленный выше.</p>'+(hist.length?'<ul class="log">'+hist.map(function(h){return '<li>'+esc(h.d)+': '+h.b+' bpm</li>';}).join('')+'</ul>':'')+'</div>';
  o+='<h2>Заметки</h2><textarea class="note" id="note" data-id="'+id+'" placeholder="Что получилось, что нет, на чём застряла">'+esc(state.notes[id]||'')+'</textarea>';
  var unl=EX.filter(function(x){return x.req.indexOf(id)>=0;});
  if(unl.length)o+='<h2>Откроет</h2><div class="unl">'+unl.map(function(x){return '<a class="chip" href="#ex-'+x.id+'">'+esc(x.t)+'</a>';}).join('')+'</div>';
  return o;}
 function about(){return '<h1 style="margin:0 0 8px">О пути</h1><div class="card" style="max-width:760px"><h3>Как это работает</h3><ol class="steps"><li>Шесть направлений: основы, техника, теория, блюз и рок, джаз, слух и песни. Можно идти по одному или параллельно.</li><li>Упражнения открываются по цепочке: следующее доступно, когда выполнены предыдущие.</li><li>Чекпоинт — условие, при котором упражнение считается выполненным. Обычно это 3 чистых прогона подряд.</li><li>Записывай темп после каждой тренировки: лучший темп сохраняется.</li><li>XP даются за выполненные упражнения и за записанные тренировки, ранг растёт вместе с ними.</li><li>Пройденные навыки, которые без практики забываются (темп, аппликатуры, гриф, теория, слух, репертуар), возвращаются на повторение через 1, 3, 7, 14, 30, 60 и 120 дней — до 3 в день, в «Занятии на сегодня». «Не получилось» начинает отсчёт заново. Разовые задачи (выписать соло, сочинить, записать демо) не повторяются, а части более полного упражнения повторяются в его составе.</li><li>Серия считается по дням, когда ты что-то записала или отметила в занятии дня.</li></ol></div><div class="card" style="max-width:760px;margin-top:16px"><h3>Занятие на 30–40 минут</h3><ol class="steps">'+DAILY.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol></div>';}
+/* ---------- метроном ---------- */
+/* Web Audio с планированием щелчков наперёд (интервал JS-таймера неточен,
+   время AudioContext — точное). Темп читается на лету, его можно менять во время игры. */
+var MMODES=[['all','Каждая доля'],['24','Щелчок на 2 и 4'],['swing','Свинг-восьмые'],['eighth','Ровные восьмые']];
+var metroMode=lsGet('gitarism-metro')||'all',metroBpm={};
+var M={ctx:null,on:false,next:0,beat:0,timer:null,bpm:70,wake:null};
+function actx(){if(!M.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;M.ctx=new C();}if(M.ctx.state==='suspended')M.ctx.resume();return M.ctx;}
+function click(t,acc,soft){var c=M.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:soft?880:1320;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(soft?0.3:acc?1:0.7,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+ o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.06);}
+function flash(b,t){setTimeout(function(){var el=document.getElementById('beats');if(!el||!M.on)return;
+ Array.prototype.forEach.call(el.children,function(x,i){x.className=i===b?(b===0?'on acc':'on'):'';});},Math.max(0,(t-M.ctx.currentTime)*1000));}
+function tick(){var c=M.ctx;while(M.next<c.currentTime+0.12){var spb=60/M.bpm,b=M.beat%4,t=M.next;
+  if(metroMode==='24'){if(b%2===1)click(t,false);}
+  else{click(t,b===0);if(metroMode==='swing')click(t+spb*2/3,false,true);else if(metroMode==='eighth')click(t+spb/2,false,true);}
+  flash(b,t);M.beat++;M.next+=spb;}}
+function wake(on){try{if(on&&navigator.wakeLock&&!M.wake)navigator.wakeLock.request('screen').then(function(w){M.wake=w;w.addEventListener('release',function(){M.wake=null;});}).catch(function(){});
+ else if(!on&&M.wake){M.wake.release();M.wake=null;}}catch(e){}}
+function metro(on){if(on){if(!actx())return setSave('Браузер не поддерживает звук');var v=parseInt((document.getElementById('bpmin')||{}).value,10);if(v>=30&&v<=260)M.bpm=v;
+  M.on=true;M.beat=0;M.next=M.ctx.currentTime+0.06;clearInterval(M.timer);M.timer=setInterval(tick,25);tick();wake(true);}
+ else{M.on=false;clearInterval(M.timer);wake(false);var el=document.getElementById('beats');if(el)Array.prototype.forEach.call(el.children,function(x){x.className='';});}
+ var bt=document.getElementById('mbtn');if(bt)bt.textContent=M.on?'■ Стоп':'▶ Старт';}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&M.on)wake(true);});
 /* ---------- роутер ---------- */
 var app=document.getElementById('app'),navEl=document.getElementById('nav');
 function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
@@ -620,7 +657,7 @@ function render(){var h=(location.hash||'#overview').slice(1)||'overview';var ht
  navEl.innerHTML=navHTML(h);app.innerHTML=html+'<p class="save" id="saveinfo">'+esc(saveInfo)+'</p>';
  if(fid){var fe=document.getElementById(fid);if(fe){fe.focus({preventScroll:true});if(sel)try{fe.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
  if(h.indexOf('t-')===0&&h.split('-')[2]==='learn')drawEdges();}
-window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
+window.addEventListener('hashchange',function(){if(M.on)metro(false);render();window.scrollTo(0,0);});
 window.addEventListener('resize',drawEdges);
 var tbox=document.createElement('div');tbox.className='toasts';tbox.id='toasts';tbox.setAttribute('aria-live','polite');document.body.appendChild(tbox);
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act'),id=b.getAttribute('data-id');var p=snap();
@@ -629,12 +666,16 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
  else if(a==='reset'){delete state.s[id];touch('s:'+id);delete state.rv[id];touch('r:'+id);save();render();}
  else if(a==='rv-ok'||a==='rv-bad'){schedule(id,a==='rv-ok');markDay();save();render();notify(p);setSave(a==='rv-ok'?'Следующее повторение — '+fmtD(state.rv[id].due):'Вернётся завтра');}
  else if(a==='log'){var v=parseInt(document.getElementById('bpmin').value,10);if(!(v>=30&&v<=260)){setSave('Темп — число от 30 до 260 bpm');return;}if(!state.bpm[id]||v>state.bpm[id])state.bpm[id]=v;state.hist.push({id:id,b:v,d:today(),at:Date.now()});if(st(id)==='avail'){state.s[id]='prog';touch('s:'+id);}markDay();save();render();notify(p);}
+ else if(a==='metro')metro(!M.on);
+ else if(a==='bpm'){var bi=document.getElementById('bpmin');var nv=Math.min(260,Math.max(30,(parseInt(bi.value,10)||M.bpm)+parseInt(b.getAttribute('data-v'),10)));bi.value=nv;M.bpm=nv;metroBpm[bi.getAttribute('data-id')]=nv;}
  else if(a==='filt'){filt=b.getAttribute('data-v');render();}});
 document.addEventListener('change',function(ev){var t=ev.target;
- if(t.getAttribute('data-act')==='key'){viewKey[t.getAttribute('data-id')]=parseInt(t.value,10);render();}
+ if(t.getAttribute('data-act')==='mmode'){metroMode=t.value;lsSet('gitarism-metro',metroMode);}
+ else if(t.getAttribute('data-act')==='key'){viewKey[t.getAttribute('data-id')]=parseInt(t.value,10);render();}
  else if(t.getAttribute('data-act')==='daily'){var p=snap();var i=parseInt(t.getAttribute('data-i'),10);if(state.daily.d!==today())state.daily={d:today(),c:[0,0,0,0]};state.daily.c[i]=t.checked?1:0;touch('daily');if(t.checked)markDay();save();render();notify(p);}});
 document.addEventListener('input',function(ev){var t=ev.target;
- if(t.id==='q'){query=t.value;document.getElementById('plist').innerHTML=plist();}
+ if(t.id==='bpmin'){var bv=parseInt(t.value,10);if(bv>=30&&bv<=260){M.bpm=bv;metroBpm[t.getAttribute('data-id')]=bv;}}
+ else if(t.id==='q'){query=t.value;document.getElementById('plist').innerHTML=plist();}
  else if(t.id==='note'){var nid=t.getAttribute('data-id');state.notes[nid]=t.value;touch('n:'+nid);save();}});
 render();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawEdges);
