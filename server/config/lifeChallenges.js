@@ -64,6 +64,7 @@ export const LIFE_CHALLENGES = [
     task: 'Напиши англоязычному фрилансеру (Upwork, Fiverr, знакомый дизайнер) бриф или конкретный вопрос по задаче и отправь его.',
     tip: 'Что нужно → к какому сроку → как поймёшь, что готово. Must / need to / should — для разной степени обязательности.',
     prep: [
+      { type: 'dialogue', slug: 'en-dialogue-contractor-brief' },
       { type: 'topic', slug: 'en-modals-obligation' },
       { type: 'topic', slug: 'en-articles-basics' },
       { type: 'words', theme: 'деловая лексика', target: 5 }
@@ -93,6 +94,7 @@ export const LIFE_CHALLENGES = [
     tip: 'Заранее выпиши 3 вопроса. Если потерял мысль — "Let me put it another way…" и спокойно дальше.',
     prep: [
       { type: 'dialogue', slug: 'en-dialogue-sales-call-roofing' },
+      { type: 'dialogue', slug: 'en-dialogue-discovery-call' },
       { type: 'words', theme: SALES, target: 15 },
       { type: 'topic', slug: 'en-modals-deduction-politeness' }
     ]
@@ -121,6 +123,7 @@ export const LIFE_CHALLENGES = [
     task: 'Найди независимого куратора плейлиста (SubmitHub, Instagram, почта) и отправь короткий питч трека на английском: жанр, на кого похоже, почему подходит именно этому плейлисту.',
     tip: 'Покажи, что слушал плейлист: назови один трек из него, рядом с которым твой будет звучать естественно.',
     prep: [
+      { type: 'dialogue', slug: 'en-dialogue-playlist-curator' },
       { type: 'topic', slug: 'en-articles-common-mistakes' },
       { type: 'topic', slug: 'en-subject-verb-agreement' }
     ]
@@ -134,6 +137,7 @@ export const LIFE_CHALLENGES = [
     task: 'Напиши американскому артисту или его менеджеру сообщение на английском с конкретным предложением (стрим, промо, коллаборация) — 4–5 предложений.',
     tip: 'Кто ты → что предлагаешь → что получит он → простой следующий шаг. Вежливые модальные: "Would you be open to…?"',
     prep: [
+      { type: 'dialogue', slug: 'en-dialogue-artist-manager' },
       { type: 'topic', slug: 'en-modals-deduction-politeness' },
       { type: 'topic', slug: 'en-conditionals' }
     ]
