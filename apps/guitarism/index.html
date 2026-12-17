@@ -148,6 +148,7 @@ a.btn{text-decoration:none}
 .beats i{width:16px;height:16px;border-radius:50%;background:var(--soft);border:2px solid var(--line);transition:background .05s}
 .beats i.on{background:var(--prog);border-color:var(--prog)}.beats i.acc{background:var(--brand);border-color:var(--brand)}
 .mctl{justify-content:center}
+.tchart{display:block;width:100%;max-width:520px;height:auto}.tc-t{font:500 10px Poppins,sans-serif;fill:var(--muted)}.tc-v{fill:var(--ink);font-weight:600}.tc-p:hover circle+circle{r:6}
 .rvb{border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:4px}
 .rvcard{margin:14px 0}.rvcard.due{border:2px solid var(--prog)}
 .nosyncbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;padding:10px 14px;border-radius:12px;background:#130b43;color:#fff;font-size:13px;line-height:1.4;text-align:center;box-shadow:var(--shadow)}
@@ -617,12 +618,27 @@ function exercise(id){var e=EXI[id];if(!e)return '<p>Упражнение не �
   '<div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'+
   '<div class="row mctl"><select id="mmode" data-act="mmode" aria-label="Режим метронома">'+MMODES.map(function(m){return '<option value="'+m[0]+'"'+(metroMode===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select>'+
   '<button class="btn" data-act="metro" id="mbtn">'+(M.on?'■ Стоп':'▶ Старт')+'</button><button class="btn ghost" data-act="log" data-id="'+id+'">Записать тренировку</button></div>'+
-  '<p class="muted" style="font-size:13px;margin:10px 0 0">'+(e.bpm?'Цель: '+e.bpm+' bpm. ':'')+(best?'Лучший: '+best+' bpm.':'Записей пока нет.')+' «Записать» сохраняет темп, выставленный выше.</p>'+(hist.length?'<ul class="log">'+hist.map(function(h){return '<li>'+esc(h.d)+': '+h.b+' bpm</li>';}).join('')+'</ul>':'')+'</div>';
+  '<p class="muted" style="font-size:13px;margin:10px 0 0">'+(e.bpm?'Цель: '+e.bpm+' bpm. ':'')+(best?'Лучший: '+best+' bpm.':'Записей пока нет.')+' «Записать» сохраняет темп, выставленный выше.</p>'+tempoChart(id,e.bpm)+(hist.length?'<ul class="log">'+hist.map(function(h){return '<li>'+fmtD(h.d)+': '+h.b+' bpm</li>';}).join('')+'</ul>':'')+'</div>';
  o+='<h2>Заметки</h2><textarea class="note" id="note" data-id="'+id+'" placeholder="Что получилось, что нет, на чём застряла">'+esc(state.notes[id]||'')+'</textarea>';
  var unl=EX.filter(function(x){return x.req.indexOf(id)>=0;});
  if(unl.length)o+='<h2>Откроет</h2><div class="unl">'+unl.map(function(x){return '<a class="chip" href="#ex-'+x.id+'">'+esc(x.t)+'</a>';}).join('')+'</div>';
  return o;}
 function about(){return '<h1 style="margin:0 0 8px">О пути</h1><div class="card" style="max-width:760px"><h3>Как это работает</h3><ol class="steps"><li>Шесть направлений: основы, техника, теория, блюз и рок, джаз, слух и песни. Можно идти по одному или параллельно.</li><li>Упражнения открываются по цепочке: следующее доступно, когда выполнены предыдущие.</li><li>Чекпоинт — условие, при котором упражнение считается выполненным. Обычно это 3 чистых прогона подряд.</li><li>Записывай темп после каждой тренировки: лучший темп сохраняется.</li><li>XP даются за выполненные упражнения и за записанные тренировки, ранг растёт вместе с ними.</li><li>Пройденные навыки, которые без практики забываются (темп, аппликатуры, гриф, теория, слух, репертуар), возвращаются на повторение через 1, 3, 7, 14, 30, 60 и 120 дней — до 3 в день, в «Занятии на сегодня». «Не получилось» начинает отсчёт заново. Разовые задачи (выписать соло, сочинить, записать демо) не повторяются, а части более полного упражнения повторяются в его составе.</li><li>Серия считается по дням, когда ты что-то записала или отметила в занятии дня.</li></ol></div><div class="card" style="max-width:760px;margin-top:16px"><h3>Занятие на 30–40 минут</h3><ol class="steps">'+DAILY.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol></div>';}
+/* График темпа: лучший темп за каждый день занятий, ось X — настоящие даты. */
+function tempoChart(id,goal){var by={};state.hist.forEach(function(h){if(h.id===id&&(!by[h.d]||h.b>by[h.d]))by[h.d]=h.b;});
+ var ds=Object.keys(by).sort();if(ds.length<2)return '';
+ var vs=ds.map(function(d){return by[d];}),all=vs.concat(goal?[goal]:[]);
+ var lo=Math.floor((Math.min.apply(null,all)-5)/10)*10,hi=Math.ceil((Math.max.apply(null,all)+5)/10)*10;
+ var W=320,H=150,L=34,R=40,T=12,B=24,t0=daysSince(ds[0]),span=Math.max(1,t0-daysSince(ds[ds.length-1]));
+ function X(d){return L+(t0-daysSince(d))/span*(W-L-R);}function Y(v){return T+(hi-v)/(hi-lo)*(H-T-B);}
+ var o='<svg class="tchart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Темп по дням: от '+vs[0]+' до '+vs[vs.length-1]+' bpm">';
+ var step=(hi-lo)>60?20:10;for(var g=lo;g<=hi;g+=step)o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-6)+'" y="'+(Y(g)+4)+'" text-anchor="end" class="tc-t">'+g+'</text>';
+ if(goal)o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(goal)+'" y2="'+Y(goal)+'" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="'+(W-R+4)+'" y="'+(Y(goal)+4)+'" class="tc-t">цель</text>';
+ o+='<polyline fill="none" stroke="var(--prog)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="'+ds.map(function(d){return X(d).toFixed(1)+','+Y(by[d]).toFixed(1);}).join(' ')+'"/>';
+ ds.forEach(function(d,i){var last=i===ds.length-1;o+='<g class="tc-p"><title>'+fmtD(d)+': '+by[d]+' bpm</title><circle cx="'+X(d)+'" cy="'+Y(by[d])+'" r="12" fill="transparent"/><circle cx="'+X(d)+'" cy="'+Y(by[d])+'" r="4" fill="var(--prog)" stroke="var(--card)" stroke-width="2"/></g>';
+  if(last&&(!goal||Math.abs(Y(by[d])-Y(goal))>12))o+='<text x="'+(X(d)+8)+'" y="'+(Y(by[d])+4)+'" class="tc-t tc-v">'+by[d]+'</text>';});
+ o+='<text x="'+L+'" y="'+(H-6)+'" class="tc-t">'+fmtD(ds[0])+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" class="tc-t">'+fmtD(ds[ds.length-1])+'</text></svg>';
+ return '<div class="tcw"><p class="muted" style="font-size:12px;margin:14px 0 2px">Лучший темп по дням занятий</p>'+o+'</div>';}
 /* ---------- метроном ---------- */
 /* Web Audio с планированием щелчков наперёд (интервал JS-таймера неточен,
    время AudioContext — точное). Темп читается на лету, его можно менять во время игры. */
