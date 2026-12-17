@@ -38,6 +38,13 @@ function cardWithProgress(row) {
     created_at: row.created_at,
     status: row.status,
     mastered_at: row.mastered_at,
+    usage: row.usage_examples_json
+      ? {
+          examples: JSON.parse(row.usage_examples_json),
+          collocations: row.usage_collocations_json ? JSON.parse(row.usage_collocations_json) : [],
+          note: row.usage_note
+        }
+      : null,
     progress:
       row.easiness_factor != null
         ? {
@@ -60,9 +67,11 @@ function cardWithProgress(row) {
 // since comparisons against NULL are false.
 const SELECT_WITH_PROGRESS = `
   SELECT c.*, p.easiness_factor, p.interval_days, p.repetitions, p.due_date, p.last_reviewed,
-         p.fsrs_stability, p.fsrs_difficulty, p.fsrs_state, p.fsrs_due
+         p.fsrs_stability, p.fsrs_difficulty, p.fsrs_state, p.fsrs_due,
+         u.examples_json AS usage_examples_json, u.collocations_json AS usage_collocations_json, u.note AS usage_note
   FROM cards c
   LEFT JOIN progress p ON p.card_id = c.id
+  LEFT JOIN card_usage u ON u.card_id = c.id
 `;
 
 // A card is due once its FSRS-scheduled due timestamp has passed, or
@@ -173,10 +182,12 @@ cardsRouter.get('/leech-drill', (req, res) => {
   const rows = db
     .prepare(
       `SELECT c.*, p.easiness_factor, p.interval_days, p.repetitions, p.due_date, p.last_reviewed,
-              p.fsrs_stability, p.fsrs_difficulty, p.fsrs_state, p.fsrs_due, l.easy_count
+              p.fsrs_stability, p.fsrs_difficulty, p.fsrs_state, p.fsrs_due, l.easy_count,
+              u.examples_json AS usage_examples_json, u.collocations_json AS usage_collocations_json, u.note AS usage_note
        FROM cards c
        LEFT JOIN progress p ON p.card_id = c.id
        LEFT JOIN leech_drill_state l ON l.card_id = c.id
+       LEFT JOIN card_usage u ON u.card_id = c.id
        WHERE (p.last_reviewed IS NOT NULL OR p.fsrs_last_review IS NOT NULL)
          AND c.mastered_at IS NULL AND ${LEECH_CONDITION_SQL}
          AND COALESCE(l.easy_count, 0) < 5 ${langClause}

@@ -150,6 +150,18 @@ const MIGRATIONS = [
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (app, doc)
   )`,
+  // Extra usage material for a card (2026-12-17): several original example
+  // sentences in different situations, typical collocations and a short
+  // note on meaning/confusions, shown on the back of the card in Study.
+  // Content, not personal state -- seeded into every DB by term.
+  //   examples_json:     [{"ctx": "work|music|stream|life", "en": "...", "ru": "..."}]
+  //   collocations_json: ["fairly sure", ...]
+  `CREATE TABLE IF NOT EXISTS card_usage (
+    card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+    examples_json TEXT NOT NULL,
+    collocations_json TEXT,
+    note TEXT
+  )`,
   `CREATE TABLE IF NOT EXISTS life_challenge_completions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     slug TEXT NOT NULL,

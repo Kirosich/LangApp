@@ -6,6 +6,7 @@ import { useStudySession } from '../hooks/useStudySession';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
 import { celebrateLevelUp, celebrateBadge } from '../utils/confetti';
 import SpeakButton from '../components/SpeakButton';
+import CardUsage from '../components/CardUsage';
 import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
 
@@ -265,10 +266,11 @@ export default function Study() {
         </span>
 
         {flipped && (
-          <div className="mt-2 space-y-1 text-neutral-300">
+          <div className="mt-2 space-y-1 text-neutral-300 w-full">
             <div className="text-xl">{card.translation_ru}</div>
             {card.transcription && <div className="text-sm text-neutral-500">[{card.transcription}]</div>}
             {card.example_sentence && <div className="text-sm italic text-neutral-400 mt-2">{card.example_sentence}</div>}
+            <CardUsage usage={card.usage} language={card.language} />
           </div>
         )}
         {!flipped && <span className="text-xs text-neutral-600 mt-4">нажмите или Space, чтобы перевернуть</span>}
@@ -332,10 +334,11 @@ function PracticeCard({ card, index, total, flipped, onFlip, onNext, onExit, exi
         </span>
 
         {flipped && (
-          <div className="mt-2 space-y-1 text-neutral-300">
+          <div className="mt-2 space-y-1 text-neutral-300 w-full">
             <div className="text-xl">{card.translation_ru}</div>
             {card.transcription && <div className="text-sm text-neutral-500">[{card.transcription}]</div>}
             {card.example_sentence && <div className="text-sm italic text-neutral-400 mt-2">{card.example_sentence}</div>}
+            <CardUsage usage={card.usage} language={card.language} />
           </div>
         )}
         {!flipped && <span className="text-xs text-neutral-600 mt-4">нажмите или Space, чтобы перевернуть</span>}
