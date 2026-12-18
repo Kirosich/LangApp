@@ -7,13 +7,6 @@ import BacklogWidget from '../components/progress/BacklogWidget';
 import VocabWidget from '../components/progress/VocabWidget';
 import { BookIcon, TargetIcon, CheckIcon, CircleIcon, ChevronRightIcon, GlobeIcon } from '../components/icons';
 
-function formatMinutes(totalMinutes) {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes} мин`;
-  return `${hours} ч ${minutes} мин`;
-}
-
 // IA redesign (2026-09-28): Dashboard used to also render 9 analytics
 // widgets (heatmap, cumulative chart, topics donut, badges, records,
 // milestones, both accuracy charts, problem cards) plus the per-theme
@@ -75,7 +68,7 @@ export default function Dashboard() {
   // line icons, no explanations on screen. The life-challenge invitation
   // left (Обучение → Real life has it); a challenge already in progress
   // still shows, as a reminder. Below the fold, the same data blocks as
-  // before (vocabulary, backlog intake, time, weekly recap) -- they're not
+  // before (vocabulary, backlog intake, weekly recap; time moved to Прогресс) -- they're not
   // on Прогресс yet, so they stay here for now. The stat tiles went: due
   // today now sits in the main button, and streaks aren't a goal.
   return (
@@ -124,12 +117,6 @@ export default function Dashboard() {
           </div>
           {backlogRow ? <BacklogWidget summary={[backlogRow]} onBoost={handleBoost} /> : <p className="text-sm text-neutral-500">Загрузка…</p>}
         </div>
-
-        {stats && (
-          <div className={`p-4 ${card}`}>
-            <TimeCard stats={stats} language={language} />
-          </div>
-        )}
 
         <div className="empty:hidden">
           <WeeklyRecap recap={weeklyRecap} />
@@ -245,27 +232,4 @@ function LifeChallengeInProgress({ challenges, className }) {
       <ChevronRightIcon size={20} className="shrink-0 text-neutral-400" />
     </Link>
   ));
-}
-
-function TimeCard({ stats, language }) {
-  const minutes = stats.minutes_by_language[language];
-  return (
-    <div>
-      <h2 className="text-sm text-neutral-400 mb-2">Время</h2>
-      <div className="grid grid-cols-3 gap-3">
-        <StatCard label="Сегодня" value={formatMinutes(minutes.today)} compact />
-        <StatCard label="За неделю" value={formatMinutes(minutes.this_week)} compact />
-        <StatCard label="Всего" value={formatMinutes(minutes.all_time)} compact />
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ label, value, accent, compact }) {
-  return (
-    <div className={`rounded-xl border ${compact ? 'p-3' : 'p-4'} ${accent ? 'border-indigo-500/40 bg-indigo-500/10' : 'border-neutral-800 bg-neutral-900'}`}>
-      <div className={`font-semibold ${compact ? 'text-base leading-tight whitespace-nowrap' : 'text-2xl'}`}>{value}</div>
-      <div className="text-xs text-neutral-400 mt-1">{label}</div>
-    </div>
-  );
 }

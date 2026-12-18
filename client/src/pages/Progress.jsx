@@ -12,19 +12,16 @@ import AccuracyChart from '../components/progress/AccuracyChart';
 import ProblemCards from '../components/progress/ProblemCards';
 import Milestones from '../components/progress/Milestones';
 import VocabWidget from '../components/progress/VocabWidget';
-import Breadcrumbs from '../components/Breadcrumbs';
+import TimeCard from '../components/progress/TimeCard';
+import { CheckIcon, CircleIcon, ChevronRightIcon } from '../components/icons';
 
-// IA redesign (2026-09-28): this page holds everything that used to be
-// crammed under the "Прогресс" heading at the bottom of Dashboard.jsx --
-// the analytics/reflection widgets, not the "what do I do right now"
-// ones (those stayed on Dashboard). Same data, same components, just a
-// dedicated page instead of a 13-widget wall on the at-a-glance screen.
-//
-// "Milestones" still lists one card per theme -- the agreed follow-up
-// (collapsing/generalizing them at higher levels so an advanced learner
-// doesn't get a hundred small plaques) is a separate content/algorithm
-// change, not done in this pass; see the langapp-ia-redesign-2026-09
-// memory note.
+// Прогресс. 2026-12-18 redesign: on view only what measures real skill --
+// vocabulary by level, how much of it the user can recall unprompted
+// (placement test: Russian prompt -> English word), this week's goals,
+// time and the cards that don't stick. The rest of the old analytics wall
+// (XP level, records, milestones, heatmap, charts, badges, themes) is kept
+// but folded under «Ещё статистика»: the user wants skill measures, not
+// streak-style numbers (see the user-english-goals memory note).
 export default function Progress() {
   const { language } = useLanguage();
   const [stats, setStats] = useState(null);
@@ -39,6 +36,8 @@ export default function Progress() {
   const [problemCards, setProblemCards] = useState(null);
   const [milestones, setMilestones] = useState(null);
   const [vocab, setVocab] = useState(null);
+  const [placement, setPlacement] = useState(null);
+  const [quests, setQuests] = useState(null);
 
   useEffect(() => {
     api.getStats({ language }).then(setStats).catch((e) => setError(e.message));
@@ -46,6 +45,8 @@ export default function Progress() {
     api.getBadges(language).then(setBadges).catch(() => {});
     api.getProblemCards(language).then(setProblemCards).catch(() => {});
     api.getVocab(language).then(setVocab).catch(() => {});
+    api.getPlacementSummary(language).then(setPlacement).catch(() => {});
+    api.getQuests(language).then(setQuests).catch(() => {});
   }, [language]);
 
   useEffect(() => {
@@ -57,94 +58,148 @@ export default function Progress() {
     api.getMilestones().then(setMilestones).catch(() => {});
   }, []);
 
-  const panel = 'lg:rounded-xl lg:border lg:border-neutral-800 lg:bg-neutral-900/50 lg:p-4';
-  const tile = `${panel} lg:mb-6 lg:break-inside-avoid`;
-  const wide = `${tile} lg:[column-span:all]`;
+  const card = 'rounded-[22px] border border-neutral-800 bg-neutral-900 p-4';
+  const h2 = 'text-sm font-semibold text-neutral-400 mb-3';
 
   return (
-    <div className="p-4 max-w-lg mx-auto space-y-4 lg:max-w-6xl lg:p-6">
-      <Breadcrumbs items={[{ label: 'Прогресс' }]} />
-      <h1 className="text-lg font-semibold">Прогресс</h1>
-
+    <div className="px-5 pt-7 pb-6 max-w-lg mx-auto flex flex-col gap-3.5 lg:max-w-3xl lg:p-6">
+      <h1 className="text-3xl font-bold tracking-tight mb-1.5">Прогресс</h1>
       {error && <p className="text-sm text-red-400">{error}</p>}
 
-      <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
-        <h2 className="text-sm text-neutral-400 mb-3">Словарь</h2>
+      <div className={card}>
+        <h2 className={h2}>Словарь</h2>
         <VocabWidget vocab={vocab} />
       </div>
 
-      <Link
-        to="/known"
-        className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors"
-      >
-        <div className="flex items-center gap-2">
-          <span className="text-xl">🏅</span>
-          <span className="text-sm font-medium">Знания — слова, отмеченные «уже знаю»</span>
-        </div>
-        <span className="text-neutral-500">→</span>
-      </Link>
+      <ActiveRecall placement={placement} className={card} h2={h2} />
 
-      {stats?.by_theme?.length > 0 && (
-        <div className={`${panel}`}>
-          <h2 className="text-sm text-neutral-400 mb-2">По темам</h2>
-          <div className="space-y-1 lg:space-y-0 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-2">
-            {stats.by_theme.map((t) => (
-              <div key={t.theme} className="flex justify-between text-sm bg-neutral-900 rounded-lg px-3 py-2">
-                <span className="truncate">{t.theme}</span>
-                <span className="text-neutral-400 shrink-0 ml-2">{t.count}</span>
-              </div>
+      {quests && (
+        <div className={card}>
+          <h2 className={h2}>Цели недели</h2>
+          <div className="flex flex-col gap-4">
+            {quests.weekly.map((q) => (
+              <GoalRow key={q.code} quest={q} />
             ))}
           </div>
         </div>
       )}
 
-      <div className="space-y-4 lg:space-y-0 lg:columns-2 xl:columns-3 lg:grid-flow-row-dense lg:gap-6">
-        <div className={tile}>
+      {stats && (
+        <div className={card}>
+          <h2 className={h2}>Время</h2>
+          <TimeCard stats={stats} language={language} />
+        </div>
+      )}
+
+      <div className={card}>
+        <h2 className={h2}>Проблемные карточки</h2>
+        <ProblemCards cards={problemCards} onChange={() => api.getProblemCards(language).then(setProblemCards).catch(() => {})} />
+      </div>
+
+      <Link to="/known" className={`flex items-center justify-between transition-colors hover:border-neutral-700 ${card}`}>
+        <span className="text-sm font-medium">Знания — слова «уже знаю»</span>
+        <ChevronRightIcon size={20} className="text-neutral-400" />
+      </Link>
+
+      <details className={`group ${card}`}>
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">
+          Ещё статистика
+          <ChevronRightIcon size={20} className="text-neutral-400 transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="mt-4 flex flex-col gap-6">
           <LevelCard summary={summary} />
-        </div>
-        <div className={tile}>
-          <h3 className="text-xs text-neutral-500 mb-2">Личные рекорды</h3>
-          <RecordsWidget summary={summary} />
-        </div>
-        <div className={tile}>
-          <h3 className="text-xs text-neutral-500 mb-2">Что ты уже можешь</h3>
-          <div className="lg:max-h-[26rem] lg:overflow-y-auto lg:pr-1">
+          <Section title="Личные рекорды">
+            <RecordsWidget summary={summary} />
+          </Section>
+          <Section title="Что ты уже можешь">
             <Milestones milestones={milestones} />
-          </div>
-        </div>
-        <div className={tile}>
-          <h3 className="text-xs text-neutral-500 mb-2">Активность за 90 дней</h3>
-          {heatmap ? <Heatmap data={heatmap} /> : <p className="text-sm text-neutral-500">Загрузка…</p>}
-        </div>
-        <div className={tile}>
-          <h3 className="text-xs text-neutral-500 mb-2">Выучено слов (нарастающим итогом)</h3>
-          {cumulative ? <CumulativeChart data={cumulative} /> : <p className="text-sm text-neutral-500">Загрузка…</p>}
-        </div>
-        <div className={tile}>
-          <h3 className="text-xs text-neutral-500 mb-2">Точность в квизах по неделям</h3>
-          {accuracy ? <AccuracyChart data={accuracy} /> : <p className="text-sm text-neutral-500">Загрузка…</p>}
-        </div>
-        <div className={tile}>
-          <h3 className="text-xs text-neutral-500 mb-2">Точность аудирования по неделям</h3>
-          {listeningAccuracy ? (
-            <AccuracyChart data={listeningAccuracy} />
-          ) : (
-            <p className="text-sm text-neutral-500">Загрузка…</p>
+          </Section>
+          <Section title="Активность за 90 дней">{heatmap ? <Heatmap data={heatmap} /> : <Loading />}</Section>
+          <Section title="Выучено слов (нарастающим итогом)">{cumulative ? <CumulativeChart data={cumulative} /> : <Loading />}</Section>
+          <Section title="Точность в квизах по неделям">{accuracy ? <AccuracyChart data={accuracy} /> : <Loading />}</Section>
+          <Section title="Точность аудирования по неделям">
+            {listeningAccuracy ? <AccuracyChart data={listeningAccuracy} /> : <Loading />}
+          </Section>
+          <Section title="Прогресс по темам">{topics ? <TopicsDonut data={topics} /> : <Loading />}</Section>
+          <Section title="Бейджи">
+            <BadgesGrid badges={badges} />
+          </Section>
+          {stats?.by_theme?.length > 0 && (
+            <Section title="Карточек по темам">
+              <div className="space-y-1">
+                {stats.by_theme.map((t) => (
+                  <div key={t.theme} className="flex justify-between text-sm rounded-lg bg-neutral-950 px-3 py-2">
+                    <span className="truncate">{t.theme}</span>
+                    <span className="text-neutral-400 shrink-0 ml-2">{t.count}</span>
+                  </div>
+                ))}
+              </div>
+            </Section>
           )}
         </div>
-        <div className={wide}>
-          <h3 className="text-xs text-neutral-500 mb-2">Прогресс по темам</h3>
-          {topics ? <TopicsDonut data={topics} /> : <p className="text-sm text-neutral-500">Загрузка…</p>}
-        </div>
-        <div className={wide}>
-          <h3 className="text-xs text-neutral-500 mb-2">Бейджи</h3>
-          <BadgesGrid badges={badges} />
-        </div>
-        <div className={wide}>
-          <h3 className="text-xs text-neutral-500 mb-2">Проблемные карточки</h3>
-          <ProblemCards cards={problemCards} onChange={() => api.getProblemCards(language).then(setProblemCards).catch(() => {})} />
-        </div>
+      </details>
+    </div>
+  );
+}
+
+// Active vocabulary: share of each level's placement words the user could
+// produce from the Russian prompt. Recognition is higher than this (see the
+// user-passive-active-vocab memory note), so it's labelled as "сам вспоминаешь".
+function ActiveRecall({ placement, className, h2 }) {
+  const levels = placement?.levels.filter((l) => l.tested > 0) ?? [];
+  if (levels.length === 0) return null;
+  return (
+    <Link to="/placement" className={`block transition-colors hover:border-neutral-700 ${className}`}>
+      <h2 className={h2}>Вспоминаешь сам</h2>
+      <div className="flex flex-col gap-3">
+        {levels.map((l) => {
+          const pct = Math.round((l.known / l.tested) * 100);
+          return (
+            <div key={l.level} className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="font-semibold">{l.level}</span>
+                <span className="text-neutral-400">
+                  {pct}%{l.pending > 0 ? ` · проверено ${l.tested} из ${l.total}` : ''}
+                </span>
+              </div>
+              <div className="h-2 rounded bg-neutral-800">
+                <div className="h-2 rounded bg-[#8b93ff]" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Link>
+  );
+}
+
+function GoalRow({ quest: q }) {
+  const pct = q.goal > 0 ? Math.min(100, Math.round((q.progress / q.goal) * 100)) : 0;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="flex items-center gap-2 min-w-0">
+          {q.done ? <CheckIcon size={18} className="shrink-0 text-emerald-400" /> : <CircleIcon size={18} className="shrink-0 text-neutral-600" />}
+          <span className="truncate">{q.title.replace(/ на этой неделе$/, '')}</span>
+        </span>
+        <span className={`shrink-0 font-semibold ${q.done ? 'text-emerald-400' : 'text-neutral-400'}`}>
+          {q.progress} / {q.goal}
+        </span>
+      </div>
+      <div className="h-2 rounded bg-neutral-800">
+        <div className={`h-2 rounded ${q.done ? 'bg-emerald-500' : 'bg-indigo-400'}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
 }
+
+function Section({ title, children }) {
+  return (
+    <section>
+      <h3 className="text-xs text-neutral-500 mb-2">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+const Loading = () => <p className="text-sm text-neutral-500">Загрузка…</p>;
