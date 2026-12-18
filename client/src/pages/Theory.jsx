@@ -17,12 +17,12 @@ const BREADCRUMB_FOR_VIEW = {
   plan: [{ label: 'Обучение', to: '/learn' }, { label: 'Мой план' }],
   dialogues: [
     { label: 'Обучение', to: '/learn' },
-    { label: 'Словарный запас', to: '/learn/vocabulary' },
+    { label: 'Dictionary', to: '/learn/vocabulary' },
     { label: 'Диалоги' }
   ],
   reading: [
     { label: 'Обучение', to: '/learn' },
-    { label: 'Словарный запас', to: '/learn/vocabulary' },
+    { label: 'Dictionary', to: '/learn/vocabulary' },
     { label: 'Чтение' }
   ],
   exam: [

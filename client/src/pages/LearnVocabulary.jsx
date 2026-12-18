@@ -1,46 +1,27 @@
-import { Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
+import TileGrid from '../components/TileGrid';
+import { BookIcon, ZapIcon, ListCheckIcon, ChatIcon, DocIcon, FilmIcon, CardsIcon } from '../components/icons';
 
-// IA redesign (2026-09-28): consolidates every "practice vocabulary" entry
-// point (previously reachable only from unrelated places -- Study/Quiz
-// were bottom-nav tabs, Диалоги/Чтение lived inside Theory's own tabs,
-// Фильмы was buried in the old "Ещё" hub) into one branch under
-// Обучение. Each item still points at its existing, unchanged screen.
-const ITEMS = [
-  { to: '/study', icon: '📇', label: 'Карточки', description: 'Основной цикл повторения (SRS)' },
-  {
-    to: '/learn/leech-drill',
-    icon: '🧹',
-    label: 'Добивка слов',
-    description: 'Закрепить самые сложные слова после обычного SRS-цикла'
-  },
-  { to: '/quiz', icon: '🎯', label: 'Упражнения', description: 'Выбор, ввод, сопоставление, аудирование и другое' },
-  { to: '/theory?tab=dialogues', icon: '💬', label: 'Диалоги', description: 'Сценарные диалоги с озвучкой и переводом' },
-  { to: '/theory?tab=reading', icon: '📰', label: 'Чтение', description: 'Тексты с проверкой понимания' },
-  { to: '/media', icon: '🎬', label: 'Фильмы и сериалы', description: 'Тематический словарь и чтение по фильму' }
+// Dictionary (Обучение → Dictionary): every way to practise vocabulary, as
+// tiles like Обучение (2026-12-18 redesign). «Все карточки» (the deck
+// browser) moved here from the bottom nav: browsing the deck is occasional,
+// not a daily destination of its own.
+const TILES = [
+  { to: '/study', label: 'Учить', Icon: BookIcon, tone: 'text-indigo-400 bg-indigo-500/15' },
+  { to: '/learn/leech-drill', label: 'Добивка', Icon: ZapIcon, tone: 'text-orange-400 bg-orange-500/15' },
+  { to: '/quiz', label: 'Упражнения', Icon: ListCheckIcon, tone: 'text-emerald-400 bg-emerald-500/15' },
+  { to: '/theory?tab=dialogues', label: 'Диалоги', Icon: ChatIcon, tone: 'text-sky-400 bg-sky-500/15' },
+  { to: '/theory?tab=reading', label: 'Чтение', Icon: DocIcon, tone: 'text-violet-400 bg-violet-500/15' },
+  { to: '/media', label: 'Фильмы', Icon: FilmIcon, tone: 'text-rose-400 bg-rose-500/15' },
+  { to: '/browse', label: 'Все карточки', Icon: CardsIcon, tone: 'text-neutral-300 bg-neutral-500/15' }
 ];
 
 export default function LearnVocabulary() {
   return (
-    <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас' }]} />
-      <h1 className="text-lg font-semibold">Словарный запас</h1>
-
-      <div className="space-y-2">
-        {ITEMS.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className="flex items-start gap-3 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors"
-          >
-            <span className="text-2xl shrink-0">{item.icon}</span>
-            <div className="min-w-0">
-              <div className="font-medium">{item.label}</div>
-              <div className="text-sm text-neutral-500 mt-0.5">{item.description}</div>
-            </div>
-          </Link>
-        ))}
-      </div>
+    <div className="px-5 pt-4 pb-6 max-w-lg mx-auto lg:max-w-3xl lg:p-6">
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary' }]} />
+      <h1 className="text-3xl font-bold tracking-tight mt-3 mb-5">Dictionary</h1>
+      <TileGrid tiles={TILES} />
     </div>
   );
 }

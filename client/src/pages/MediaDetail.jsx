@@ -44,7 +44,7 @@ export default function MediaDetail() {
       <Breadcrumbs
         items={[
           { label: 'Обучение', to: '/learn' },
-          { label: 'Словарный запас', to: '/learn/vocabulary' },
+          { label: 'Dictionary', to: '/learn/vocabulary' },
           { label: 'Фильмы и сериалы', to: '/media' },
           { label: entry.title }
         ]}

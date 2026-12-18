@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { HomeIcon, CapIcon, ChartIcon, CardsIcon, GearIcon, SunIcon, MoonIcon } from './icons';
+import { HomeIcon, CapIcon, ChartIcon, GearIcon, SunIcon, MoonIcon } from './icons';
 
 const LANGUAGE_OPTIONS = [
   { value: 'kz', label: 'Казахский' },
@@ -19,12 +19,12 @@ const LANGUAGE_OPTIONS = [
 // destinations are now reachable directly (Карточки, Настройки) or via
 // Обучение/Прогресс (Фильмы, Знания); the route itself is left mounted,
 // not deleted.
-// Line icons instead of emoji since the 2026-12-18 redesign.
+// Line icons instead of emoji since the 2026-12-18 redesign; 4 tabs --
+// Карточки (the deck browser) moved into Обучение → Dictionary.
 const NAV_ITEMS = [
   { to: '/', label: 'Дашборд', Icon: HomeIcon, end: true },
   { to: '/learn', label: 'Обучение', Icon: CapIcon },
   { to: '/progress', label: 'Прогресс', Icon: ChartIcon },
-  { to: '/browse', label: 'Карточки', Icon: CardsIcon },
   { to: '/settings', label: 'Настройки', Icon: GearIcon }
 ];
 

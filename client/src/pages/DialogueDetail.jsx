@@ -61,7 +61,7 @@ function DialogueDetailBody({ slug, dialogue, onReload }) {
       <Breadcrumbs
         items={[
           { label: 'Обучение', to: '/learn' },
-          { label: 'Словарный запас', to: '/learn/vocabulary' },
+          { label: 'Dictionary', to: '/learn/vocabulary' },
           { label: 'Диалоги', to: '/theory?tab=dialogues' },
           { label: dialogue.title }
         ]}

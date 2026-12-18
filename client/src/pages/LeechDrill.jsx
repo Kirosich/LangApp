@@ -29,7 +29,7 @@ const RATINGS = [
 
 const BREADCRUMB = [
   { label: 'Обучение', to: '/learn' },
-  { label: 'Словарный запас', to: '/learn/vocabulary' },
+  { label: 'Dictionary', to: '/learn/vocabulary' },
   { label: 'Добивка слов' }
 ];
 

@@ -98,7 +98,7 @@ export default function Browse() {
 
   return (
     <div className="p-4 max-w-3xl mx-auto">
-      <Breadcrumbs items={[{ label: 'Карточки' }]} />
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Все карточки' }]} />
       <div className="flex items-center justify-between mb-4 mt-2">
         <h1 className="text-lg font-semibold">Все карточки</h1>
         <Button to="/cards/new" radius="lg" className="px-3 py-1.5 text-sm">

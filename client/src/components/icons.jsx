@@ -132,3 +132,31 @@ export const ChevronRightIcon = (p) => (
     <path d="M9 6l6 6-6 6" />
   </Svg>
 );
+export const ZapIcon = (p) => (
+  <Svg {...p}>
+    <path d="M13 2L4.5 13.5H12L11 22l8.5-11.5H12L13 2z" />
+  </Svg>
+);
+export const ListCheckIcon = (p) => (
+  <Svg {...p}>
+    <path d="M10 6h11M10 12h11M10 18h11" />
+    <path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />
+  </Svg>
+);
+export const ChatIcon = (p) => (
+  <Svg {...p}>
+    <path d="M21 12a8 8 0 01-11.8 7L4 20.5l1.4-4.6A8 8 0 1121 12z" />
+  </Svg>
+);
+export const DocIcon = (p) => (
+  <Svg {...p}>
+    <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z" />
+    <path d="M14 3v5h5M9 13h6M9 17h6" />
+  </Svg>
+);
+export const FilmIcon = (p) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2.5" />
+    <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+  </Svg>
+);

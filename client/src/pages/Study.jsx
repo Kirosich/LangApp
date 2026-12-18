@@ -249,7 +249,7 @@ export default function Study() {
 
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
 
       <div className="text-sm text-neutral-400 text-center">
         Карточка {index + 1} из {cards.length}
@@ -306,7 +306,7 @@ export default function Study() {
 function PracticeCard({ card, index, total, flipped, onFlip, onNext, onExit, exitTo, exitLabel, themeLinks = {} }) {
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
 
       <div className="text-sm text-neutral-400 text-center">
         Тренировка · карточка {index + 1} из {total}
@@ -367,7 +367,7 @@ function TheoryLink({ link }) {
 function EmptyState({ title, subtitle, actions }) {
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
       <div className="text-center flex flex-col items-center gap-3 mt-12">
       <div className="text-xl font-semibold">{title}</div>
       <div className="text-neutral-400">{subtitle}</div>

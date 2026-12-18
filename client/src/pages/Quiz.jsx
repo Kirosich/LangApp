@@ -233,7 +233,7 @@ export default function Quiz() {
     const total = result.total ?? (quizData.type === 'matching' ? quizData.rounds.flat().length : quizData.questions.length);
     return (
       <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
-        <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
+        <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
         <div className="flex flex-col items-center gap-3 mt-12">
           <div className="text-2xl font-semibold">Результат</div>
         <div className="text-4xl font-bold text-indigo-400">
@@ -254,7 +254,7 @@ export default function Quiz() {
 
   if (stage === 'playing') {
     const breadcrumb = (
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
     );
 
     let content = null;
@@ -300,7 +300,7 @@ export default function Quiz() {
 
   return (
     <div className="p-4 max-w-lg mx-auto">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Словарный запас', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
+      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
       <h1 className="text-lg font-semibold mb-4 mt-2">Настройки упражнения</h1>
       <form onSubmit={start} className="space-y-4">
         <div>
