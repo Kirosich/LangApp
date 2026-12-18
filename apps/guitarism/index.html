@@ -141,6 +141,14 @@ circle[data-m]{cursor:pointer;transition:transform .08s;transform-box:fill-box;t
 a.btn{text-decoration:none}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
 .unl a{display:inline-block;margin:4px 8px 4px 0}
+.tipcard{position:absolute;z-index:60;width:min(340px,calc(100vw - 16px));box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 10px 30px rgba(19,11,67,.16);pointer-events:none;animation:pop .15s ease-out}
+.tipcard .tc-h{display:flex;gap:14px;align-items:flex-start}
+.tipcard .tc-ab{width:48px;height:48px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:var(--brand);flex:none}
+.tipcard b{font-size:16px;line-height:1.3;display:block}
+.tipcard p{margin:12px 0 6px;font-size:13px;color:var(--muted);line-height:1.5}
+.tipcard small{font-size:11px;color:var(--muted);opacity:.8}
+svg.lk{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dot.sm svg.lk{width:9px;height:9px}
 .mrow{display:flex;gap:6px;align-items:center;justify-content:center}
 .btn.sq{padding:9px 0;width:42px;flex:none}
 .mbpm{display:flex;align-items:baseline;gap:6px}.mbpm input{width:76px;font-size:26px;font-weight:700;text-align:center;padding:4px 6px}.mbpm span{color:var(--muted);font-size:13px}
@@ -569,7 +577,8 @@ function schedule(id,ok){var r=state.rv[id]||{n:-1,c:0};var n=ok?Math.min(Math.m
 /* ---------- утилиты ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var STL={done:'Выполнено',prog:'В процессе',avail:'Доступно',locked:'Закрыто'};
-function dot(id,sm){var s=st(id);var inner=s==='done'?'✓':s==='locked'?'🔒':'';return '<a class="dot '+s+(sm?' sm':'')+'" href="#ex-'+id+'" title="'+esc(EXI[id].t)+' · '+STL[s]+'">'+inner+'</a>';}
+var LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>';
+function dot(id,sm){var s=st(id);var inner=s==='done'?'✓':s==='locked'?LOCK:'';return '<a class="dot '+s+(sm?' sm':'')+'" href="#ex-'+id+'" data-tip="'+id+'" aria-label="'+esc(EXI[id].t)+' · '+STL[s]+'">'+inner+'</a>';}
 var viewKey={},filt='all',query='';
 /* ---------- гриф ---------- */
 function fretSVG(tab,key,mov,base){
@@ -614,7 +623,7 @@ function nextOf(t){var r=null;
  trCon(t).forEach(function(c){c.ex.forEach(function(e){if(!r&&st(e.id)==='prog')r=e;});});
  if(!r)trCon(t).forEach(function(c){c.ex.forEach(function(e){if(!r&&st(e.id)==='avail')r=e;});});
  return r;}
-function legend(){return '<div class="leg"><span><i class="dot done sm">✓</i> Выполнено</span><span><i class="dot prog sm"></i> В процессе</span><span><i class="dot avail sm"></i> Доступно</span><span><i class="dot locked sm">🔒</i> Закрыто</span></div>';}
+function legend(){return '<div class="leg"><span><i class="dot done sm">✓</i> Выполнено</span><span><i class="dot prog sm"></i> В процессе</span><span><i class="dot avail sm"></i> Доступно</span><span><i class="dot locked sm">'+LOCK+'</i> Закрыто</span></div>';}
 function navHTML(r){var s=stats();var cur=RANKS[s.rank][0];
  var ls=[['overview','Обзор'],['practice','Все упражнения'],['about','О пути']];
  return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+'</a>';}).join('')+'<span class="sp"></span><a class="l" href="/learn">← LangApp</a><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
@@ -680,7 +689,7 @@ function drawEdges(){var t=document.getElementById('tree'),svg=document.getEleme
 function topic(id){var c=CI[id];if(!c)return '<p>Тема не найдена.</p>';
  var n=c.ex.filter(isDone).length;
  return '<a class="crumb" href="#t-'+c.tr+'-learn">← '+esc(TRI[c.tr].t)+': дерево навыков</a><div class="exh"><span class="ab" style="width:56px;height:56px;font-size:16px">'+c.ab+'</span><h1>'+esc(c.t)+'</h1><span class="chip">'+LV[c.l]+'</span></div><p style="max-width:720px">'+esc(c.about)+'</p><div class="bar" style="max-width:320px"><i style="width:'+Math.round(n/c.ex.length*100)+'%"></i></div><p class="muted" style="font-size:13px">Выполнено '+n+' из '+c.ex.length+'</p><h2>Упражнения</h2>'+c.ex.map(exitem).join('');}
-function exitem(e){var s=st(e.id);return '<a class="exitem '+s+'" href="#ex-'+e.id+'"><span class="dot '+s+'">'+(s==='done'?'✓':s==='locked'?'🔒':'')+'</span><div style="flex:1"><h4>'+esc(e.t)+'</h4><p>'+esc(e.desc)+'</p><div class="row" style="margin-top:6px"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span>'+(e.bpm?'<span class="chip">цель '+e.bpm+' bpm</span>':'')+(curBase===EX?'<span class="chip">'+esc(TRI[CI[e.c].tr].t)+'</span>':'')+'</div></div></a>';}
+function exitem(e){var s=st(e.id);return '<a class="exitem '+s+'" href="#ex-'+e.id+'"><span class="dot '+s+'">'+(s==='done'?'✓':s==='locked'?LOCK:'')+'</span><div style="flex:1"><h4>'+esc(e.t)+'</h4><p>'+esc(e.desc)+'</p><div class="row" style="margin-top:6px"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span>'+(e.bpm?'<span class="chip">цель '+e.bpm+' bpm</span>':'')+(curBase===EX?'<span class="chip">'+esc(TRI[CI[e.c].tr].t)+'</span>':'')+'</div></div></a>';}
 function practice(t){curBase=t?trEx(t):EX;
  var cnt={all:curBase.length,done:0,prog:0,avail:0,locked:0};curBase.forEach(function(e){cnt[st(e.id)]++;});
  var F=[['all','Все'],['done','Выполнено'],['prog','В процессе'],['avail','Доступно'],['locked','Закрыто']];
@@ -882,6 +891,22 @@ function playBox(box){var key='box:'+Array.prototype.indexOf.call(document.query
  var cs=Array.prototype.slice.call(box.querySelectorAll('circle[data-m]'));var seq=cs.concat(cs.slice(0,-1).reverse());
  var bi=document.getElementById('bpmin'),bpm=bi&&+bi.value>=30?+bi.value:M.bpm,step=30/bpm,t=M.ctx.currentTime+0.05;
  seq.forEach(function(el,i){var at=t+i*step;pluck(+el.getAttribute('data-m'),at);lit(el,at);});setPlaying(key,t+seq.length*step+0.4);}
+/* ---------- карточка при наведении на кружок ----------
+   Как в Exercism: название, статус, сложность и описание упражнения вместо
+   однострочной подсказки браузера. Только там, где есть наведение мышью
+   (на телефоне нажатие сразу открывает упражнение), и при фокусе с клавиатуры. */
+var tipEl=document.createElement('div');tipEl.className='tipcard';tipEl.setAttribute('role','tooltip');tipEl.hidden=true;document.body.appendChild(tipEl);
+var canHover=window.matchMedia&&matchMedia('(hover:hover)').matches;
+function showTip(a){var e=EXI[a.getAttribute('data-tip')];if(!e)return;var s=st(e.id),c=CI[e.c];
+ tipEl.innerHTML='<div class="tc-h"><span class="tc-ab">'+esc(c.ab)+'</span><div><b>'+esc(e.t)+'</b><div class="row" style="margin-top:6px"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span>'+(e.bpm?'<span class="chip">'+e.bpm+' bpm</span>':'')+'</div></div></div><p>'+esc(e.desc)+'</p><small>'+esc(TRI[c.tr].t)+' · '+esc(c.t)+'</small>';
+ tipEl.hidden=false;var r=a.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight,vw=document.documentElement.clientWidth;
+ var left=Math.min(Math.max(8,r.left+r.width/2-w/2),vw-w-8),top=r.bottom+10;if(top+h>window.innerHeight-8)top=r.top-h-10;
+ tipEl.style.left=(left+window.scrollX)+'px';tipEl.style.top=(top+window.scrollY)+'px';}
+function hideTip(){tipEl.hidden=true;}
+document.addEventListener('mouseover',function(ev){if(!canHover)return;var a=ev.target.closest&&ev.target.closest('[data-tip]');if(a)showTip(a);else if(!tipEl.hidden&&!ev.target.closest('.tipcard'))hideTip();});
+document.addEventListener('focusin',function(ev){var a=ev.target.closest&&ev.target.closest('[data-tip]');if(a)showTip(a);else hideTip();});
+window.addEventListener('scroll',hideTip,{passive:true});window.addEventListener('hashchange',hideTip);
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')hideTip();});
 /* ---------- роутер ---------- */
 var app=document.getElementById('app'),navEl=document.getElementById('nav');
 function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
