@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
-import Breadcrumbs from '../components/Breadcrumbs';
+import BacklogWidget from '../components/progress/BacklogWidget';
 import { useLanguage } from '../context/LanguageContext';
 
 const LANGUAGE_LABEL = { kz: 'Казахский', en: 'English' };
@@ -11,8 +11,16 @@ export default function Settings() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
 
+  const [backlogSummary, setBacklogSummary] = useState(null);
+
   function load() {
     api.getBacklogSettings().then(setSettings).catch((e) => setError(e.message));
+    api.getBacklogSummary().then(setBacklogSummary).catch(() => {});
+  }
+
+  async function handleBoost(lang, count) {
+    await api.boostBacklog(lang, count);
+    api.getBacklogSummary().then(setBacklogSummary).catch(() => {});
   }
 
   useEffect(load, []);
@@ -45,9 +53,8 @@ export default function Settings() {
   const enabledCount = settings.filter((row) => row.enabled).length;
 
   return (
-    <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Breadcrumbs items={[{ label: 'Настройки' }]} />
-      <h1 className="text-lg font-semibold">Настройки</h1>
+    <div className="px-5 pt-7 pb-6 max-w-lg mx-auto space-y-6">
+      <h1 className="text-3xl font-bold tracking-tight">Настройки</h1>
 
       <div className="space-y-3">
         <h2 className="text-sm text-neutral-400">Языки</h2>
@@ -76,12 +83,21 @@ export default function Settings() {
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-sm text-neutral-400">Новых карточек в день (из склада)</h2>
+        {/* 2026-12-18 redesign: the backlog ("Склад") moved here from Дашборд
+            -- how many new words come in per day and how many are waiting
+            are the same setting seen from two sides. */}
+        <h2 className="text-sm text-neutral-400">Новые слова</h2>
+        {backlogSummary && (
+          <BacklogWidget
+            summary={backlogSummary.filter((r) => settings.some((row) => row.enabled && row.language === r.language))}
+            onBoost={handleBoost}
+          />
+        )}
         {settings
           .filter((row) => row.enabled)
           .map((row) => (
             <div key={row.language} className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900 p-3">
-              <span className="text-sm">{LANGUAGE_LABEL[row.language]}</span>
+              <span className="text-sm">В день{enabledCount > 1 ? ` · ${LANGUAGE_LABEL[row.language]}` : ''}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="number"

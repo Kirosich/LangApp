@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import WeeklyRecap from '../components/progress/WeeklyRecap';
-import BacklogWidget from '../components/progress/BacklogWidget';
 import VocabWidget from '../components/progress/VocabWidget';
 import { BookIcon, TargetIcon, CheckIcon, CircleIcon, ChevronRightIcon, GlobeIcon } from '../components/icons';
 
@@ -30,20 +29,10 @@ export default function Dashboard() {
   const [error, setError] = useState('');
 
   const [weeklyRecap, setWeeklyRecap] = useState(null);
-  const [backlogSummary, setBacklogSummary] = useState(null);
   const [quests, setQuests] = useState(null);
   const [vocab, setVocab] = useState(null);
   const [lifeChallenges, setLifeChallenges] = useState(null);
   const [placement, setPlacement] = useState(null);
-
-  function loadBacklogSummary() {
-    api.getBacklogSummary().then(setBacklogSummary).catch(() => {});
-  }
-
-  async function handleBoost(lang, count) {
-    await api.boostBacklog(lang, count);
-    loadBacklogSummary();
-  }
 
   // Everything here is scoped to the one active language -- no more
   // "Все" tab, no more blended numbers to unblend on this page.
@@ -57,10 +46,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     api.getWeeklyRecap().then(setWeeklyRecap).catch(() => {});
-    loadBacklogSummary();
   }, []);
 
-  const backlogRow = backlogSummary?.find((r) => r.language === language) ?? null;
   const card = 'rounded-[22px] border border-neutral-800 bg-neutral-900';
 
   // 2026-12-18 redesign: one main action on top ("Учить слова"), a
@@ -68,7 +55,7 @@ export default function Dashboard() {
   // line icons, no explanations on screen. The life-challenge invitation
   // left (Обучение → Real life has it); a challenge already in progress
   // still shows, as a reminder. Below the fold, the same data blocks as
-  // before (vocabulary, backlog intake, weekly recap; time moved to Прогресс) -- they're not
+  // before (vocabulary, weekly recap; time moved to Прогресс, the backlog to Настройки) -- they're not
   // on Прогресс yet, so they stay here for now. The stat tiles went: due
   // today now sits in the main button, and streaks aren't a goal.
   return (
@@ -107,16 +94,6 @@ export default function Dashboard() {
           <h2 className="text-sm font-semibold text-neutral-400 mb-2">Словарь</h2>
           <VocabWidget vocab={vocab} compact />
         </Link>
-
-        <div className={`p-4 ${card}`}>
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-neutral-400">Склад</h2>
-            <Link to="/settings" className="text-xs text-indigo-400 hover:text-indigo-300">
-              Настройки
-            </Link>
-          </div>
-          {backlogRow ? <BacklogWidget summary={[backlogRow]} onBoost={handleBoost} /> : <p className="text-sm text-neutral-500">Загрузка…</p>}
-        </div>
 
         <div className="empty:hidden">
           <WeeklyRecap recap={weeklyRecap} />
