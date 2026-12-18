@@ -5,8 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useStudySession } from '../hooks/useStudySession';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
 import { celebrateLevelUp, celebrateBadge } from '../utils/confetti';
-import SpeakButton from '../components/SpeakButton';
-import CardUsage from '../components/CardUsage';
+import CardFace, { DirectionToggle } from '../components/CardFace';
 import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
 
@@ -147,6 +146,18 @@ export default function Study() {
     }
   }
 
+  // Switch how this card is asked; the change applies from the next time
+  // it comes up, so the card already answered here isn't re-asked.
+  async function changeDirection(direction) {
+    const card = cards[index];
+    try {
+      const updated = await api.setCardDirection(card.id, direction);
+      setCards((cs) => cs.map((c) => (c.id === card.id ? { ...c, direction: updated.direction, recall: updated.recall } : c)));
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function master() {
     const card = cards[index];
     setSubmitting(true);
@@ -260,19 +271,7 @@ export default function Study() {
           {LANGUAGE_LABEL[card.language]} · {card.theme}
           <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
         </span>
-        <span className="text-3xl font-semibold flex items-center gap-2">
-          {card.term}
-          <SpeakButton text={card.term} language={card.language} />
-        </span>
-
-        {flipped && (
-          <div className="mt-2 space-y-1 text-neutral-300 w-full">
-            <div className="text-xl">{card.translation_ru}</div>
-            {card.transcription && <div className="text-sm text-neutral-500">[{card.transcription}]</div>}
-            {card.example_sentence && <div className="text-sm italic text-neutral-400 mt-2">{card.example_sentence}</div>}
-            <CardUsage usage={card.usage} language={card.language} />
-          </div>
-        )}
+        <CardFace card={card} flipped={flipped} />
         {!flipped && <span className="text-xs text-neutral-600 mt-4">нажмите или Space, чтобы перевернуть</span>}
       </div>
 
@@ -290,6 +289,7 @@ export default function Study() {
               </button>
             ))}
           </div>
+          <DirectionToggle card={card} onChange={changeDirection} disabled={submitting} />
           <button
             onClick={master}
             disabled={submitting}
@@ -328,19 +328,7 @@ function PracticeCard({ card, index, total, flipped, onFlip, onNext, onExit, exi
           {LANGUAGE_LABEL[card.language]} · {card.theme}
           <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
         </span>
-        <span className="text-3xl font-semibold flex items-center gap-2">
-          {card.term}
-          <SpeakButton text={card.term} language={card.language} />
-        </span>
-
-        {flipped && (
-          <div className="mt-2 space-y-1 text-neutral-300 w-full">
-            <div className="text-xl">{card.translation_ru}</div>
-            {card.transcription && <div className="text-sm text-neutral-500">[{card.transcription}]</div>}
-            {card.example_sentence && <div className="text-sm italic text-neutral-400 mt-2">{card.example_sentence}</div>}
-            <CardUsage usage={card.usage} language={card.language} />
-          </div>
-        )}
+        <CardFace card={card} flipped={flipped} />
         {!flipped && <span className="text-xs text-neutral-600 mt-4">нажмите или Space, чтобы перевернуть</span>}
       </div>
 

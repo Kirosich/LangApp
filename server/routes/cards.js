@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
+import { hintFor, blankedSentence } from '../utils/recallHint.js';
 import { qualityToGrade, cardFromProgress, nextReview } from '../srs/fsrs.js';
 import { xpForReview, STREAK_BONUS_XP, MASTER_XP, calculateLevel } from '../xp/calculate.js';
 import { introduceDailyBacklog } from '../backlog/introduce.js';
@@ -38,6 +39,11 @@ function cardWithProgress(row) {
     created_at: row.created_at,
     status: row.status,
     mastered_at: row.mastered_at,
+    direction: row.direction || 'recognize',
+    recall:
+      row.direction === 'recall'
+        ? { hint: hintFor(row.term), sentence: blankedSentence(row.term, row.example_sentence) }
+        : null,
     usage: row.usage_examples_json
       ? {
           examples: JSON.parse(row.usage_examples_json),
@@ -477,6 +483,20 @@ cardsRouter.post('/:id/review', (req, res) => {
     total_xp: result.totalXp,
     current_level: result.currentLevel
   });
+});
+
+// Switch which way round Study asks the card (see migrate.js): 'recall'
+// shows the Russian and asks for the English, 'recognize' the reverse.
+// The FSRS schedule is kept; the next ratings adjust it.
+cardsRouter.post('/:id/direction', (req, res) => {
+  const { direction } = req.body ?? {};
+  if (direction !== 'recall' && direction !== 'recognize') {
+    return res.status(400).json({ error: 'direction must be "recall" or "recognize"' });
+  }
+  const info = db.prepare('UPDATE cards SET direction = ? WHERE id = ?').run(direction, req.params.id);
+  if (info.changes === 0) return res.status(404).json({ error: 'Card not found' });
+  const row = db.prepare(`${SELECT_WITH_PROGRESS} WHERE c.id = ?`).get(req.params.id);
+  res.json(cardWithProgress(row));
 });
 
 cardsRouter.post('/:id/master', (req, res) => {

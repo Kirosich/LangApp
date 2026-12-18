@@ -677,6 +677,19 @@ export function runMigrations(db) {
     // wrote in between, so a stale open tab can't overwrite newer progress.
     addColumnIfMissing(db, 'app_progress', 'rev', 'INTEGER NOT NULL DEFAULT 0');
 
+    // Study direction per card (2026-12-17): 'recognize' shows the English
+    // word (EN -> RU, passive), 'recall' shows the Russian with the word's
+    // shape and asks for the English (RU -> EN, active). Personal state like
+    // status. When the column is first added, words the user couldn't
+    // recall in the placement test start as 'recall' -- that test asks
+    // RU -> EN, and the user sends such words to Study precisely to make
+    // them active. Only on that first run, so a later manual switch sticks.
+    const hadDirection = db.prepare('PRAGMA table_info(cards)').all().some((c) => c.name === 'direction');
+    addColumnIfMissing(db, 'cards', 'direction', "TEXT NOT NULL DEFAULT 'recognize'");
+    if (!hadDirection) {
+      db.exec(`UPDATE cards SET direction = 'recall' WHERE id IN (SELECT card_id FROM placement_results WHERE correct = 0)`);
+    }
+
     // Structured "laws" for a reference topic («Законы и формы» on the
     // topic page): a short rule, an optional table of forms, examples and
     // a comparison with Russian. Separate table rather than another

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { levenshtein } from '../utils/levenshtein.js';
+import { isCorrect, hintFor, blankedSentence } from '../utils/recallHint.js';
 
 export const placementRouter = Router();
 
@@ -17,44 +17,6 @@ const DEFAULT_BATCH = 50;
 // first -- picks it up. Every card is asked once (placement_results).
 // Mastering here deliberately gives no XP: it's knowledge the user already
 // had, and hundreds of cards at once would inflate the level.
-
-function normalize(text) {
-  return String(text ?? '')
-    .toLowerCase()
-    .replace(/[’`]/g, "'")
-    .replace(/[.!?,;:]+$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^to /, '');
-}
-
-function isCorrect(answer, term) {
-  const given = normalize(answer);
-  const expected = normalize(term);
-  if (!given) return false;
-  if (given === expected) return true;
-  // One-letter typo tolerance only for longer words, so cat/cut or
-  // bad/bed don't pass for each other.
-  return expected.length >= 4 && levenshtein(given, expected) <= 1;
-}
-
-// "b__" / "t____ y__": first letter of every word plus its length, so
-// synonyms (big/large) can't be mistaken for a wrong answer.
-function hintFor(term) {
-  return normalize(term)
-    .split(' ')
-    .map((w) => w[0] + '_'.repeat(Math.max(w.length - 1, 0)))
-    .join(' ');
-}
-
-// The example with the term blanked out; null if the base form isn't
-// literally in the sentence (showing it would give the answer away).
-function blankedSentence(term, sentence) {
-  if (!sentence) return null;
-  const base = normalize(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(`(?<![A-Za-z])${base}(?![A-Za-z])`, 'gi');
-  return re.test(sentence) ? sentence.replace(re, '___') : null;
-}
 
 placementRouter.get('/', (req, res) => {
   const { language } = req.query;
@@ -117,6 +79,9 @@ placementRouter.post('/answer', (req, res) => {
   db.transaction(() => {
     db.prepare('INSERT INTO placement_results (card_id, correct, answer) VALUES (?, ?, ?)').run(card.id, correct ? 1 : 0, answer ?? null);
     if (correct && !card.mastered_at) db.prepare(`UPDATE cards SET mastered_at = datetime('now') WHERE id = ?`).run(card.id);
+    // Not recalled from the Russian prompt = passive at best: Study will
+    // ask it the same way round (RU -> EN) to make it active.
+    if (!correct) db.prepare(`UPDATE cards SET direction = 'recall' WHERE id = ?`).run(card.id);
   })();
 
   res.json({ correct, term: card.term, translation_ru: card.translation_ru, example_sentence: card.example_sentence });
@@ -132,6 +97,7 @@ placementRouter.post('/undo', (req, res) => {
   db.transaction(() => {
     db.prepare('DELETE FROM placement_results WHERE card_id = ?').run(cardId);
     if (result.correct) db.prepare('UPDATE cards SET mastered_at = NULL WHERE id = ?').run(cardId);
+    else db.prepare(`UPDATE cards SET direction = 'recognize' WHERE id = ?`).run(cardId);
   })();
   res.json({ ok: true });
 });

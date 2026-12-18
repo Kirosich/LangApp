@@ -132,6 +132,8 @@ export const api = {
   markTheoryTopicRead: (slug) => apiFetch(`/api/theory/${slug}/read`, { method: 'POST' }),
   getKnownCards: (language) => apiFetch(withQuery('/api/cards/known', { language })),
   masterCard: (id) => apiFetch(`/api/cards/${id}/master`, { method: 'POST' }),
+  setCardDirection: (id, direction) =>
+    apiFetch(`/api/cards/${id}/direction`, { method: 'POST', body: JSON.stringify({ direction }) }),
   unmasterCard: (id) => apiFetch(`/api/cards/${id}/unmaster`, { method: 'POST' }),
   demoteCard: (id) => apiFetch(`/api/cards/${id}/demote`, { method: 'POST' }),
   getBacklogSummary: () => apiFetch('/api/backlog/summary'),
