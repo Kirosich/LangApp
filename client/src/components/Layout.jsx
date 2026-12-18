@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { HomeIcon, CapIcon, ChartIcon, CardsIcon, GearIcon, SunIcon, MoonIcon } from './icons';
 
 const LANGUAGE_OPTIONS = [
   { value: 'kz', label: 'Казахский' },
@@ -18,18 +19,19 @@ const LANGUAGE_OPTIONS = [
 // destinations are now reachable directly (Карточки, Настройки) or via
 // Обучение/Прогресс (Фильмы, Знания); the route itself is left mounted,
 // not deleted.
+// Line icons instead of emoji since the 2026-12-18 redesign.
 const NAV_ITEMS = [
-  { to: '/', label: 'Дашборд', icon: '🏠', end: true },
-  { to: '/learn', label: 'Обучение', icon: '🎓' },
-  { to: '/progress', label: 'Прогресс', icon: '📈' },
-  { to: '/browse', label: 'Карточки', icon: '🗂️' },
-  { to: '/settings', label: 'Настройки', icon: '⚙️' }
+  { to: '/', label: 'Дашборд', Icon: HomeIcon, end: true },
+  { to: '/learn', label: 'Обучение', Icon: CapIcon },
+  { to: '/progress', label: 'Прогресс', Icon: ChartIcon },
+  { to: '/browse', label: 'Карточки', Icon: CardsIcon },
+  { to: '/settings', label: 'Настройки', Icon: GearIcon }
 ];
 
 // Phone: bottom tab bar. Desktop (lg+): the same links as a left sidebar.
 function navLinkClass({ isActive }) {
-  return `flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-xs transition-colors lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:py-2.5 lg:text-sm ${
-    isActive ? 'text-indigo-400 lg:bg-indigo-500/10' : 'text-neutral-500 hover:text-neutral-300 lg:hover:bg-neutral-800/60'
+  return `flex flex-col items-center justify-center gap-1 flex-1 min-h-[52px] py-2 text-xs transition-colors lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:py-2.5 lg:text-sm ${
+    isActive ? 'text-indigo-400 lg:bg-indigo-500/10' : 'text-neutral-400 hover:text-neutral-200 lg:hover:bg-neutral-800/60'
   }`;
 }
 
@@ -62,7 +64,7 @@ export default function Layout() {
   return (
     <div className="h-dvh flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden">
       <header className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/95 backdrop-blur z-10">
-        <span className="font-semibold">Langapp</span>
+        <span className="text-lg font-bold tracking-tight">Langapp</span>
         <div className="flex items-center gap-3">
           {showLanguageSelect && (
             <LanguageSelect language={language} setLanguage={setLanguage} options={languageOptions} className="hidden lg:block w-44" />
@@ -71,11 +73,11 @@ export default function Layout() {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
             title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
-            className="rounded-lg border border-neutral-800 px-2 py-1 text-sm leading-none hover:bg-neutral-800"
+            className="flex h-9 w-11 items-center justify-center rounded-[10px] border border-neutral-800 text-amber-400 hover:bg-neutral-800"
           >
-            {theme === 'dark' ? '☀️' : '🌙'}
+            {theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
           </button>
-          <button onClick={logout} className="text-sm text-neutral-500 hover:text-neutral-300">
+          <button onClick={logout} className="py-2 text-sm text-neutral-400 hover:text-neutral-200">
             Выйти
           </button>
         </div>
@@ -104,7 +106,7 @@ export default function Layout() {
         >
           {NAV_ITEMS.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
-              <span className="text-lg">{item.icon}</span>
+              <item.Icon size={24} />
               <span>{item.label}</span>
             </NavLink>
           ))}

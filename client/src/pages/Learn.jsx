@@ -1,101 +1,52 @@
 import { Link } from 'react-router-dom';
-import Breadcrumbs from '../components/Breadcrumbs';
+import { GlobeIcon, PenIcon, CalendarIcon, BookIcon, GrammarIcon, TrophyIcon, MusicIcon } from '../components/icons';
 
-// IA redesign (2026-09-28): new umbrella tab replacing the old flat
-// bottom nav (Учить / Упражнения / Теория were three separate tabs that
-// all meant "practice/learn something"). This is a landing hub over four
-// branches -- for now each branch links to its existing screen(s)
-// unchanged; splitting Theory.jsx's own tab system into dedicated routes
-// is a later stage, not done in this pass (see langapp-ia-redesign-2026-09
-// memory note). Nothing here removes a working route, only regroups entry
-// points into it.
-const BRANCHES = [
-  {
-    to: '/challenges',
-    icon: '🌍',
-    label: 'Задания из жизни',
-    description: 'Сделать что-то настоящее на языке: письмо клиенту, пост, разговор'
-  },
-  {
-    to: '/writing',
-    icon: '✍️',
-    label: 'Письмо дня',
-    description: 'Несколько предложений по-английски каждый день — разбор по запросу у Claude'
-  },
-  {
-    to: '/theory?tab=plan',
-    icon: '🗓️',
-    label: 'Мой план',
-    description: 'Личный план на 20 часов — грамматика и словарь по обоим языкам'
-  },
-  {
-    to: '/learn/vocabulary',
-    icon: '📚',
-    label: 'Словарный запас',
-    description: 'Карточки, упражнения, диалоги, чтение, фильмы'
-  },
-  {
-    to: '/theory',
-    icon: '📖',
-    label: 'Грамматика',
-    description: 'Справочник тем с примерами и упражнениями'
-  },
-  {
-    to: '/learn/exams',
-    icon: '🏆',
-    label: 'Экзамены',
-    description: 'Все виды проверки в одном месте'
-  }
-];
-
-// Separate static learning apps under apps/ (served by the same server,
-// outside the SPA router -- hence a plain <a>, not <Link>).
-const OTHER = [
-  {
-    href: '/guitarism/',
-    icon: '🎸',
-    label: 'Гитаризм',
-    description: 'Путь гитариста: упражнения, метроном, повторение навыков'
-  }
+// Обучение hub. 2026-12-18 redesign: a 2×2 grid of square tiles -- icon
+// and a short English name, no descriptions -- instead of a list of cards
+// with a line of text each (one look at the screen, one tap). Same
+// destinations as before. With an odd number of tiles the last one spans
+// the row as a flat strip. Guitarism is a separate static page outside
+// the SPA router, hence a plain <a> for it.
+const TILES = [
+  { to: '/challenges', label: 'Real life', Icon: GlobeIcon, tone: 'text-sky-400 bg-sky-500/15' },
+  { to: '/writing', label: 'Writing', Icon: PenIcon, tone: 'text-violet-400 bg-violet-500/15' },
+  { to: '/theory?tab=plan', label: 'My plan', Icon: CalendarIcon, tone: 'text-orange-400 bg-orange-500/15' },
+  { to: '/learn/vocabulary', label: 'Dictionary', Icon: BookIcon, tone: 'text-emerald-400 bg-emerald-500/15' },
+  { to: '/theory', label: 'Grammar', Icon: GrammarIcon, tone: 'text-pink-400 bg-pink-500/15' },
+  { to: '/learn/exams', label: 'Exams', Icon: TrophyIcon, tone: 'text-amber-400 bg-amber-500/15' },
+  { href: '/guitarism/', label: 'Guitar', Icon: MusicIcon, tone: 'text-rose-400 bg-rose-500/15' }
 ];
 
 export default function Learn() {
   return (
-    <div className="p-4 max-w-lg mx-auto space-y-4 lg:max-w-3xl lg:p-6">
-      <Breadcrumbs items={[{ label: 'Обучение' }]} />
-      <h1 className="text-lg font-semibold">Обучение</h1>
-
-      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-        {BRANCHES.map((b) => (
-          <Link
-            key={b.to}
-            to={b.to}
-            className="flex items-start gap-3 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors"
-          >
-            <span className="text-2xl shrink-0">{b.icon}</span>
-            <div className="min-w-0">
-              <div className="font-medium">{b.label}</div>
-              <div className="text-sm text-neutral-500 mt-0.5">{b.description}</div>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      <h2 className="text-sm font-medium text-neutral-500 pt-2">Другие занятия</h2>
-      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-        {OTHER.map((b) => (
-          <a
-            key={b.href}
-            href={b.href}
-            className="flex items-start gap-3 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 p-4 transition-colors"
-          >
-            <span className="text-2xl shrink-0">{b.icon}</span>
-            <div className="min-w-0">
-              <div className="font-medium">{b.label}</div>
-              <div className="text-sm text-neutral-500 mt-0.5">{b.description}</div>
-            </div>
-          </a>
-        ))}
+    <div className="px-5 pt-7 pb-6 max-w-lg mx-auto lg:max-w-3xl lg:p-6">
+      <h1 className="text-3xl font-bold tracking-tight mb-5">Обучение</h1>
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        {TILES.map((t, i) => {
+          const wide = TILES.length % 2 === 1 && i === TILES.length - 1;
+          const cls = `group rounded-[22px] border border-neutral-800 bg-neutral-900 p-4 transition hover:border-neutral-700 active:scale-[0.97] motion-reduce:transition-none ${
+            wide
+              ? 'col-span-2 flex items-center gap-4 lg:col-span-1 lg:aspect-square lg:flex-col lg:items-start lg:justify-between'
+              : 'aspect-square flex flex-col items-start justify-between'
+          }`;
+          const body = (
+            <>
+              <span className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl ${t.tone}`}>
+                <t.Icon size={28} />
+              </span>
+              <span className="text-lg font-semibold tracking-tight">{t.label}</span>
+            </>
+          );
+          return t.href ? (
+            <a key={t.label} href={t.href} className={cls}>
+              {body}
+            </a>
+          ) : (
+            <Link key={t.label} to={t.to} className={cls}>
+              {body}
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
