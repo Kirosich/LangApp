@@ -162,6 +162,18 @@ const MIGRATIONS = [
     collocations_json TEXT,
     note TEXT
   )`,
+  // «Письмо дня» (2026-12-18): short texts the user writes in English
+  // without a translator. No automatic checking -- the user asks Claude in
+  // a coding session, which reads entries without feedback and writes the
+  // feedback back (scripts/writing.js), so it shows under the text.
+  `CREATE TABLE IF NOT EXISTS writing_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    language TEXT NOT NULL DEFAULT 'en',
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    feedback TEXT,
+    feedback_at TEXT
+  )`,
   `CREATE TABLE IF NOT EXISTS life_challenge_completions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     slug TEXT NOT NULL,

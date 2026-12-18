@@ -32,6 +32,7 @@ import ProficiencyTestRound from './pages/ProficiencyTestRound';
 import Settings from './pages/Settings';
 import KnownWords from './pages/KnownWords';
 import More from './pages/More';
+import Writing from './pages/Writing';
 
 function ProtectedRoute({ children }) {
   const { authed } = useAuth();
@@ -59,6 +60,7 @@ function AppRoutes() {
         <Route path="learn/leech-drill" element={<LeechDrill />} />
         <Route path="daily-challenge" element={<DailyChallenge />} />
         <Route path="challenges" element={<LifeChallenges />} />
+        <Route path="writing" element={<Writing />} />
         <Route path="challenges/:slug" element={<LifeChallengeDetail />} />
         <Route path="placement" element={<Placement />} />
         <Route path="study" element={<Study />} />

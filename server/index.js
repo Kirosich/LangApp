@@ -21,6 +21,7 @@ import { mediaRouter } from './routes/media.js';
 import { proficiencyTestRouter } from './routes/proficiencyTest.js';
 import { vocabRouter } from './routes/vocab.js';
 import { lifeChallengesRouter } from './routes/lifeChallenges.js';
+import { writingRouter } from './routes/writing.js';
 import { placementRouter } from './routes/placement.js';
 import { appProgressRouter } from './routes/appProgress.js';
 import { startTelegramBot } from './telegram/bot.js';
@@ -65,6 +66,7 @@ app.use('/api/media', mediaRouter);
 app.use('/api/proficiency-tests', proficiencyTestRouter);
 app.use('/api/vocab', vocabRouter);
 app.use('/api/life-challenges', lifeChallengesRouter);
+app.use('/api/writing', writingRouter);
 app.use('/api/placement', placementRouter);
 app.use('/api/apps', appProgressRouter);
 
