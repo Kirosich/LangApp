@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { hintFor, blankedSentence } from '../utils/recallHint.js';
+import { hintFor, blankedSentence, maskedPrompt } from '../utils/recallHint.js';
 import { qualityToGrade, cardFromProgress, nextReview } from '../srs/fsrs.js';
 import { xpForReview, STREAK_BONUS_XP, MASTER_XP, calculateLevel } from '../xp/calculate.js';
 import { introduceDailyBacklog } from '../backlog/introduce.js';
@@ -42,7 +42,11 @@ function cardWithProgress(row) {
     direction: row.direction || 'recognize',
     recall:
       row.direction === 'recall'
-        ? { hint: hintFor(row.term), sentence: blankedSentence(row.term, row.example_sentence) }
+        ? {
+            prompt: maskedPrompt(row.translation_ru, row.term),
+            hint: hintFor(row.term),
+            sentence: blankedSentence(row.term, row.example_sentence)
+          }
         : null,
     usage: row.usage_examples_json
       ? {

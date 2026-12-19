@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { isCorrect, hintFor, blankedSentence } from '../utils/recallHint.js';
+import { isCorrect, hintFor, blankedSentence, maskedPrompt } from '../utils/recallHint.js';
 
 export const placementRouter = Router();
 
@@ -54,7 +54,7 @@ placementRouter.get('/batch', (req, res) => {
   res.json(
     cards.map((c) => ({
       id: c.id,
-      prompt: c.translation_ru,
+      prompt: maskedPrompt(c.translation_ru, c.term),
       theme: c.theme,
       hint: hintFor(c.term),
       sentence: blankedSentence(c.term, c.example_sentence)

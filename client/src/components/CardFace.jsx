@@ -14,7 +14,9 @@ export default function CardFace({ card, flipped }) {
     return (
       <>
         <span className="text-[11px] uppercase tracking-wide text-indigo-400">Вспомни по-английски</span>
-        <span className="text-2xl font-semibold">{card.translation_ru}</span>
+        {/* Front: the prompt with the answer masked out of any English usage
+            note; once revealed, the full translation. */}
+        <span className="text-2xl font-semibold">{flipped ? card.translation_ru : card.recall.prompt || card.translation_ru}</span>
         {!flipped && (
           <>
             <span className="font-mono text-xl tracking-widest text-neutral-300">{card.recall.hint}</span>

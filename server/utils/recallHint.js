@@ -40,3 +40,20 @@ export function blankedSentence(term, sentence) {
   const re = new RegExp(`(?<![A-Za-z])${base}(?![A-Za-z])`, 'gi');
   return re.test(sentence) ? sentence.replace(re, '___') : null;
 }
+
+// The Russian prompt for a recall question, with the answer taken out:
+// some translations carry the English in brackets as a usage note
+// ("увлечённый (keen on)", "(be ashamed of)", "(брит. theatre)"), which is
+// useful when the English is on screen but gives the answer away when
+// it's what's being asked. Every Latin word close to a word of the term
+// -- same first 3 letters, or within 2 edits (spelling variants, wove /
+// woven) -- becomes ___; unrelated English (амер. fall, TV) stays.
+export function maskedPrompt(translation, term) {
+  const termWords = normalize(term)
+    .replace(/\(.*?\)/g, ' ')
+    .split(/[^a-z']+/)
+    .filter((w) => w.length >= 2);
+  const close = (w) =>
+    termWords.some((t) => (t.length >= 3 && w.length >= 3 && w.slice(0, 3) === t.slice(0, 3)) || levenshtein(w, t) <= Math.min(2, Math.floor(t.length / 3)));
+  return String(translation ?? '').replace(/[A-Za-z][A-Za-z']*/g, (w) => (close(w.toLowerCase()) ? '___' : w));
+}
