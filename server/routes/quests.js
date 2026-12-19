@@ -70,6 +70,13 @@ questsRouter.get('/', (req, res) => {
     )
     .get(todaysActivity.sessionType, today, ...languageParam).c;
 
+  // «Письмо дня» (2026-12-18): a daily goal of its own, not part of the
+  // rotation -- writing every day is the point (the user's article and
+  // agreement errors only fade with regular output, see writing.js).
+  const writingToday = db
+    .prepare(`SELECT COUNT(*) AS c FROM writing_entries WHERE date(created_at) = ? ${languageClause}`)
+    .get(today, ...languageParam).c;
+
   const week = weekTotals(db, thisWeekMonday, today, language);
   const cardsThisWeek = db
     .prepare(
@@ -89,7 +96,8 @@ questsRouter.get('/', (req, res) => {
       quest('daily_cards', `Повторить ${DAILY_CARDS_GOAL} карточек сегодня`, cardsToday, DAILY_CARDS_GOAL),
       quest('daily_minutes', `Позаниматься ${DAILY_MINUTES_GOAL} минут сегодня`, minutesToday, DAILY_MINUTES_GOAL),
       quest('daily_session', 'Завершить хотя бы одно занятие сегодня', sessionsToday, 1),
-      quest(todaysActivity.code, todaysActivity.title, rotatingCount, 1)
+      quest(todaysActivity.code, todaysActivity.title, rotatingCount, 1),
+      quest('daily_writing', 'Написать письмо дня', writingToday, 1)
     ],
     weekly: [
       quest('weekly_days', `Заниматься ${WEEKLY_DAYS_GOAL} дней на этой неделе`, daysActiveThisWeek, WEEKLY_DAYS_GOAL),

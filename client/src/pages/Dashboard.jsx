@@ -110,7 +110,23 @@ export default function Dashboard() {
 
 // Today's quests as short goals with a bar each (2026-12-18). Weekly ones
 // live on Прогресс, not here.
-const GOAL_LABELS = { daily_cards: 'Карточки', daily_minutes: 'Минуты', daily_session: 'Занятие', daily_grammar: 'Грамматика' };
+const GOAL_LABELS = {
+  daily_cards: 'Карточки',
+  daily_minutes: 'Минуты',
+  daily_session: 'Занятие',
+  daily_grammar: 'Грамматика',
+  daily_reading: 'Чтение',
+  daily_dialogue: 'Диалог',
+  daily_writing: 'Письмо'
+};
+// Where to go to complete a goal; a row that's not done yet is a link.
+const GOAL_LINKS = {
+  daily_cards: '/study',
+  daily_grammar: '/theory',
+  daily_reading: '/theory?tab=reading',
+  daily_dialogue: '/theory?tab=dialogues',
+  daily_writing: '/writing'
+};
 
 function TodayGoals({ quests, className }) {
   if (!quests) return null;
@@ -119,12 +135,15 @@ function TodayGoals({ quests, className }) {
       <div className="text-[15px] font-semibold text-neutral-400">Цели на сегодня</div>
       {quests.daily.map((q) => {
         const pct = q.goal > 0 ? Math.min(100, Math.round((q.progress / q.goal) * 100)) : 0;
+        const link = !q.done && GOAL_LINKS[q.code];
+        const Row = link ? Link : 'div';
         return (
-          <div key={q.code} className="flex flex-col gap-2.5">
+          <Row key={q.code} {...(link ? { to: link } : {})} className={`flex flex-col gap-2.5 ${link ? 'rounded-lg -m-1 p-1 hover:bg-neutral-800/50' : ''}`}>
             <div className="flex items-center justify-between text-base">
               <span className="flex items-center gap-2">
                 {q.done ? <CheckIcon size={18} className="text-emerald-400" /> : <CircleIcon size={18} className="text-neutral-600" />}
                 {GOAL_LABELS[q.code] || q.title}
+                {link && <ChevronRightIcon size={16} className="text-neutral-500" />}
               </span>
               <span className={`font-semibold ${q.done ? 'text-emerald-400' : 'text-neutral-400'}`}>
                 {q.progress} / {q.goal}
@@ -133,7 +152,7 @@ function TodayGoals({ quests, className }) {
             <div className="h-2 rounded bg-neutral-800">
               <div className={`h-2 rounded ${q.done ? 'bg-emerald-500' : 'bg-indigo-400'}`} style={{ width: `${pct}%` }} />
             </div>
-          </div>
+          </Row>
         );
       })}
     </div>
