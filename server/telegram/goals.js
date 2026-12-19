@@ -68,7 +68,27 @@ function suggestionLines(challenge) {
   return [`🌍 Задание к цели ${goalLabel(challenge.goal)}: <b>${escapeHtml(challenge.title)}</b>`, escapeHtml(challenge.task)];
 }
 
-// 19:00, only if there was no session today.
+// Three reminders a day (2026-12-19, the user asked for ~3), each only
+// while nothing has been done today -- the first session or text silences
+// the rest of the day. Morning: the day's plan; afternoon: the shortest
+// way in; evening (below): words due plus the real-life challenge.
+export function buildMorningReminder({ totalDue }) {
+  return [
+    'Доброе утро! План на сегодня:',
+    totalDue > 0 ? `📚 Повторить слова: ${totalDue}` : '📚 Новые слова ждут в «Учить слова»',
+    '✍️ Письмо дня: 5–7 предложений по-английски',
+    'Хватит и 15 минут.'
+  ].join('\n');
+}
+
+export function buildAfternoonReminder({ totalDue }) {
+  return [
+    'Сегодня ещё не было занятия.',
+    `Самое короткое — 15 минут: ${totalDue > 0 ? `${totalDue} слов к повторению` : 'карточки'} и письмо дня.`
+  ].join('\n');
+}
+
+// 20:00, only if there was no session today.
 export function buildEveningReminder({ totalDue, states, date = new Date() }) {
   const blocks = [['Сегодня ещё не было занятия.', totalDue > 0 ? `📚 Слов к повторению: ${totalDue}` : null]];
   const started = states.filter((c) => c.started_at);

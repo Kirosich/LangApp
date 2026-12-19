@@ -27,12 +27,15 @@ function sessionMinutesBetween(db, start, end) {
 // "Did the user study today" for the evening reminder -- Almaty calendar
 // day, per the plan (a session at 23:50 Almaty must count as today even
 // if the server's own UTC clock has already rolled to the next day).
+// "Studied today" = a finished session, or a text saved in «Письмо дня»
+// (writing has no study_session of its own, 2026-12-19).
 export function hadSessionToday(db, date = new Date()) {
   const { start, end } = almatyDayBoundsUtc(date);
   const row = db
     .prepare(`SELECT COUNT(*) AS c FROM study_sessions WHERE ended_at IS NOT NULL AND started_at >= ? AND started_at < ?`)
     .get(start, end);
-  return row.c > 0;
+  if (row.c > 0) return true;
+  return db.prepare('SELECT COUNT(*) AS c FROM writing_entries WHERE created_at >= ? AND created_at < ?').get(start, end).c > 0;
 }
 
 export function getStatsSnapshot(db) {

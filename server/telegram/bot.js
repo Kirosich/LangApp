@@ -1,7 +1,7 @@
 import { db } from '../db/index.js';
 import { createTelegramClient } from './api.js';
 import { getStatsSnapshot, getDueSnapshot, getWeeklyRecapSnapshot, hadSessionToday, enabledLanguages } from './queries.js';
-import { buildEveningReminder, buildChallengeNudges, buildChallengeStatus, buildGoalsRecapLines, getChallengeStates } from './goals.js';
+import { buildMorningReminder, buildAfternoonReminder, buildEveningReminder, buildChallengeNudges, buildChallengeStatus, buildGoalsRecapLines, getChallengeStates } from './goals.js';
 import { nextAlmatyOccurrence } from './almatyTime.js';
 import { BADGE_DEFINITIONS } from '../gamification/badgeDefinitions.js';
 
@@ -107,12 +107,26 @@ function scheduleRecurring({ hour, minute, weekday = null }, action) {
   setTimeout(fire, delay);
 }
 
+function totalDueNow() {
+  const due = getDueSnapshot(db);
+  return Object.values(due.due_by_language).reduce((sum, n) => sum + n, 0);
+}
+
+// Each reminder only fires if nothing was done today (Almaty) yet.
+async function sendMorningReminderIfNeeded() {
+  if (hadSessionToday(db)) return;
+  await client.sendMessage(allowedChatId, buildMorningReminder({ totalDue: totalDueNow() }));
+}
+
+async function sendAfternoonReminderIfNeeded() {
+  if (hadSessionToday(db)) return;
+  await client.sendMessage(allowedChatId, buildAfternoonReminder({ totalDue: totalDueNow() }));
+}
+
 async function sendEveningReminderIfNeeded() {
   if (hadSessionToday(db)) return; // studied already today (Almaty) -- stay quiet
-  const due = getDueSnapshot(db);
-  const totalDue = Object.values(due.due_by_language).reduce((sum, n) => sum + n, 0);
   const states = getChallengeStates(db, enabledLanguages(db));
-  await client.sendMessage(allowedChatId, buildEveningReminder({ totalDue, states }));
+  await client.sendMessage(allowedChatId, buildEveningReminder({ totalDue: totalDueNow(), states }));
 }
 
 // Midday: real-life challenges in progress, on day 1/3/7 after starting.
@@ -162,7 +176,9 @@ export function startTelegramBot() {
 
   pollLoop();
   scheduleRecurring({ hour: 13, minute: 0 }, sendChallengeNudges);
-  scheduleRecurring({ hour: 19, minute: 0 }, sendEveningReminderIfNeeded);
+  scheduleRecurring({ hour: 10, minute: 0 }, sendMorningReminderIfNeeded);
+  scheduleRecurring({ hour: 15, minute: 0 }, sendAfternoonReminderIfNeeded);
+  scheduleRecurring({ hour: 20, minute: 0 }, sendEveningReminderIfNeeded);
   scheduleRecurring({ hour: 10, minute: 0, weekday: 1 }, sendWeeklyRecap); // 1 = Monday
 
   console.log('[telegram] bot started (long polling)');
