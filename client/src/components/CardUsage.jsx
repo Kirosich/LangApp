@@ -37,7 +37,7 @@ export default function CardUsage({ usage, language }) {
                 <button
                   type="button"
                   onClick={() => setShown((s) => ({ ...s, [i]: !s[i] }))}
-                  className="text-left text-sm text-neutral-200 leading-6 hover:text-white"
+                  className="text-left text-sm text-neutral-200 leading-6 hover:text-neutral-50"
                   aria-expanded={!!shown[i]}
                   title="Показать перевод"
                 >

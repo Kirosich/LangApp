@@ -25,7 +25,7 @@ export default function CardFace({ card, flipped }) {
         )}
         {flipped && (
           <div className="mt-2 space-y-1 text-neutral-300 w-full">
-            <div className="text-3xl font-semibold text-white flex items-center justify-center gap-2">
+            <div className="text-3xl font-semibold text-neutral-50 flex items-center justify-center gap-2">
               {card.term}
               <SpeakButton text={card.term} language={card.language} />
             </div>
