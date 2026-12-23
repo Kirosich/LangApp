@@ -20,7 +20,14 @@ function makeFriends(a, b) {
   primaryDb.prepare('INSERT OR IGNORE INTO friendships (user_a, user_b) VALUES (?, ?)').run(x, y);
 }
 
-function displayName(username) {
+export function friendsOf(username) {
+  return primaryDb
+    .prepare('SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END AS u FROM friendships WHERE user_a = ? OR user_b = ?')
+    .all(username, username, username)
+    .map((r) => r.u);
+}
+
+export function displayName(username) {
   return primaryDb.prepare('SELECT display_name FROM user_profiles WHERE username = ?').get(username)?.display_name || username;
 }
 
@@ -89,6 +96,43 @@ friendsRouter.post('/accept/:code', (req, res) => {
 friendsRouter.delete('/:username', (req, res) => {
   const [x, y] = pair(req.authUser, req.params.username);
   primaryDb.prepare('DELETE FROM friendships WHERE user_a = ? AND user_b = ?').run(x, y);
+  res.json({ ok: true });
+});
+
+// ---------- letters shared with friends (stage 3) ----------
+export function commentsFor(sharedId) {
+  return primaryDb
+    .prepare('SELECT id, author, body, created_at FROM writing_comments WHERE shared_id = ? ORDER BY created_at, id')
+    .all(sharedId)
+    .map((c) => ({ ...c, name: displayName(c.author) }));
+}
+
+// Friends' shared letters, newest first, with comments.
+friendsRouter.get('/feed', (req, res) => {
+  const friends = friendsOf(req.authUser);
+  if (friends.length === 0) return res.json([]);
+  const rows = primaryDb
+    .prepare(`SELECT id, author, text, written_at, shared_at FROM shared_writing WHERE author IN (${friends.map(() => '?').join(',')}) ORDER BY written_at DESC, id DESC LIMIT 30`)
+    .all(...friends);
+  res.json(rows.map((r) => ({ ...r, name: displayName(r.author), comments: commentsFor(r.id) })));
+});
+
+// Comment on a friend's letter (or reply under your own).
+friendsRouter.post('/feed/:id/comments', (req, res) => {
+  const shared = primaryDb.prepare('SELECT author FROM shared_writing WHERE id = ?').get(req.params.id);
+  if (!shared) return res.status(404).json({ error: 'Письмо не найдено' });
+  if (shared.author !== req.authUser && !friendsOf(req.authUser).includes(shared.author)) {
+    return res.status(403).json({ error: 'Комментировать можно письма друзей' });
+  }
+  const body = String(req.body?.body || '').trim();
+  if (!body) return res.status(400).json({ error: 'Пустой комментарий' });
+  if (body.length > 2000) return res.status(400).json({ error: 'Слишком длинный комментарий' });
+  primaryDb.prepare('INSERT INTO writing_comments (shared_id, author, body) VALUES (?, ?, ?)').run(req.params.id, req.authUser, body);
+  res.json(commentsFor(req.params.id));
+});
+
+friendsRouter.delete('/comments/:id', (req, res) => {
+  primaryDb.prepare('DELETE FROM writing_comments WHERE id = ? AND author = ?').run(req.params.id, req.authUser);
   res.json({ ok: true });
 });
 

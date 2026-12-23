@@ -47,6 +47,25 @@ primaryDb.exec(`
     PRIMARY KEY (user_a, user_b),
     CHECK (user_a < user_b)
   );
+  -- Letters shared with friends (stage 3): a copy of a «Письмо дня» text
+  -- (the author's own DB keeps the original and Claude's private feedback),
+  -- and friends' comments on it.
+  CREATE TABLE IF NOT EXISTS shared_writing (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    author TEXT NOT NULL,
+    entry_id INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    written_at TEXT NOT NULL,
+    shared_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (author, entry_id)
+  );
+  CREATE TABLE IF NOT EXISTS writing_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shared_id INTEGER NOT NULL REFERENCES shared_writing(id) ON DELETE CASCADE,
+    author TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
   -- The name friends see (the primary login is often just "admin").
   CREATE TABLE IF NOT EXISTS user_profiles (
     username TEXT PRIMARY KEY,

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
+import Comments from '../components/Comments';
 
 // Friends (2026-12-23, stage 1 of the social features): invite a friend by
 // link -- they sign up through it, or accept it if they already have an
@@ -18,10 +19,12 @@ export default function Friends() {
   const [fresh, setFresh] = useState(null);
   const [copied, setCopied] = useState(false);
   const [nameDraft, setNameDraft] = useState(null);
+  const [feed, setFeed] = useState(null);
 
   const load = () => api.getFriends().then(setData).catch((e) => setError(e.message));
   useEffect(() => {
     load();
+    api.getFriendsFeed().then(setFeed).catch(() => setFeed([]));
   }, []);
 
   async function invite() {
@@ -138,6 +141,31 @@ export default function Friends() {
           ))}
         </ul>
       </div>
+
+      {data?.friends.length > 0 && (
+        <div className={card}>
+          <h2 className="text-sm font-semibold text-neutral-400 mb-1">Письма друзей</h2>
+          <p className="text-xs text-neutral-500 mb-3">Найди 1–2 ошибки и предложи, как сказать правильно, — это тренирует тебя не меньше, чем друга.</p>
+          {feed === null && <p className="text-sm text-neutral-500">Загрузка…</p>}
+          {feed?.length === 0 && <p className="text-sm text-neutral-500">Пока никто не поделился письмом. Свои можно открыть друзьям в «Письме дня».</p>}
+          <div className="space-y-4">
+            {feed?.map((w) => (
+              <article key={w.id} className="space-y-2 border-t border-neutral-800 pt-3 first:border-0 first:pt-0">
+                <div className="text-xs text-neutral-500">
+                  <b className="text-neutral-300">{w.name}</b> · {new Date(`${w.written_at.replace(' ', 'T')}Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+                </div>
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">{w.text}</p>
+                <Comments
+                  sharedId={w.id}
+                  comments={w.comments}
+                  me={data?.me}
+                  onChange={(comments) => setFeed((f) => f.map((x) => (x.id === w.id ? { ...x, comments } : x)))}
+                />
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
 
       {data?.invites.length > 0 && (
         <div className={card}>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
+import Comments from '../components/Comments';
 
 // «Письмо дня» (2026-12-18): a few sentences in English every day, then a
 // one-minute self-check on the user's systematic errors. Nothing checks the
@@ -25,16 +26,27 @@ export default function Writing() {
   const [checked, setChecked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Share new texts with friends by default once chosen (per-browser convenience).
+  const [shareNew, setShareNew] = useState(() => {
+    try {
+      return localStorage.getItem('langapp_share_writing') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const [me, setMe] = useState(null);
 
   useEffect(() => {
     api.getWriting().then(setEntries).catch((e) => setError(e.message));
+    api.getFriends().then((d) => setMe(d.me)).catch(() => {});
   }, []);
 
   async function save() {
     setBusy(true);
     setError('');
     try {
-      const entry = await api.addWriting(text);
+      const entry = await api.addWriting(text, shareNew);
       setEntries((es) => [entry, ...(es || [])]);
       setText('');
       setChecked([]);
@@ -42,6 +54,24 @@ export default function Writing() {
       setError(e.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  function toggleShareNew(v) {
+    setShareNew(v);
+    try {
+      localStorage.setItem('langapp_share_writing', v ? '1' : '0');
+    } catch {
+      // private mode -- fine
+    }
+  }
+
+  async function toggleShare(e) {
+    try {
+      const updated = e.shared_id ? await api.unshareWriting(e.id) : await api.shareWriting(e.id);
+      setEntries((es) => es.map((x) => (x.id === e.id ? updated : x)));
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -93,6 +123,11 @@ export default function Writing() {
           ))}
         </div>
 
+        <label className="flex items-center gap-2 text-sm text-neutral-400 cursor-pointer">
+          <input type="checkbox" className="accent-indigo-500" checked={shareNew} onChange={(e) => toggleShareNew(e.target.checked)} />
+          Показать друзьям — они смогут прокомментировать
+        </label>
+
         <Button onClick={save} disabled={busy || !text.trim()} className="w-full py-3 text-sm">
           {allChecked ? 'Сохранить' : 'Сохранить (проверка не пройдена до конца)'}
         </Button>
@@ -109,9 +144,14 @@ export default function Writing() {
               <span>
                 {formatDate(e.created_at)} · {words(e.text)} слов
               </span>
-              <button onClick={() => remove(e.id)} className="hover:text-red-400">
-                Удалить
-              </button>
+              <span className="flex gap-3">
+                <button onClick={() => toggleShare(e)} className={e.shared_id ? 'text-teal-400' : 'hover:text-neutral-300'}>
+                  {e.shared_id ? 'Видно друзьям ✓' : 'Показать друзьям'}
+                </button>
+                <button onClick={() => remove(e.id)} className="hover:text-red-400">
+                  Удалить
+                </button>
+              </span>
             </div>
             <p className="text-sm leading-relaxed whitespace-pre-wrap">{e.text}</p>
             {e.feedback ? (
@@ -121,6 +161,18 @@ export default function Writing() {
               </div>
             ) : (
               <p className="text-xs text-neutral-600">Разбора пока нет</p>
+            )}
+            {e.shared_id && (
+              <div className="border-t border-neutral-800 pt-3">
+                <div className="text-xs uppercase tracking-wide text-teal-400 mb-2">Комментарии друзей</div>
+                <Comments
+                  sharedId={e.shared_id}
+                  comments={e.comments}
+                  me={me}
+                  placeholder="Ответить…"
+                  onChange={(comments) => setEntries((es) => es.map((x) => (x.id === e.id ? { ...x, comments } : x)))}
+                />
+              </div>
             )}
           </article>
         ))}
