@@ -84,6 +84,19 @@ primaryDb.exec(`
     finished_at TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (duel_id, username)
   );
+  -- Telegram per user (stage 6): each user links their own chat by opening
+  -- the bot through a one-time code link. The primary user can also still
+  -- be linked through TELEGRAM_CHAT_ID in server/.env.
+  CREATE TABLE IF NOT EXISTS telegram_links (
+    username TEXT PRIMARY KEY,
+    chat_id TEXT NOT NULL UNIQUE,
+    linked_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS telegram_link_codes (
+    code TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
   -- The name friends see (the primary login is often just "admin").
   CREATE TABLE IF NOT EXISTS user_profiles (
     username TEXT PRIMARY KEY,
@@ -121,6 +134,23 @@ const requestDb = new AsyncLocalStorage();
 export function isPrimaryContext() {
   const current = requestDb.getStore();
   return !current || current === primaryDb;
+}
+
+// The DB a given login is served from (primary login -> primary DB).
+export function dbForUser(username) {
+  if (username === process.env.AUTH_USER) return primaryDb;
+  const row = primaryDb.prepare('SELECT db_file FROM auth_users WHERE username = ?').get(username);
+  return row ? openUserDb(row.db_file) : null;
+}
+
+// Which login the current code runs for (null if unknown).
+export function currentUsername() {
+  const current = requestDb.getStore();
+  if (!current || current === primaryDb) return process.env.AUTH_USER || null;
+  for (const [dbFile, opened] of userDbs) {
+    if (opened === current) return primaryDb.prepare('SELECT username FROM auth_users WHERE db_file = ?').get(dbFile)?.username ?? null;
+  }
+  return null;
 }
 
 export function runWithDb(database, fn) {

@@ -12,10 +12,23 @@ export default function Settings() {
   const [saved, setSaved] = useState('');
 
   const [backlogSummary, setBacklogSummary] = useState(null);
+  const [telegram, setTelegram] = useState(null);
 
   function load() {
     api.getBacklogSettings().then(setSettings).catch((e) => setError(e.message));
     api.getBacklogSummary().then(setBacklogSummary).catch(() => {});
+    api.getTelegram().then(setTelegram).catch(() => {});
+  }
+
+  // Telegram per user (social stage 6): opens the bot with a one-time code;
+  // the link completes when the user presses Start there.
+  async function connectTelegram() {
+    try {
+      const { url } = await api.linkTelegram();
+      if (url) window.location.href = url;
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   async function handleBoost(lang, count) {
@@ -111,6 +124,28 @@ export default function Settings() {
             </div>
           ))}
       </div>
+      {telegram?.enabled && (
+        <div className="space-y-3">
+          <h2 className="text-sm text-neutral-400">Telegram</h2>
+          <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-3 space-y-2">
+            <p className="text-sm">
+              {telegram.linked
+                ? 'Подключён: напоминания (10:00, 15:00, 20:00 — если ещё не занимался), итог недели и события друзей приходят в Telegram.'
+                : 'Подключи бота — он будет напоминать позаниматься и писать, когда друг вызвал на дуэль или прокомментировал письмо.'}
+            </p>
+            {telegram.linked ? (
+              <div className="flex gap-3">
+                <button onClick={connectTelegram} className="text-sm text-indigo-400">Подключить другой чат</button>
+                <button onClick={() => api.unlinkTelegram().then(setTelegram)} className="text-sm text-neutral-500 hover:text-red-400">Отключить</button>
+              </div>
+            ) : (
+              <button onClick={connectTelegram} className="w-full rounded-lg bg-sky-600 py-2.5 text-sm font-medium text-white hover:bg-sky-500">
+                Подключить Telegram
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import { primaryDb, openUserDb } from '../db/index.js';
+import { primaryDb, dbForUser } from '../db/index.js';
+import { notifyUser } from '../telegram/bot.js';
 import { mondayOf } from './gamification.js';
 import { createUser, validateNewUser } from '../users/createUser.js';
 
@@ -91,6 +92,7 @@ friendsRouter.post('/accept/:code', (req, res) => {
     makeFriends(me, invite.inviter);
     primaryDb.prepare(`UPDATE friend_invites SET used_by = ?, used_at = datetime('now') WHERE code = ?`).run(me, invite.code);
   })();
+  notifyUser(invite.inviter, `🎉 ${displayName(me)} принял(а) твоё приглашение — теперь вы друзья в LangApp`, '/friends');
   res.json({ ok: true, friend: displayName(invite.inviter) });
 });
 
@@ -129,6 +131,9 @@ friendsRouter.post('/feed/:id/comments', (req, res) => {
   if (!body) return res.status(400).json({ error: 'Пустой комментарий' });
   if (body.length > 2000) return res.status(400).json({ error: 'Слишком длинный комментарий' });
   primaryDb.prepare('INSERT INTO writing_comments (shared_id, author, body) VALUES (?, ?, ?)').run(req.params.id, req.authUser, body);
+  if (shared.author !== req.authUser) {
+    notifyUser(shared.author, `💬 ${displayName(req.authUser)} прокомментировал(а) твоё письмо:\n«${body.slice(0, 200)}»`, '/writing');
+  }
   res.json(commentsFor(req.params.id));
 });
 
@@ -147,14 +152,8 @@ friendsRouter.delete('/comments/:id', (req, res) => {
 const GOAL_REVIEWS_EACH = 100;
 const GOAL_LETTERS_EACH = 3;
 
-function dbOf(username) {
-  if (username === process.env.AUTH_USER) return primaryDb;
-  const row = primaryDb.prepare('SELECT db_file FROM auth_users WHERE username = ?').get(username);
-  return row ? openUserDb(row.db_file) : null;
-}
-
 function weekStats(username, monday) {
-  const d = dbOf(username);
+  const d = dbForUser(username);
   if (!d) return null;
   const one = (sql, ...a) => d.prepare(sql).get(...a);
   const reviews = one(
@@ -228,5 +227,6 @@ joinRouter.post('/:code', (req, res) => {
     makeFriends(username, invite.inviter);
     primaryDb.prepare(`UPDATE friend_invites SET used_by = ?, used_at = datetime('now') WHERE code = ?`).run(username, invite.code);
   })();
+  notifyUser(invite.inviter, `🎉 ${username} принял(а) твоё приглашение — теперь вы друзья в LangApp`, '/friends');
   res.json({ ok: true, username, friend: invite.inviter });
 });

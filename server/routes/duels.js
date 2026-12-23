@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db, primaryDb } from '../db/index.js';
 import { friendsOf, displayName } from './friends.js';
 import { maskedPrompt } from '../utils/recallHint.js';
+import { notifyUser } from '../telegram/bot.js';
 import { shuffle } from '../utils/shuffle.js';
 
 // Duels (social stage 5): one friend challenges another; both get the same
@@ -73,6 +74,7 @@ duelsRouter.post('/', (req, res) => {
   const { lastInsertRowid } = primaryDb
     .prepare('INSERT INTO duels (challenger, opponent, questions_json) VALUES (?, ?, ?)')
     .run(me, opponent, JSON.stringify(questions));
+  notifyUser(opponent, `⚔️ ${displayName(me)} вызывает тебя на дуэль: 10 слов, кто больше и быстрее`, `/duel/${lastInsertRowid}`);
   res.json({ id: lastInsertRowid });
 });
 
@@ -111,5 +113,11 @@ duelsRouter.post('/:id/answers', (req, res) => {
   const ms = Math.max(0, Math.min(Number(req.body?.ms) || 0, 3600_000));
   const score = answers.reduce((s, a, i) => s + (a === questions[i].answer ? 1 : 0), 0);
   primaryDb.prepare('INSERT INTO duel_results (duel_id, username, answers_json, score, ms) VALUES (?, ?, ?, ?, ?)').run(duel.id, me, JSON.stringify(answers), score, ms);
+  const other = duel.challenger === me ? duel.opponent : duel.challenger;
+  const theirs = resultOf(duel.id, other);
+  if (theirs) {
+    const verdict = theirs.score > score || (theirs.score === score && theirs.ms < ms) ? 'ты победил(а) 🎉' : theirs.score === score && theirs.ms === ms ? 'ничья' : `победа за ${displayName(me)}`;
+    notifyUser(other, `⚔️ ${displayName(me)} сыграл(а) дуэль: ${theirs.score} : ${score} — ${verdict}`, `/duel/${duel.id}`);
+  }
   res.json({ score, total: questions.length });
 });

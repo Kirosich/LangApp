@@ -1,4 +1,5 @@
-import { db, isPrimaryContext } from '../db/index.js';
+import crypto from 'node:crypto';
+import { db, primaryDb, dbForUser, currentUsername, runWithDb } from '../db/index.js';
 import { createTelegramClient } from './api.js';
 import { getStatsSnapshot, getDueSnapshot, getWeeklyRecapSnapshot, hadSessionToday, enabledLanguages } from './queries.js';
 import { buildMorningReminder, buildAfternoonReminder, buildEveningReminder, buildChallengeNudges, buildChallengeStatus, buildGoalsRecapLines, getChallengeStates } from './goals.js';
@@ -12,7 +13,72 @@ const LANGUAGE_LABEL = { kz: 'Казахский', en: 'English' };
 // so routes can call them unconditionally without checking "is the bot
 // running" themselves.
 let client = null;
-let allowedChatId = null;
+let primaryChatId = null; // TELEGRAM_CHAT_ID: the primary user's chat, linked via .env
+let botUsername = null;
+
+// Per-user chats (stage 6 of the social features): every user can link
+// their own Telegram through a one-time /start code; the primary user is
+// also linked through TELEGRAM_CHAT_ID. A link in telegram_links wins.
+function chatFor(username) {
+  const row = primaryDb.prepare('SELECT chat_id FROM telegram_links WHERE username = ?').get(username);
+  if (row) return row.chat_id;
+  return username === process.env.AUTH_USER ? primaryChatId : null;
+}
+
+function userForChat(chatId) {
+  const row = primaryDb.prepare('SELECT username FROM telegram_links WHERE chat_id = ?').get(String(chatId));
+  if (row) return row.username;
+  return String(chatId) === primaryChatId ? process.env.AUTH_USER : null;
+}
+
+function linkedUsers() {
+  const users = new Set(primaryDb.prepare('SELECT username FROM telegram_links').all().map((r) => r.username));
+  if (primaryChatId) users.add(process.env.AUTH_USER);
+  return [...users].filter((u) => chatFor(u) && dbForUser(u));
+}
+
+function appLink(path) {
+  return process.env.APP_URL && path ? `\n${process.env.APP_URL.replace(/\/$/, '')}${path}` : '';
+}
+
+// Runs `action(chatId)` for every linked user inside that user's DB, so
+// db-based queries see their data. One user's failure doesn't stop others.
+async function forEachLinkedUser(action) {
+  for (const username of linkedUsers()) {
+    const chatId = chatFor(username);
+    try {
+      await runWithDb(dbForUser(username), () => action(chatId));
+    } catch (err) {
+      console.error(`[telegram] task for ${username} failed:`, err.message);
+    }
+  }
+}
+
+// One-time code for the "Подключить Telegram" button (routes/telegram.js).
+export function createLinkCode(username) {
+  const code = crypto.randomBytes(9).toString('base64url');
+  primaryDb.prepare(`INSERT INTO telegram_link_codes (code, username, expires_at) VALUES (?, ?, datetime('now', '+1 day'))`).run(code, username);
+  return { code, url: botUsername ? `https://t.me/${botUsername}?start=${code}` : null };
+}
+
+export function telegramStatus(username) {
+  return { enabled: Boolean(client), linked: Boolean(chatFor(username)), bot: botUsername };
+}
+
+export function unlinkTelegram(username) {
+  primaryDb.prepare('DELETE FROM telegram_links WHERE username = ?').run(username);
+}
+
+function linkByCode(code, chatId) {
+  const row = primaryDb.prepare(`SELECT username FROM telegram_link_codes WHERE code = ? AND expires_at > datetime('now')`).get(code);
+  if (!row) return null;
+  primaryDb.transaction(() => {
+    primaryDb.prepare('DELETE FROM telegram_links WHERE username = ? OR chat_id = ?').run(row.username, String(chatId));
+    primaryDb.prepare('INSERT INTO telegram_links (username, chat_id) VALUES (?, ?)').run(row.username, String(chatId));
+    primaryDb.prepare('DELETE FROM telegram_link_codes WHERE code = ?').run(code);
+  })();
+  return row.username;
+}
 
 function byLanguage(counts) {
   return Object.entries(counts)
@@ -51,7 +117,7 @@ const HELP_TEXT = [
 ].join('\n');
 
 function handleCommand(text) {
-  const command = text.trim().split(/\s+/)[0].toLowerCase();
+  const command = text.trim().split(/\s+/)[0].toLowerCase().replace(/@.*$/, '');
   if (command === '/stats') return formatStats(getStatsSnapshot(db));
   if (command === '/due') return formatDue(getDueSnapshot(db));
   if (command === '/challenge') return buildChallengeStatus(getChallengeStates(db, enabledLanguages(db)));
@@ -76,20 +142,38 @@ async function pollLoop() {
       const message = update.message;
       if (!message?.text) continue;
 
-      // Only the one configured chat gets a response -- everyone else is
-      // silently ignored, not even an error reply.
-      if (String(message.chat.id) !== allowedChatId) continue;
+      const chatId = String(message.chat.id);
+      const [command, arg] = message.text.trim().split(/\s+/);
+
+      // Linking: the "Подключить Telegram" button opens /start <code>.
+      if (command === '/start' && arg) {
+        const linked = linkByCode(arg, chatId);
+        const text = linked
+          ? `Готово, ${linked}! Буду напоминать позаниматься (10:00, 15:00, 20:00 — только если ещё не занимался) и писать о друзьях.\n\n${HELP_TEXT}`
+          : 'Ссылка устарела. Открой LangApp → Настройки → Telegram и нажми «Подключить» ещё раз.';
+        await client.sendMessage(chatId, text).catch((err) => console.error('[telegram] sendMessage failed:', err.message));
+        continue;
+      }
+
+      // Everyone else: only linked chats get answers, from their own data.
+      const username = userForChat(chatId);
+      if (!username) {
+        if (command === '/start') {
+          await client.sendMessage(chatId, 'Чтобы подключить бота, открой LangApp → Настройки → Telegram → «Подключить».').catch(() => {});
+        }
+        continue;
+      }
 
       let reply;
       try {
-        reply = handleCommand(message.text);
+        reply = runWithDb(dbForUser(username), () => handleCommand(message.text));
       } catch (err) {
         console.error('[telegram] command handling failed:', err.message);
         continue;
       }
       if (!reply) continue;
 
-      await client.sendMessage(allowedChatId, reply).catch((err) => console.error('[telegram] sendMessage failed:', err.message));
+      await client.sendMessage(chatId, reply).catch((err) => console.error('[telegram] sendMessage failed:', err.message));
     }
   }
 }
@@ -113,68 +197,85 @@ function totalDueNow() {
 }
 
 // Each reminder only fires if nothing was done today (Almaty) yet.
-async function sendMorningReminderIfNeeded() {
-  if (hadSessionToday(db)) return;
-  await client.sendMessage(allowedChatId, buildMorningReminder({ totalDue: totalDueNow() }));
-}
+// Every scheduled message goes to each linked user, built from their DB.
+const sendMorningReminderIfNeeded = () =>
+  forEachLinkedUser(async (chatId) => {
+    if (hadSessionToday(db)) return;
+    await client.sendMessage(chatId, buildMorningReminder({ totalDue: totalDueNow() }));
+  });
 
-async function sendAfternoonReminderIfNeeded() {
-  if (hadSessionToday(db)) return;
-  await client.sendMessage(allowedChatId, buildAfternoonReminder({ totalDue: totalDueNow() }));
-}
+const sendAfternoonReminderIfNeeded = () =>
+  forEachLinkedUser(async (chatId) => {
+    if (hadSessionToday(db)) return;
+    await client.sendMessage(chatId, buildAfternoonReminder({ totalDue: totalDueNow() }));
+  });
 
-async function sendEveningReminderIfNeeded() {
-  if (hadSessionToday(db)) return; // studied already today (Almaty) -- stay quiet
-  const states = getChallengeStates(db, enabledLanguages(db));
-  await client.sendMessage(allowedChatId, buildEveningReminder({ totalDue: totalDueNow(), states }));
-}
+const sendEveningReminderIfNeeded = () =>
+  forEachLinkedUser(async (chatId) => {
+    if (hadSessionToday(db)) return; // studied already today (Almaty) -- stay quiet
+    const states = getChallengeStates(db, enabledLanguages(db));
+    await client.sendMessage(chatId, buildEveningReminder({ totalDue: totalDueNow(), states }));
+  });
 
 // Midday: real-life challenges in progress, on day 1/3/7 after starting.
-async function sendChallengeNudges() {
-  for (const text of buildChallengeNudges(getChallengeStates(db, enabledLanguages(db)))) {
-    await client.sendMessage(allowedChatId, text);
-  }
-}
+const sendChallengeNudges = () =>
+  forEachLinkedUser(async (chatId) => {
+    for (const text of buildChallengeNudges(getChallengeStates(db, enabledLanguages(db)))) {
+      await client.sendMessage(chatId, text);
+    }
+  });
 
-async function sendWeeklyRecap() {
-  const goalLines = buildGoalsRecapLines(db, enabledLanguages(db), LANGUAGE_LABEL);
-  await client.sendMessage(allowedChatId, formatRecap(getWeeklyRecapSnapshot(db), goalLines));
-}
+const sendWeeklyRecap = () =>
+  forEachLinkedUser(async (chatId) => {
+    const goalLines = buildGoalsRecapLines(db, enabledLanguages(db), LANGUAGE_LABEL);
+    await client.sendMessage(chatId, formatRecap(getWeeklyRecapSnapshot(db), goalLines));
+  });
 
 // Both notify* functions are safe to call unconditionally from routes,
 // bot or no bot -- they're no-ops until startTelegramBot() has actually
 // configured a client. Hooks into the *existing* XP/badge logic
 // (cards.js /review and /master, theoryReference.js /read, sessions.js
 // /:id/end) rather than recomputing level-up or badge state separately.
+// Level-ups and badges go to the chat of whoever earned them -- the user
+// of the current request (2026-12-23: before, every user's went to the
+// primary chat).
 export function notifyLevelUp(newLevel) {
-  // Another user's level-up isn't news for the primary user's chat (fixed
-  // 2026-12-23: a friend's level-up and badges arrived in it).
-  if (!client || !isPrimaryContext()) return;
-  client.sendMessage(allowedChatId, `🎉 Новый уровень: ${newLevel}!`).catch((err) => console.error('[telegram] notify failed:', err.message));
+  notifyUser(currentUsername(), `🎉 Новый уровень: ${newLevel}!`);
 }
 
 export function notifyBadges(badgeCodes) {
-  if (!client || !badgeCodes?.length || !isPrimaryContext()) return;
+  if (!badgeCodes?.length) return;
+  const username = currentUsername();
   for (const code of badgeCodes) {
     const badge = BADGE_DEFINITIONS.find((b) => b.code === code);
-    if (!badge) continue;
-    client
-      .sendMessage(allowedChatId, `${badge.icon} Новый бейдж: ${badge.title} — ${badge.description}`)
-      .catch((err) => console.error('[telegram] notify failed:', err.message));
+    if (badge) notifyUser(username, `${badge.icon} Новый бейдж: ${badge.title} — ${badge.description}`);
   }
+}
+
+// A message to one user, if they've linked Telegram (friend events etc.).
+export function notifyUser(username, text, path) {
+  if (!client || !username) return;
+  const chatId = chatFor(username);
+  if (!chatId) return;
+  client.sendMessage(chatId, text + appLink(path)).catch((err) => console.error('[telegram] notify failed:', err.message));
 }
 
 export function startTelegramBot() {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
 
-  if (!token || !chatId) {
-    console.warn('[telegram] TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID not set -- bot disabled, app runs normally.');
+  if (!token) {
+    console.warn('[telegram] TELEGRAM_BOT_TOKEN not set -- bot disabled, app runs normally.');
     return;
   }
 
   client = createTelegramClient(token);
-  allowedChatId = chatId;
+  primaryChatId = process.env.TELEGRAM_CHAT_ID ? String(process.env.TELEGRAM_CHAT_ID) : null;
+  client
+    .getMe()
+    .then((me) => {
+      botUsername = me.username;
+    })
+    .catch((err) => console.error('[telegram] getMe failed:', err.message));
 
   pollLoop();
   scheduleRecurring({ hour: 13, minute: 0 }, sendChallengeNudges);

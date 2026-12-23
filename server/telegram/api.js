@@ -22,6 +22,9 @@ export function createTelegramClient(token) {
     sendMessage(chatId, text) {
       return call('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML' });
     },
+    getMe() {
+      return call('getMe');
+    },
     getUpdates(offset, timeoutSeconds) {
       return call('getUpdates', { offset, timeout: timeoutSeconds, allowed_updates: ['message'] });
     }
