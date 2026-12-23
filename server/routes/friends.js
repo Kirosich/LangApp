@@ -4,6 +4,11 @@ import { primaryDb, dbForUser } from '../db/index.js';
 import { notifyUser } from '../telegram/bot.js';
 import { mondayOf } from './gamification.js';
 import { createUser, validateNewUser } from '../users/createUser.js';
+import { LEARNED_CONDITION_SQL } from '../db/learned.js';
+import { calculateLevel, xpThresholdForLevel } from '../xp/calculate.js';
+import { levelName } from '../xp/levelNames.js';
+import { BADGE_DEFINITIONS } from '../gamification/badgeDefinitions.js';
+import { COLORS, AVATARS, needLabel, isUnlocked } from '../config/profileLook.js';
 
 // Friends (2026-12-23). Shared state, so every query here goes to the
 // primary DB explicitly (primaryDb), never through the per-request `db`.
@@ -33,6 +38,89 @@ export function displayName(username) {
   return primaryDb.prepare('SELECT display_name FROM user_profiles WHERE username = ?').get(username)?.display_name || username;
 }
 
+function lookOf(username) {
+  const r = primaryDb.prepare('SELECT avatar, color, motto FROM user_profiles WHERE username = ?').get(username);
+  return { avatar: r?.avatar || null, color: r?.color || 'indigo', motto: r?.motto || '' };
+}
+
+// Finished duels only (both sides played). Equal score -> faster wins.
+function duelOutcomes(username) {
+  return primaryDb
+    .prepare(
+      `SELECT d.id, CASE WHEN d.challenger = ? THEN d.opponent ELSE d.challenger END AS other,
+              m.score AS my_score, m.ms AS my_ms, t.score AS their_score, t.ms AS their_ms
+       FROM duels d
+       JOIN duel_results m ON m.duel_id = d.id AND m.username = ?
+       JOIN duel_results t ON t.duel_id = d.id AND t.username <> ?
+       WHERE d.challenger = ? OR d.opponent = ?`
+    )
+    .all(username, username, username, username, username)
+    .map((r) => ({
+      other: r.other,
+      result:
+        r.my_score > r.their_score || (r.my_score === r.their_score && r.my_ms < r.their_ms)
+          ? 'win'
+          : r.my_score === r.their_score && r.my_ms === r.their_ms
+            ? 'draw'
+            : 'loss',
+    }));
+}
+
+// Read-only numbers from someone's own DB (no snapshot writes into a
+// friend's base just because their profile was opened).
+function progressOf(username) {
+  const d = dbForUser(username);
+  if (!d) return null;
+  const xp = d.prepare('SELECT total_xp FROM user_stats WHERE id = 1').get()?.total_xp ?? 0;
+  const level = calculateLevel(xp);
+  const byLevel = d
+    .prepare(
+      `SELECT c.level, SUM(CASE WHEN ${LEARNED_CONDITION_SQL} THEN 1 ELSE 0 END) AS known
+       FROM cards c LEFT JOIN progress p ON p.card_id = c.id
+       WHERE c.language = 'en' GROUP BY c.level`
+    )
+    .all();
+  const words = byLevel.reduce((s, r) => s + (r.known || 0), 0);
+  const exams = d
+    .prepare(`SELECT DISTINCT level FROM level_exam_attempts WHERE language = 'en' AND passed = 1 ORDER BY level`)
+    .all()
+    .map((r) => r.level);
+  const codes = new Set(d.prepare('SELECT DISTINCT code FROM badges').all().map((r) => r.code));
+  const outcomes = duelOutcomes(username);
+  return {
+    xp,
+    level,
+    level_name: levelName(level).ru,
+    level_from: xpThresholdForLevel(level),
+    level_to: xpThresholdForLevel(level + 1),
+    words,
+    words_by_level: ['A1', 'A2', 'B1', 'B2', 'C1'].map((l) => ({ level: l, known: byLevel.find((r) => r.level === l)?.known || 0 })),
+    exams,
+    badges: BADGE_DEFINITIONS.filter((b) => codes.has(b.code)).map(({ code, icon, title }) => ({ code, icon, title })),
+    ...duelTimes(username),
+    duelWins: outcomes.filter((o) => o.result === 'win').length,
+    duelsPlayed: outcomes.length,
+    letters: d.prepare('SELECT COUNT(*) AS n FROM writing_entries').get().n,
+  };
+}
+
+// Time is part of a duel's result (ties go to the faster run), so it's
+// shown too: average run and the fastest 10/10.
+function duelTimes(username) {
+  const r = primaryDb
+    .prepare(
+      `SELECT AVG(ms) AS avg_ms, MIN(CASE WHEN score = 10 THEN ms END) AS best_perfect_ms, COUNT(*) AS runs
+       FROM duel_results WHERE username = ?`
+    )
+    .get(username);
+  return { duelAvgMs: r.runs ? Math.round(r.avg_ms) : null, duelBestPerfectMs: r.best_perfect_ms ?? null };
+}
+
+function lookOptions(stats) {
+  const mark = (item) => ({ ...item, unlocked: isUnlocked(item.need, stats), need: needLabel(item.need) });
+  return { colors: COLORS.map(mark), avatars: AVATARS.map(mark) };
+}
+
 function openInvite(code) {
   return primaryDb
     .prepare(`SELECT * FROM friend_invites WHERE code = ? AND used_by IS NULL AND expires_at > datetime('now')`)
@@ -50,18 +138,63 @@ friendsRouter.get('/', (req, res) => {
        FROM friendships WHERE user_a = ? OR user_b = ? ORDER BY created_at`
     )
     .all(me, me, me)
-    .map((f) => ({ ...f, name: displayName(f.username) }));
+    .map((f) => ({ ...f, name: displayName(f.username), ...lookOf(f.username) }));
   const invites = primaryDb
     .prepare(`SELECT code, created_at, expires_at FROM friend_invites WHERE inviter = ? AND used_by IS NULL AND expires_at > datetime('now') ORDER BY created_at DESC`)
     .all(me);
-  res.json({ me, name: displayName(me), friends, invites });
+  res.json({ me, name: displayName(me), ...lookOf(me), friends, invites });
 });
 
+// Name, avatar, colour, motto -- each only when sent. An empty name falls
+// back to the login (stored as the login, since display_name is NOT NULL).
 friendsRouter.put('/me', (req, res) => {
-  const name = String(req.body?.name || '').trim().slice(0, 40);
-  if (!name) primaryDb.prepare('DELETE FROM user_profiles WHERE username = ?').run(req.authUser);
-  else primaryDb.prepare('INSERT INTO user_profiles (username, display_name) VALUES (?, ?) ON CONFLICT(username) DO UPDATE SET display_name = excluded.display_name').run(req.authUser, name);
-  res.json({ name: displayName(req.authUser) });
+  const me = req.authUser;
+  const body = req.body || {};
+  const cur = primaryDb.prepare('SELECT * FROM user_profiles WHERE username = ?').get(me);
+  const next = { display_name: cur?.display_name || me, avatar: cur?.avatar ?? null, color: cur?.color ?? null, motto: cur?.motto ?? null };
+  if ('name' in body) next.display_name = String(body.name || '').trim().slice(0, 40) || me;
+  if ('motto' in body) next.motto = String(body.motto || '').trim().slice(0, 80) || null;
+  if ('avatar' in body || 'color' in body) {
+    const stats = progressOf(me);
+    if ('avatar' in body) {
+      const item = body.avatar ? AVATARS.find((a) => a.emoji === body.avatar) : null;
+      if (body.avatar && (!item || !isUnlocked(item.need, stats))) return res.status(400).json({ error: 'Этот аватар ещё не открыт' });
+      next.avatar = item?.emoji ?? null;
+    }
+    if ('color' in body) {
+      const item = COLORS.find((c) => c.key === body.color);
+      if (!item || !isUnlocked(item.need, stats)) return res.status(400).json({ error: 'Этот цвет ещё не открыт' });
+      next.color = item.key;
+    }
+  }
+  primaryDb
+    .prepare(
+      `INSERT INTO user_profiles (username, display_name, avatar, color, motto) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(username) DO UPDATE SET display_name = excluded.display_name, avatar = excluded.avatar, color = excluded.color, motto = excluded.motto`
+    )
+    .run(me, next.display_name, next.avatar, next.color, next.motto);
+  res.json({ name: displayName(me), ...lookOf(me) });
+});
+
+// A profile: your own (username "me") or a friend's -- nobody else's.
+friendsRouter.get('/profile/:username', (req, res) => {
+  const me = req.authUser;
+  const who = req.params.username === 'me' ? me : req.params.username;
+  const isMe = who === me;
+  if (!isMe && !friendsOf(me).includes(who)) return res.status(404).json({ error: 'Профиль виден только друзьям' });
+  const stats = progressOf(who);
+  if (!stats) return res.status(404).json({ error: 'Пользователь не найден' });
+  const monday = mondayOf(new Date().toISOString().slice(0, 10));
+  const out = { username: who, is_me: isMe, name: displayName(who), ...lookOf(who), stats, week: weekStats(who, monday) };
+  if (isMe) {
+    out.look = lookOptions(stats);
+  } else {
+    const [x, y] = pair(me, who);
+    out.friends_since = primaryDb.prepare('SELECT created_at FROM friendships WHERE user_a = ? AND user_b = ?').get(x, y)?.created_at;
+    const h2h = duelOutcomes(me).filter((o) => o.other === who);
+    out.h2h = { wins: h2h.filter((o) => o.result === 'win').length, losses: h2h.filter((o) => o.result === 'loss').length, draws: h2h.filter((o) => o.result === 'draw').length };
+  }
+  res.json(out);
 });
 
 friendsRouter.post('/invites', (req, res) => {
@@ -166,6 +299,7 @@ function weekStats(username, monday) {
   return {
     username,
     name: displayName(username),
+    ...lookOf(username),
     reviews: reviews.n,
     recall_pct: reviews.recall >= 10 ? Math.round((reviews.recall_ok / reviews.recall) * 100) : null,
     new_words: one(`SELECT COUNT(*) AS n FROM cards WHERE language = 'en' AND date(activated_at) >= ?`, monday).n,

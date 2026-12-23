@@ -138,6 +138,13 @@ primaryDb.exec(`
   );
 `);
 
+// Profile look (2026-12-23): avatar, accent colour and a short motto --
+// the avatars/colours unlock with real progress (server/config/profileLook.js).
+for (const [column, def] of [['avatar', 'TEXT'], ['color', 'TEXT'], ['motto', 'TEXT']]) {
+  const has = primaryDb.prepare('PRAGMA table_info(user_profiles)').all().some((c) => c.name === column);
+  if (!has) primaryDb.exec(`ALTER TABLE user_profiles ADD COLUMN ${column} ${def}`);
+}
+
 const userDbs = new Map();
 
 export function openUserDb(dbFile) {

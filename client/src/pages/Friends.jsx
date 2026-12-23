@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 import Comments from '../components/Comments';
+import Avatar from '../components/Avatar';
 
 // Friends (2026-12-23, stage 1 of the social features): invite a friend by
 // link -- they sign up through it, or accept it if they already have an
@@ -19,7 +20,6 @@ export default function Friends() {
   const [error, setError] = useState('');
   const [fresh, setFresh] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [nameDraft, setNameDraft] = useState(null);
   const [feed, setFeed] = useState(null);
   const [week, setWeek] = useState(null);
   const [duels, setDuels] = useState(null);
@@ -83,12 +83,6 @@ export default function Friends() {
     }
   }
 
-  async function removeFriend(username) {
-    if (!window.confirm('Убрать из друзей?')) return;
-    await api.removeFriend(username).catch((e) => setError(e.message));
-    load();
-  }
-
   const card = 'rounded-[22px] border border-neutral-800 bg-neutral-900 p-4';
 
   return (
@@ -105,38 +99,14 @@ export default function Friends() {
         </Link>
       ))}
 
-      <div className={`${card} flex items-center gap-3`}>
+      <Link to="/friends/me" className={`${card} flex items-center gap-3`}>
+        <Avatar name={data?.name ?? '?'} avatar={data?.avatar} color={data?.color} />
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-neutral-500">Друзья видят тебя как</div>
-          {nameDraft === null ? (
-            <div className="font-semibold truncate">{data?.name ?? '…'}</div>
-          ) : (
-            <input
-              autoFocus
-              value={nameDraft}
-              maxLength={40}
-              onChange={(e) => setNameDraft(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-1.5 text-sm"
-            />
-          )}
+          <div className="font-semibold truncate">{data?.name ?? '…'}</div>
+          <div className="text-xs text-neutral-500 truncate">{data?.motto || 'Мой профиль — аватар, цвет, девиз'}</div>
         </div>
-        {nameDraft === null ? (
-          <button onClick={() => setNameDraft(data?.name === data?.me ? '' : data?.name || '')} className="text-sm text-indigo-400">
-            Изменить
-          </button>
-        ) : (
-          <button
-            onClick={async () => {
-              await api.setMyName(nameDraft).catch((e) => setError(e.message));
-              setNameDraft(null);
-              load();
-            }}
-            className="text-sm text-indigo-400"
-          >
-            Сохранить
-          </button>
-        )}
-      </div>
+        <span className="text-neutral-500">›</span>
+      </Link>
 
       <div className={`${card} space-y-3`}>
         <Button onClick={invite} className="w-full py-3 text-sm">
@@ -159,22 +129,17 @@ export default function Friends() {
         {data?.friends.length === 0 && <p className="text-sm text-neutral-500">Пока никого — отправь приглашение.</p>}
         <ul className="divide-y divide-neutral-800">
           {data?.friends.map((f) => (
-            <li key={f.username} className="flex items-center justify-between py-3">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500/15 font-semibold text-indigo-400">
-                  {f.name[0].toUpperCase()}
-                </span>
-                <span className="font-medium">{f.name}</span>
-              </div>
-              <span className="flex items-center gap-3">
+            <li key={f.username} className="flex items-center justify-between gap-2 py-3">
+              <Link to={`/friends/${encodeURIComponent(f.username)}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar name={f.name} avatar={f.avatar} color={f.color} />
+                <span className="truncate font-medium">{f.name}</span>
+              </Link>
+              <span className="flex shrink-0 items-center gap-2">
                 <button onClick={() => inviteToRoom(f.username)} className="rounded-lg bg-teal-500/15 px-2.5 py-1.5 text-xs font-medium text-teal-300" title="Дуэль вживую: оба одновременно">
                   🎮 Комната
                 </button>
                 <button onClick={() => challenge(f.username)} className="rounded-lg bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-300" title="Дуэль в своё время">
                   ⚔️ Дуэль
-                </button>
-                <button onClick={() => removeFriend(f.username)} className="text-xs text-neutral-500 hover:text-red-400">
-                  Убрать
                 </button>
               </span>
             </li>
@@ -188,7 +153,8 @@ export default function Friends() {
           <ul className="divide-y divide-neutral-800">
             {duels.slice(0, 8).map((d) => {
               const myTurn = d.my_score === null;
-              let status = myTurn ? 'Твой ход' : d.their_done ? `${d.my_score} : ${d.their_score}` : `${d.my_score}/${d.total} · ждём ход`;
+              const sec = (ms) => `${Math.round(ms / 1000)} с`;
+              let status = myTurn ? 'Твой ход' : d.their_done ? `${d.my_score} : ${d.their_score} · ${sec(d.my_ms)} / ${sec(d.their_ms)}` : `${d.my_score}/${d.total} · ${sec(d.my_ms)} · ждём ход`;
               return (
                 <li key={d.id}>
                   <Link to={`/duel/${d.id}`} className="flex items-center justify-between py-3">
@@ -230,6 +196,7 @@ export default function Friends() {
               <li key={p.username} className="py-3">
                 <div className="flex items-center gap-2">
                   <span className="w-5 text-sm text-neutral-500">{i + 1}</span>
+                  <Avatar name={p.name} avatar={p.avatar} color={p.color} size="sm" />
                   <span className={`font-medium ${p.username === week.me ? 'text-indigo-300' : ''}`}>
                     {p.name}
                     {p.username === week.me ? ' (ты)' : ''}

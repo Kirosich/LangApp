@@ -57,12 +57,32 @@ function summary(duel, me) {
   };
 }
 
-// Nobody played it in a week -- it's not a duel anymore, just clutter.
+// A run takes a minute or two, so the challenger gets 10 minutes to play
+// their part -- otherwise it was abandoned and goes away. The friend only
+// hears about it (and sees it) once the challenger has played, and then
+// has 2 days to answer; a turn left longer than that is dropped.
+const CHALLENGER_MINUTES = 10;
+const OPPONENT_HOURS = 48;
+const MAX_RUN_MS = 5 * 60_000;
+
+function challengerPlayed(duel) {
+  return Boolean(primaryDb.prepare('SELECT 1 FROM duel_results WHERE duel_id = ? AND username = ?').get(duel.id, duel.challenger));
+}
+
 function dropStale() {
-  primaryDb
-    .prepare(`DELETE FROM duels WHERE created_at < datetime('now', '-7 days')
-              AND NOT EXISTS (SELECT 1 FROM duel_results r WHERE r.duel_id = duels.id)`)
-    .run();
+  const stale = primaryDb
+    .prepare(
+      `SELECT d.id FROM duels d
+       LEFT JOIN duel_results c ON c.duel_id = d.id AND c.username = d.challenger
+       LEFT JOIN duel_results o ON o.duel_id = d.id AND o.username = d.opponent
+       WHERE (c.duel_id IS NULL AND d.created_at < datetime('now', '-${CHALLENGER_MINUTES} minutes'))
+          OR (c.duel_id IS NOT NULL AND o.duel_id IS NULL AND c.finished_at < datetime('now', '-${OPPONENT_HOURS} hours'))`
+    )
+    .all();
+  for (const { id } of stale) {
+    primaryDb.prepare('DELETE FROM duel_results WHERE duel_id = ?').run(id);
+    primaryDb.prepare('DELETE FROM duels WHERE id = ?').run(id);
+  }
 }
 
 duelsRouter.get('/', (req, res) => {
@@ -70,7 +90,8 @@ duelsRouter.get('/', (req, res) => {
   dropStale();
   const rows = primaryDb
     .prepare('SELECT * FROM duels WHERE challenger = ? OR opponent = ? ORDER BY created_at DESC, id DESC LIMIT 20')
-    .all(me, me);
+    .all(me, me)
+    .filter((d) => d.challenger === me || challengerPlayed(d));
   res.json(rows.map((d) => summary(d, me)));
 });
 
@@ -91,13 +112,14 @@ duelsRouter.post('/', (req, res) => {
   const { lastInsertRowid } = primaryDb
     .prepare('INSERT INTO duels (challenger, opponent, questions_json) VALUES (?, ?, ?)')
     .run(me, opponent, JSON.stringify(questions));
-  notifyUser(opponent, `⚔️ ${displayName(me)} вызывает тебя на дуэль: 10 слов, кто больше и быстрее`, `/duel/${lastInsertRowid}`);
   res.json({ id: lastInsertRowid });
 });
 
 duelsRouter.get('/:id', (req, res) => {
   const me = req.authUser;
-  const duel = loadDuel(req.params.id, me);
+  dropStale();
+  let duel = loadDuel(req.params.id, me);
+  if (duel && duel.opponent === me && !challengerPlayed(duel)) duel = null;
   if (!duel) return res.status(404).json({ error: 'Дуэль не найдена' });
   const questions = JSON.parse(duel.questions_json);
   const mine = resultOf(duel.id, me);
@@ -127,11 +149,15 @@ duelsRouter.post('/:id/answers', (req, res) => {
   const questions = JSON.parse(duel.questions_json);
   const answers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, questions.length).map((a) => (Number.isInteger(a) ? a : -1)) : [];
   if (answers.length !== questions.length) return res.status(400).json({ error: 'Нужны ответы на все вопросы' });
-  const ms = Math.max(0, Math.min(Number(req.body?.ms) || 0, 3600_000));
+  if (duel.opponent === me && !challengerPlayed(duel)) return res.status(404).json({ error: 'Дуэль не найдена' });
+  const ms = Math.max(0, Math.min(Number(req.body?.ms) || 0, MAX_RUN_MS));
   const score = answers.reduce((s, a, i) => s + (a === questions[i].answer ? 1 : 0), 0);
   primaryDb.prepare('INSERT INTO duel_results (duel_id, username, answers_json, score, ms) VALUES (?, ?, ?, ?, ?)').run(duel.id, me, JSON.stringify(answers), score, ms);
   const other = duel.challenger === me ? duel.opponent : duel.challenger;
   const theirs = resultOf(duel.id, other);
+  if (!theirs && me === duel.challenger) {
+    notifyUser(other, `⚔️ ${displayName(me)} вызывает тебя на дуэль: ${score}/${questions.length} за ${Math.round(ms / 1000)} с. Твой ход — 10 слов, кто больше и быстрее (48 ч)`, `/duel/${duel.id}`);
+  }
   if (theirs) {
     const verdict = theirs.score > score || (theirs.score === score && theirs.ms < ms) ? 'ты победил(а) 🎉' : theirs.score === score && theirs.ms === ms ? 'ничья' : `победа за ${displayName(me)}`;
     notifyUser(other, `⚔️ ${displayName(me)} сыграл(а) дуэль: ${theirs.score} : ${score} — ${verdict}`, `/duel/${duel.id}`);

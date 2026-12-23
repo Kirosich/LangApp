@@ -33,6 +33,7 @@ import Settings from './pages/Settings';
 import KnownWords from './pages/KnownWords';
 import More from './pages/More';
 import Writing from './pages/Writing';
+import Profile from './pages/Profile';
 import Friends, { JoinPage } from './pages/Friends';
 import Duel from './pages/Duel';
 import Room from './pages/Room';
@@ -75,6 +76,7 @@ function AppRoutes() {
         <Route path="challenges" element={<LifeChallenges />} />
         <Route path="writing" element={<Writing />} />
         <Route path="friends" element={<Friends />} />
+        <Route path="friends/:username" element={<Profile />} />
         <Route path="duel/:id" element={<Duel />} />
         <Route path="room/:id" element={<Room />} />
         <Route path="tg/:token" element={<TelegramLink />} />
