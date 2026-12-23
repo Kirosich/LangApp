@@ -69,6 +69,27 @@ export function unlinkTelegram(username) {
   primaryDb.prepare('DELETE FROM telegram_links WHERE username = ?').run(username);
 }
 
+// Bot -> app linking (the main way): a token for this chat, sent as a link.
+function chatLinkUrl(chatId) {
+  if (!process.env.APP_URL) return null;
+  const token = crypto.randomBytes(12).toString('base64url');
+  primaryDb.prepare(`INSERT INTO telegram_chat_tokens (token, chat_id, expires_at) VALUES (?, ?, datetime('now', '+1 day'))`).run(token, chatId);
+  return `${process.env.APP_URL.replace(/\/$/, '')}/tg/${token}`;
+}
+
+// Opening that link while logged in: link the chat to this user.
+export function claimChatToken(token, username) {
+  const row = primaryDb.prepare(`SELECT chat_id FROM telegram_chat_tokens WHERE token = ? AND expires_at > datetime('now')`).get(token);
+  if (!row) return false;
+  primaryDb.transaction(() => {
+    primaryDb.prepare('DELETE FROM telegram_links WHERE username = ? OR chat_id = ?').run(username, row.chat_id);
+    primaryDb.prepare('INSERT INTO telegram_links (username, chat_id) VALUES (?, ?)').run(username, row.chat_id);
+    primaryDb.prepare('DELETE FROM telegram_chat_tokens WHERE token = ?').run(token);
+  })();
+  client?.sendMessage(row.chat_id, `Готово, ${username}! Буду напоминать позаниматься (10:00, 15:00, 20:00 — только если ещё не занимался) и писать о друзьях.\n\n${HELP_TEXT}`).catch(() => {});
+  return true;
+}
+
 function linkByCode(code, chatId) {
   const row = primaryDb.prepare(`SELECT username FROM telegram_link_codes WHERE code = ? AND expires_at > datetime('now')`).get(code);
   if (!row) return null;
@@ -158,9 +179,12 @@ async function pollLoop() {
       // Everyone else: only linked chats get answers, from their own data.
       const username = userForChat(chatId);
       if (!username) {
-        if (command === '/start') {
-          await client.sendMessage(chatId, 'Чтобы подключить бота, открой LangApp → Настройки → Telegram → «Подключить».').catch(() => {});
-        }
+        // Not linked yet: reply with a link that links this chat in the app.
+        const url = chatLinkUrl(chatId);
+        const text = url
+          ? `Привет! Чтобы связать этот чат с LangApp, открой ссылку (если попросит — войди в свой аккаунт):\n${url}`
+          : 'Чтобы подключить бота, открой LangApp → Настройки → Telegram → «Подключить».';
+        await client.sendMessage(chatId, text).catch(() => {});
         continue;
       }
 

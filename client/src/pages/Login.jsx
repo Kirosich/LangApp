@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  // ?next=/some/path -- come back there after signing in (e.g. the Telegram
+  // link from the bot). Only in-app paths.
+  const [params] = useSearchParams();
+  const next = params.get('next');
+  const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -18,7 +23,7 @@ export default function Login() {
     try {
       const ok = await login(username, password);
       if (ok) {
-        navigate('/', { replace: true });
+        navigate(target, { replace: true });
       } else {
         setError('Неверный логин или пароль');
       }

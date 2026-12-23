@@ -139,9 +139,14 @@ export default function Settings() {
                 <button onClick={() => api.unlinkTelegram().then(setTelegram)} className="text-sm text-neutral-500 hover:text-red-400">Отключить</button>
               </div>
             ) : (
-              <button onClick={connectTelegram} className="w-full rounded-lg bg-sky-600 py-2.5 text-sm font-medium text-white hover:bg-sky-500">
-                Подключить Telegram
-              </button>
+              <>
+                {/* Main way: write to the bot, it sends a link back. */}
+                <a href={`https://t.me/${telegram.bot}`} className="block w-full rounded-lg bg-sky-600 py-2.5 text-center text-sm font-medium text-white hover:bg-sky-500">
+                  Открыть бота @{telegram.bot}
+                </a>
+                <p className="text-xs text-neutral-500">Нажми там Start — бот пришлёт ссылку. Открой её, и всё свяжется само.</p>
+                <button onClick={connectTelegram} className="text-xs text-neutral-500 underline">или подключить с этого устройства</button>
+              </>
             )}
           </div>
         </div>
