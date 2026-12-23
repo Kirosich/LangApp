@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import LiveNotifications from './LiveNotifications';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -63,6 +64,7 @@ export default function Layout() {
 
   return (
     <div className="h-dvh flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden">
+      <LiveNotifications />
       <header className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/95 backdrop-blur z-10">
         <span className="text-lg font-bold tracking-tight">Langapp</span>
         <div className="flex items-center gap-3">

@@ -54,3 +54,5 @@ body {
   background-color: oklch(97% 0 none);
   color: oklch(20.5% 0 none);
 }
+
+@keyframes fadein { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }

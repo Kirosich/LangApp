@@ -138,6 +138,20 @@ primaryDb.exec(`
   );
 `);
 
+// In-app notifications (2026-12-23): the same friend events the Telegram
+// bot sends, shown as a pop-up on the site; the client polls for new ones.
+primaryDb.exec(`
+  CREATE TABLE IF NOT EXISTS app_notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    text TEXT NOT NULL,
+    path TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    seen_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_app_notifications_user ON app_notifications(username, seen_at);
+`);
+
 // Profile look (2026-12-23): avatar, accent colour and a short motto --
 // the avatars/colours unlock with real progress (server/config/profileLook.js).
 for (const [column, def] of [['avatar', 'TEXT'], ['color', 'TEXT'], ['motto', 'TEXT']]) {

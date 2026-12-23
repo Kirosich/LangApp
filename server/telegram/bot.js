@@ -264,7 +264,7 @@ const sendWeeklyRecap = () =>
 // of the current request (2026-12-23: before, every user's went to the
 // primary chat).
 export function notifyLevelUp(newLevel) {
-  notifyUser(currentUsername(), `🎉 Новый уровень: ${newLevel}!`);
+  notifyUser(currentUsername(), `🎉 Новый уровень: ${newLevel}!`, undefined, { app: false });
 }
 
 export function notifyBadges(badgeCodes) {
@@ -272,13 +272,24 @@ export function notifyBadges(badgeCodes) {
   const username = currentUsername();
   for (const code of badgeCodes) {
     const badge = BADGE_DEFINITIONS.find((b) => b.code === code);
-    if (badge) notifyUser(username, `${badge.icon} Новый бейдж: ${badge.title} — ${badge.description}`);
+    if (badge) notifyUser(username, `${badge.icon} Новый бейдж: ${badge.title} — ${badge.description}`, undefined, { app: false });
   }
 }
 
 // A message to one user, if they've linked Telegram (friend events etc.).
-export function notifyUser(username, text, path) {
-  if (!client || !username) return;
+// Friend events go both to Telegram and to the site (a pop-up, see
+// routes/notifications.js); your own level-ups/badges only to Telegram --
+// the app celebrates those on the spot already.
+export function notifyUser(username, text, path, { app = true } = {}) {
+  if (!username) return;
+  if (app) {
+    try {
+      primaryDb.prepare('INSERT INTO app_notifications (username, text, path) VALUES (?, ?, ?)').run(username, text, path || null);
+    } catch (err) {
+      console.error('[notify] in-app insert failed:', err.message);
+    }
+  }
+  if (!client) return;
   const chatId = chatFor(username);
   if (!chatId) return;
   client.sendMessage(chatId, text + appLink(path)).catch((err) => console.error('[telegram] notify failed:', err.message));

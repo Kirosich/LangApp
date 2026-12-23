@@ -36,6 +36,19 @@ export default function Duel() {
     }
   }, [id]);
 
+  // Waiting for the friend: check every few seconds (and right away when a
+  // notification arrives) so their result shows up without a reload.
+  const waiting = duel && !duel.questions && !duel.their_done;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(load, 4000);
+    window.addEventListener('langapp:notification', load);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('langapp:notification', load);
+    };
+  }, [waiting, id]);
+
   async function cancel() {
     if (!window.confirm(duel.by_me ? 'Отменить дуэль?' : 'Отказаться от дуэли?')) return;
     try {

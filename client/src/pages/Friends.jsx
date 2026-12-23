@@ -32,6 +32,14 @@ export default function Friends() {
     api.getFriendsWeek().then(setWeek).catch(() => {});
     api.getDuels().then(setDuels).catch(() => setDuels([]));
     api.getRoomInvites().then(setRoomInvites).catch(() => {});
+    const refresh = () => {
+      load();
+      api.getDuels().then(setDuels).catch(() => {});
+      api.getRoomInvites().then(setRoomInvites).catch(() => {});
+      api.getFriendsFeed().then(setFeed).catch(() => {});
+    };
+    window.addEventListener('langapp:notification', refresh);
+    return () => window.removeEventListener('langapp:notification', refresh);
   }, []);
 
   async function invite() {

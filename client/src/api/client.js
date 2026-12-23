@@ -114,6 +114,7 @@ export const api = {
   getFriends: () => apiFetch('/api/friends'),
   setMyName: (name) => apiFetch('/api/friends/me', { method: 'PUT', body: JSON.stringify({ name }) }),
   updateMyProfile: (patch) => apiFetch('/api/friends/me', { method: 'PUT', body: JSON.stringify(patch) }),
+  getNotifications: () => apiFetch('/api/notifications'),
   getProfile: (username) => apiFetch(`/api/friends/profile/${encodeURIComponent(username)}`),
   createInvite: () => apiFetch('/api/friends/invites', { method: 'POST' }),
   deleteInvite: (code) => apiFetch(`/api/friends/invites/${code}`, { method: 'DELETE' }),
