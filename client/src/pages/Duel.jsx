@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, isTransientError } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 
@@ -19,7 +19,19 @@ export default function Duel() {
   const navigate = useNavigate();
   const saveKey = `duel-progress-${id}`;
 
-  const load = () => api.getDuel(id).then(setDuel).catch((e) => setError(e.message));
+  const [unsent, setUnsent] = useState(null); // final answers that didn't get through
+  // While waiting it polls -- a failed poll just waits for the next one.
+  const loaded = useRef(false);
+  const load = () =>
+    api
+      .getDuel(id)
+      .then((d) => {
+        loaded.current = true;
+        setDuel(d);
+      })
+      .catch((e) => {
+        if (!loaded.current || !isTransientError(e)) setError(e.message);
+      });
   useEffect(() => {
     load();
     // Leaving mid-game used to throw the answers away -- pick up where you
@@ -70,13 +82,20 @@ export default function Duel() {
       setIndex(next.length);
       return;
     }
+    await submit(next, Date.now() - started.current);
+  }
+
+  async function submit(next, ms) {
     setBusy(true);
+    setUnsent(null);
     try {
-      await api.answerDuel(id, next, Date.now() - started.current);
+      await api.answerDuel(id, next, ms);
       try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
       await load();
     } catch (e) {
-      setError(e.message);
+      // Bad connection: keep the answers and the time, offer to resend.
+      if (isTransientError(e)) setUnsent({ next, ms });
+      else setError(e.message);
     } finally {
       setBusy(false);
     }
@@ -85,6 +104,18 @@ export default function Duel() {
   const crumbs = <Breadcrumbs items={[{ label: 'Друзья', to: '/friends' }, { label: 'Дуэль' }]} />;
   if (error) return <div className="px-5 pt-4 max-w-lg mx-auto">{crumbs}<p className="mt-4 text-sm text-red-400">{error}</p></div>;
   if (!duel) return <div className="p-5 text-neutral-500">Загрузка…</div>;
+
+  if (unsent) {
+    return (
+      <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-4">
+        {crumbs}
+        <p className="text-sm text-neutral-300">Связь прервалась — ответы сохранены, время тоже ({Math.round(unsent.ms / 1000)} с).</p>
+        <Button onClick={() => submit(unsent.next, unsent.ms)} disabled={busy} className="w-full py-3">
+          {busy ? 'Отправляю…' : 'Отправить ещё раз'}
+        </Button>
+      </div>
+    );
+  }
 
   // Playing
   if (duel.questions) {

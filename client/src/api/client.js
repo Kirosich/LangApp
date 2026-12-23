@@ -21,13 +21,42 @@ class ApiError extends Error {
   }
 }
 
+// A deploy restarts the server for a few seconds, and nginx answers 502/503
+// meanwhile -- the request never reached the app, so it's safe to repeat
+// (any method). A GET is also repeated after a dropped connection or a
+// 504. Up to ~10 s, then the error goes to the page as before.
+const RETRY_DELAYS = [700, 1200, 2000, 3000, 3500];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchWithRetry(path, init) {
+  const isGet = !init.method || init.method === 'GET';
+  for (let attempt = 0; ; attempt++) {
+    const canRetry = attempt < RETRY_DELAYS.length && navigator.onLine !== false;
+    try {
+      const res = await fetch(path, init);
+      if (canRetry && (res.status === 502 || res.status === 503 || (isGet && res.status === 504))) {
+        await sleep(RETRY_DELAYS[attempt]);
+        continue;
+      }
+      return res;
+    } catch (err) {
+      if (!(canRetry && isGet)) throw err;
+      await sleep(RETRY_DELAYS[attempt]);
+    }
+  }
+}
+
+export function isTransientError(e) {
+  return !e?.status || e.status >= 500;
+}
+
 async function apiFetch(path, options = {}) {
   const credentials = getStoredCredentials();
   const headers = { ...(options.headers || {}) };
   if (credentials) headers.Authorization = `Basic ${credentials}`;
   if (options.body) headers['Content-Type'] = 'application/json';
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetchWithRetry(path, { ...options, headers });
 
   if (res.status === 401) {
     clearStoredCredentials();

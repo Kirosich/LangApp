@@ -19,11 +19,14 @@ export default function LiveNotifications() {
     async function poll() {
       if (document.visibilityState === 'visible' && navigator.onLine) {
         try {
-          const fresh = await api.getNotifications();
+          // Nothing to pop up about the page you're already on (the page
+          // itself refreshes on the event below).
+          const all = await api.getNotifications();
+          const fresh = all.filter((n) => n.path !== window.location.pathname);
+          if (all.length) window.dispatchEvent(new CustomEvent('langapp:notification', { detail: all }));
           if (fresh.length) {
             setItems((cur) => [...cur, ...fresh].slice(-3));
             fresh.forEach((n) => setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== n.id)), SHOW_MS));
-            window.dispatchEvent(new CustomEvent('langapp:notification', { detail: fresh }));
           }
         } catch {
           /* offline or logged out -- try again next tick */

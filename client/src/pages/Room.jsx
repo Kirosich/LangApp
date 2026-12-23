@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, isTransientError } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 
 // Live duel room: both players see the same question at the same moment
@@ -11,6 +11,7 @@ export default function Room() {
   const { id } = useParams();
   const [state, setState] = useState(null);
   const [error, setError] = useState('');
+  const [reconnecting, setReconnecting] = useState(false);
   const [picked, setPicked] = useState({}); // q -> choice, shown instantly before the poll confirms
   const [shared, setShared] = useState(false);
   const skew = useRef(0);
@@ -26,9 +27,16 @@ export default function Room() {
         const s = await api.getRoom(id);
         skew.current = s.server_now - Date.now();
         s.received = Date.now();
-        if (!stop) setState(s);
+        if (!stop) {
+          setState(s);
+          setReconnecting(false);
+        }
       } catch (e) {
-        if (!stop) setError(e.message);
+        // A blip (server restart, weak signal) mustn't end the game -- the
+        // server clock keeps running, the next poll catches up.
+        if (stop) return;
+        if (isTransientError(e)) setReconnecting(true);
+        else setError(e.message);
       }
     }
     poll();
@@ -44,7 +52,11 @@ export default function Room() {
   async function answer(q, choice) {
     if (picked[q] !== undefined || state?.my_choice !== null) return;
     setPicked((p) => ({ ...p, [q]: choice }));
-    api.answerRoom(id, q, choice).catch(() => {});
+    // One more try if the answer didn't get through (the server refuses it
+    // anyway once the question has closed).
+    api.answerRoom(id, q, choice).catch((e) => {
+      if (isTransientError(e)) setTimeout(() => api.answerRoom(id, q, choice).catch(() => {}), 400);
+    });
   }
 
   async function rematch() {
@@ -70,7 +82,13 @@ export default function Room() {
   }
 
   const crumbs = <Breadcrumbs items={[{ label: 'Друзья', to: '/friends' }, { label: 'Дуэль' }]} />;
-  const wrap = (children) => <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-5">{crumbs}{children}</div>;
+  const wrap = (children) => (
+    <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-5">
+      {crumbs}
+      {reconnecting && <p className="rounded-xl bg-amber-500/15 px-3 py-2 text-xs text-amber-400">Связь прервалась — переподключаюсь…</p>}
+      {children}
+    </div>
+  );
   if (error) return wrap(<p className="text-sm text-red-400">{error}</p>);
   if (!state) return wrap(<p className="text-sm text-neutral-500">Загрузка…</p>);
 
