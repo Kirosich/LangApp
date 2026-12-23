@@ -27,13 +27,14 @@ export default function LevelExamRound({ language, level, onExit }) {
       .catch((e) => setError(e.message));
   }, [language, level]);
 
+  // The choice stays editable until «Далее» -- it's only committed (and
+  // counted) there, like changing a mark on a paper test.
   function choose(option) {
-    if (selected) return;
     setSelected(option);
-    recordCard();
   }
 
   async function next() {
+    recordCard();
     const updatedAnswers = [...answers, { drill_id: questions[index].id, selected }];
     setAnswers(updatedAnswers);
 
