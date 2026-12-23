@@ -78,15 +78,6 @@ export default function Friends() {
     }
   }
 
-  async function challenge(username) {
-    try {
-      const { id } = await api.createDuel(username);
-      navigate(`/duel/${id}`);
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
   async function inviteToRoom(username) {
     try {
       const { id } = await api.createRoom(username);
@@ -107,8 +98,8 @@ export default function Friends() {
 
       {roomInvites.map((r) => (
         <Link key={r.id} to={`/room/${r.id}`} className="block rounded-[22px] border border-teal-500/50 bg-teal-500/10 p-4">
-          <div className="font-semibold">🎮 {r.host_name} ждёт тебя в комнате</div>
-          <div className="text-sm text-neutral-400">Дуэль вживую — нажми, чтобы зайти</div>
+          <div className="font-semibold">⚔️ {r.host_name} зовёт тебя на дуэль</div>
+          <div className="text-sm text-neutral-400">Нажми, чтобы зайти и нажать «Готов»</div>
         </Link>
       ))}
 
@@ -148,10 +139,7 @@ export default function Friends() {
                 <span className="truncate font-medium">{f.name}</span>
               </Link>
               <span className="flex shrink-0 items-center gap-2">
-                <button onClick={() => inviteToRoom(f.username)} className="rounded-lg bg-teal-500/15 px-2.5 py-1.5 text-xs font-medium text-teal-300" title="Дуэль вживую: оба одновременно">
-                  🎮 Комната
-                </button>
-                <button onClick={() => challenge(f.username)} className="rounded-lg bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-300" title="Дуэль в своё время">
+                <button onClick={() => inviteToRoom(f.username)} className="rounded-lg bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-300" title="Начнётся, когда вы оба нажмёте «Готов»">
                   ⚔️ Дуэль
                 </button>
               </span>
@@ -162,7 +150,7 @@ export default function Friends() {
 
       {duels?.length > 0 && (
         <div className={card}>
-          <h2 className="text-sm font-semibold text-neutral-400 mb-3">Дуэли</h2>
+          <h2 className="text-sm font-semibold text-neutral-400 mb-3">Дуэли по очереди</h2>
           <ul className="divide-y divide-neutral-800">
             {duels.slice(0, 8).map((d) => {
               const myTurn = d.my_score === null;

@@ -87,9 +87,11 @@ export default function Profile() {
         {p.motto && <p className="text-sm italic text-neutral-300">«{p.motto}»</p>}
         <p className="text-xs text-neutral-500">{p.is_me ? 'Так тебя видят друзья' : `Друзья с ${since(p.friends_since)}`}</p>
         {!p.is_me && (
-          <div className="mt-2 flex gap-2">
-            <button onClick={() => play('room')} className="rounded-xl bg-teal-500/15 px-4 py-2 text-sm font-medium text-teal-300">🎮 Комната</button>
-            <button onClick={() => play('duel')} className="rounded-xl bg-indigo-500/15 px-4 py-2 text-sm font-medium text-indigo-300">⚔️ Дуэль</button>
+          <div className="mt-2 flex flex-col items-center gap-1.5">
+            <button onClick={() => play('room')} className="rounded-xl bg-indigo-500/15 px-5 py-2 text-sm font-medium text-indigo-300">⚔️ Дуэль</button>
+            <button onClick={() => play('duel')} className="text-xs text-neutral-500 hover:text-neutral-300" title="10 слов: ты сейчас, друг — когда сможет (48 ч)">
+              или по очереди — когда другу удобно
+            </button>
           </div>
         )}
       </div>

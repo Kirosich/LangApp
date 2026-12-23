@@ -63,7 +63,7 @@ roomsRouter.post('/', (req, res) => {
   const { lastInsertRowid } = primaryDb
     .prepare('INSERT INTO live_rooms (host, guest, questions_json) VALUES (?, ?, ?)')
     .run(me, guest, JSON.stringify(buildQuestions()));
-  notifyUser(guest, `🎮 ${displayName(me)} ждёт тебя в комнате — дуэль в реальном времени, заходи!`, `/room/${lastInsertRowid}`);
+  notifyUser(guest, `⚔️ ${displayName(me)} зовёт тебя на дуэль — заходи и жми «Готов»!`, `/room/${lastInsertRowid}`);
   res.json({ id: lastInsertRowid });
 });
 

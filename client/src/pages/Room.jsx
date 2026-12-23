@@ -47,7 +47,7 @@ export default function Room() {
   async function share() {
     const url = window.location.href;
     try {
-      if (navigator.share) await navigator.share({ title: 'LangApp', text: 'Заходи в комнату — дуэль по английскому!', url });
+      if (navigator.share) await navigator.share({ title: 'LangApp', text: 'Заходи на дуэль по английскому!', url });
       else {
         await navigator.clipboard.writeText(url);
         setShared(true);
@@ -57,7 +57,7 @@ export default function Room() {
     }
   }
 
-  const crumbs = <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Friends', to: '/friends' }, { label: 'Комната' }]} />;
+  const crumbs = <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Friends', to: '/friends' }, { label: 'Дуэль' }]} />;
   const wrap = (children) => <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-5">{crumbs}{children}</div>;
   if (error) return wrap(<p className="text-sm text-red-400">{error}</p>);
   if (!state) return wrap(<p className="text-sm text-neutral-500">Загрузка…</p>);
@@ -76,21 +76,21 @@ export default function Room() {
     </div>
   );
 
-  if (state.phase === 'expired') return wrap(<p className="text-neutral-400">Комната закрылась — за 15 минут игра так и не началась. Позови ещё раз со страницы друзей.</p>);
+  if (state.phase === 'expired') return wrap(<p className="text-neutral-400">Дуэль закрылась — за 15 минут игра так и не началась. Позови ещё раз со страницы друзей.</p>);
 
   if (state.phase === 'waiting') {
     const who = (name, here, ready, mine) => (
       <div className={`rounded-2xl border p-4 ${ready ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-neutral-800 bg-neutral-900'}`}>
         <div className="text-xs text-neutral-400">{mine ? 'Ты' : name}</div>
         <div className={`mt-1 font-semibold ${ready ? 'text-emerald-400' : here ? 'text-neutral-200' : 'text-neutral-500'}`}>
-          {ready ? 'Готов ✓' : here ? 'В комнате' : 'Ещё не зашёл'}
+          {ready ? 'Готов ✓' : here ? 'На месте' : 'Ещё не зашёл'}
         </div>
       </div>
     );
     return wrap(
       <div className="space-y-5 text-center pt-4">
-        <div className="text-5xl">🎮</div>
-        <h1 className="text-2xl font-bold">{state.they_here ? `${state.other_name} в комнате` : `Ждём ${state.other_name}…`}</h1>
+        <div className="text-5xl">⚔️</div>
+        <h1 className="text-2xl font-bold">{state.they_here ? `${state.other_name} на месте` : `Ждём ${state.other_name}…`}</h1>
         <div className="grid grid-cols-2 gap-3">
           {who('', true, state.my_ready, true)}
           {who(state.other_name, state.they_here, state.their_ready && state.they_here, false)}
@@ -110,7 +110,7 @@ export default function Room() {
         </p>
         {!state.they_here && (
           <button onClick={share} className="rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-medium">
-            {shared ? 'Ссылка скопирована ✓' : 'Отправить ссылку на комнату'}
+            {shared ? 'Ссылка скопирована ✓' : 'Отправить ссылку на дуэль'}
           </button>
         )}
       </div>
