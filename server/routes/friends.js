@@ -1,0 +1,133 @@
+import { Router } from 'express';
+import crypto from 'node:crypto';
+import { primaryDb } from '../db/index.js';
+import { createUser, validateNewUser } from '../users/createUser.js';
+
+// Friends (2026-12-23). Shared state, so every query here goes to the
+// primary DB explicitly (primaryDb), never through the per-request `db`.
+// See db/index.js for the tables.
+
+const INVITE_DAYS = 14;
+const MAX_OPEN_INVITES = 5;
+
+function pair(a, b) {
+  return a < b ? [a, b] : [b, a];
+}
+
+function makeFriends(a, b) {
+  if (a === b) return;
+  const [x, y] = pair(a, b);
+  primaryDb.prepare('INSERT OR IGNORE INTO friendships (user_a, user_b) VALUES (?, ?)').run(x, y);
+}
+
+function displayName(username) {
+  return primaryDb.prepare('SELECT display_name FROM user_profiles WHERE username = ?').get(username)?.display_name || username;
+}
+
+function openInvite(code) {
+  return primaryDb
+    .prepare(`SELECT * FROM friend_invites WHERE code = ? AND used_by IS NULL AND expires_at > datetime('now')`)
+    .get(code);
+}
+
+// ---------- logged in: /api/friends ----------
+export const friendsRouter = Router();
+
+friendsRouter.get('/', (req, res) => {
+  const me = req.authUser;
+  const friends = primaryDb
+    .prepare(
+      `SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END AS username, created_at AS since
+       FROM friendships WHERE user_a = ? OR user_b = ? ORDER BY created_at`
+    )
+    .all(me, me, me)
+    .map((f) => ({ ...f, name: displayName(f.username) }));
+  const invites = primaryDb
+    .prepare(`SELECT code, created_at, expires_at FROM friend_invites WHERE inviter = ? AND used_by IS NULL AND expires_at > datetime('now') ORDER BY created_at DESC`)
+    .all(me);
+  res.json({ me, name: displayName(me), friends, invites });
+});
+
+friendsRouter.put('/me', (req, res) => {
+  const name = String(req.body?.name || '').trim().slice(0, 40);
+  if (!name) primaryDb.prepare('DELETE FROM user_profiles WHERE username = ?').run(req.authUser);
+  else primaryDb.prepare('INSERT INTO user_profiles (username, display_name) VALUES (?, ?) ON CONFLICT(username) DO UPDATE SET display_name = excluded.display_name').run(req.authUser, name);
+  res.json({ name: displayName(req.authUser) });
+});
+
+friendsRouter.post('/invites', (req, res) => {
+  const me = req.authUser;
+  const open = primaryDb
+    .prepare(`SELECT COUNT(*) AS c FROM friend_invites WHERE inviter = ? AND used_by IS NULL AND expires_at > datetime('now')`)
+    .get(me).c;
+  if (open >= MAX_OPEN_INVITES) return res.status(400).json({ error: `Уже есть ${MAX_OPEN_INVITES} неиспользованных приглашений` });
+  const code = crypto.randomBytes(12).toString('base64url');
+  primaryDb
+    .prepare(`INSERT INTO friend_invites (code, inviter, expires_at) VALUES (?, ?, datetime('now', '+${INVITE_DAYS} days'))`)
+    .run(code, me);
+  res.json({ code, expires_in_days: INVITE_DAYS });
+});
+
+friendsRouter.delete('/invites/:code', (req, res) => {
+  primaryDb.prepare('DELETE FROM friend_invites WHERE code = ? AND inviter = ? AND used_by IS NULL').run(req.params.code, req.authUser);
+  res.json({ ok: true });
+});
+
+// Someone who already has an account opens a friend's link.
+friendsRouter.post('/accept/:code', (req, res) => {
+  const me = req.authUser;
+  const invite = openInvite(req.params.code);
+  if (!invite) return res.status(404).json({ error: 'Приглашение не найдено или уже использовано' });
+  if (invite.inviter === me) return res.status(400).json({ error: 'Это твоё собственное приглашение' });
+  primaryDb.transaction(() => {
+    makeFriends(me, invite.inviter);
+    primaryDb.prepare(`UPDATE friend_invites SET used_by = ?, used_at = datetime('now') WHERE code = ?`).run(me, invite.code);
+  })();
+  res.json({ ok: true, friend: displayName(invite.inviter) });
+});
+
+friendsRouter.delete('/:username', (req, res) => {
+  const [x, y] = pair(req.authUser, req.params.username);
+  primaryDb.prepare('DELETE FROM friendships WHERE user_a = ? AND user_b = ?').run(x, y);
+  res.json({ ok: true });
+});
+
+// ---------- public: /api/join (before basicAuth) ----------
+// Sign-up through an invite. Each code works once and expires; attempts
+// per IP are limited, since this is the one unauthenticated write.
+export const joinRouter = Router();
+
+const attempts = new Map();
+function tooManyAttempts(ip) {
+  const now = Date.now();
+  const recent = (attempts.get(ip) || []).filter((t) => now - t < 3600_000);
+  recent.push(now);
+  attempts.set(ip, recent);
+  return recent.length > 20;
+}
+
+joinRouter.get('/:code', (req, res) => {
+  const invite = openInvite(req.params.code);
+  if (!invite) return res.status(404).json({ error: 'Приглашение не найдено, устарело или уже использовано' });
+  res.json({ inviter: displayName(invite.inviter) });
+});
+
+joinRouter.post('/:code', (req, res) => {
+  if (tooManyAttempts(req.ip)) return res.status(429).json({ error: 'Слишком много попыток, попробуй через час' });
+  const invite = openInvite(req.params.code);
+  if (!invite) return res.status(404).json({ error: 'Приглашение не найдено, устарело или уже использовано' });
+  const username = String(req.body?.username || '').trim();
+  const password = req.body?.password;
+  const problem = validateNewUser(username, password);
+  if (problem) return res.status(400).json({ error: problem });
+  try {
+    createUser(username, password);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+  primaryDb.transaction(() => {
+    makeFriends(username, invite.inviter);
+    primaryDb.prepare(`UPDATE friend_invites SET used_by = ?, used_at = datetime('now') WHERE code = ?`).run(username, invite.code);
+  })();
+  res.json({ ok: true, username, friend: invite.inviter });
+});

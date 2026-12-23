@@ -33,6 +33,7 @@ import Settings from './pages/Settings';
 import KnownWords from './pages/KnownWords';
 import More from './pages/More';
 import Writing from './pages/Writing';
+import Friends, { JoinPage } from './pages/Friends';
 
 function ProtectedRoute({ children }) {
   const { authed } = useAuth();
@@ -40,10 +41,17 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+// Invite links work logged in or not (sign up vs. accept).
+function JoinRoute() {
+  const { authed, login } = useAuth();
+  return <JoinPage authed={authed} login={login} />;
+}
+
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/join/:code" element={<JoinRoute />} />
       <Route
         path="/"
         element={
@@ -61,6 +69,7 @@ function AppRoutes() {
         <Route path="daily-challenge" element={<DailyChallenge />} />
         <Route path="challenges" element={<LifeChallenges />} />
         <Route path="writing" element={<Writing />} />
+        <Route path="friends" element={<Friends />} />
         <Route path="challenges/:slug" element={<LifeChallengeDetail />} />
         <Route path="placement" element={<Placement />} />
         <Route path="study" element={<Study />} />

@@ -33,6 +33,35 @@ primaryDb.exec(`
   )
 `);
 
+// Friends (2026-12-23): shared between users, so -- like auth_users -- it
+// lives only in the primary DB, keyed by login. The primary user's login
+// is AUTH_USER. A friendship is stored once, with user_a < user_b.
+// Invites are single-use links (/join/<code>) a user sends to a friend:
+// the friend either signs up through it or, already having an account,
+// accepts it -- both make the two of them friends.
+primaryDb.exec(`
+  CREATE TABLE IF NOT EXISTS friendships (
+    user_a TEXT NOT NULL,
+    user_b TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_a, user_b),
+    CHECK (user_a < user_b)
+  );
+  -- The name friends see (the primary login is often just "admin").
+  CREATE TABLE IF NOT EXISTS user_profiles (
+    username TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS friend_invites (
+    code TEXT PRIMARY KEY,
+    inviter TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    expires_at TEXT NOT NULL,
+    used_by TEXT,
+    used_at TEXT
+  );
+`);
+
 const userDbs = new Map();
 
 export function openUserDb(dbFile) {

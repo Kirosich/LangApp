@@ -22,6 +22,7 @@ import { proficiencyTestRouter } from './routes/proficiencyTest.js';
 import { vocabRouter } from './routes/vocab.js';
 import { lifeChallengesRouter } from './routes/lifeChallenges.js';
 import { writingRouter } from './routes/writing.js';
+import { friendsRouter, joinRouter } from './routes/friends.js';
 import { placementRouter } from './routes/placement.js';
 import { appProgressRouter } from './routes/appProgress.js';
 import { startTelegramBot } from './telegram/bot.js';
@@ -47,6 +48,8 @@ app.use(express.json());
 // WWW-Authenticate does NOT trigger that native dialog -- only a
 // top-level navigation does -- so scoping this to /api keeps the same
 // server-side check but only ever surfaces as a normal in-app login.
+// Sign-up through a friend's invite link -- the only API route without a login.
+app.use('/api/join', joinRouter);
 app.use('/api', basicAuth);
 
 app.use('/api/cards', cardsRouter);
@@ -67,6 +70,7 @@ app.use('/api/proficiency-tests', proficiencyTestRouter);
 app.use('/api/vocab', vocabRouter);
 app.use('/api/life-challenges', lifeChallengesRouter);
 app.use('/api/writing', writingRouter);
+app.use('/api/friends', friendsRouter);
 app.use('/api/placement', placementRouter);
 app.use('/api/apps', appProgressRouter);
 

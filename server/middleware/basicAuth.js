@@ -37,12 +37,14 @@ export function basicAuth(req, res, next) {
 
     // Primary user: the original env credentials, served from the primary DB.
     if (reqUser === user && reqPass === pass) {
+      req.authUser = user;
       return next();
     }
 
     // Extra users: each served from their own DB file for this request.
     const extra = primaryDb.prepare('SELECT password_hash, db_file FROM auth_users WHERE username = ?').get(reqUser);
     if (extra && verifyPassword(reqPass, extra.password_hash)) {
+      req.authUser = reqUser; // who's asking -- friends.js needs the login, not just the DB
       return runWithDb(openUserDb(extra.db_file), next);
     }
   }
