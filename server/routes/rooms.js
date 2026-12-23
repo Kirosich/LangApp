@@ -105,9 +105,12 @@ roomsRouter.get('/:id', (req, res) => {
   const answers = answersOf(r.id);
   if (q >= questions.length) {
     const { pts, perQ } = score(r, questions, answers, questions.length);
+    const next = r.rematch_id ? room(r.rematch_id, me) : null;
+    const nextSide = next && (next.host === me ? 'host' : 'guest');
     return res.json({
       ...base,
       phase: 'done',
+      rematch: next ? { id: next.id, they_ready: Boolean(next[`${nextSide === 'host' ? 'guest' : 'host'}_ready`]), started: next.start_ms !== null } : null,
       my_points: pts[me],
       their_points: pts[other],
       review: questions.map((x, i) => ({
@@ -141,22 +144,51 @@ roomsRouter.get('/:id', (req, res) => {
   });
 });
 
+function setReady(r, me, ready) {
+  if (r.start_ms !== null) return;
+  const side = r.host === me ? 'host' : 'guest';
+  const otherSide = side === 'host' ? 'guest' : 'host';
+  const now = Date.now();
+  primaryDb.prepare(`UPDATE live_rooms SET ${side}_ready = ?, ${side}_seen_ms = ? WHERE id = ?`).run(ready ? 1 : 0, now, r.id);
+  if (ready && r[`${otherSide}_ready`] && now - (r[`${otherSide}_seen_ms`] || 0) < HERE_MS) {
+    primaryDb.prepare('UPDATE live_rooms SET start_ms = ? WHERE id = ? AND start_ms IS NULL').run(now + COUNTDOWN, r.id);
+  }
+}
+
 // «Готов» (or «Не готов» with ready: false). When both are ready -- and
 // the other one is actually on the page -- the countdown starts.
 roomsRouter.post('/:id/ready', (req, res) => {
   const me = req.authUser;
   const r = room(req.params.id, me);
   if (!r) return res.status(404).json({ error: 'Комната не найдена' });
-  if (r.start_ms !== null) return res.json({ ok: true });
-  const side = r.host === me ? 'host' : 'guest';
-  const otherSide = side === 'host' ? 'guest' : 'host';
-  const ready = req.body?.ready !== false;
-  const now = Date.now();
-  primaryDb.prepare(`UPDATE live_rooms SET ${side}_ready = ?, ${side}_seen_ms = ? WHERE id = ?`).run(ready ? 1 : 0, now, r.id);
-  if (ready && r[`${otherSide}_ready`] && now - (r[`${otherSide}_seen_ms`] || 0) < HERE_MS) {
-    primaryDb.prepare('UPDATE live_rooms SET start_ms = ? WHERE id = ? AND start_ms IS NULL').run(now + COUNTDOWN, r.id);
-  }
+  setReady(r, me, req.body?.ready !== false);
   res.json({ ok: true });
+});
+
+// «Ещё раз» on the result screen: the first to press opens the next duel
+// (and is ready in it); the other one's press joins that same duel as
+// ready, so the countdown starts right away -- no trip back to the list.
+roomsRouter.post('/:id/rematch', (req, res) => {
+  const me = req.authUser;
+  const r = room(req.params.id, me);
+  if (!r) return res.status(404).json({ error: 'Комната не найдена' });
+  const other = r.host === me ? r.guest : r.host;
+  let nextId = r.rematch_id;
+  if (!nextId) {
+    primaryDb.transaction(() => {
+      const fresh = primaryDb.prepare('SELECT rematch_id FROM live_rooms WHERE id = ?').get(r.id).rematch_id;
+      if (fresh) {
+        nextId = fresh;
+        return;
+      }
+      nextId = primaryDb
+        .prepare('INSERT INTO live_rooms (host, guest, questions_json) VALUES (?, ?, ?)')
+        .run(me, other, JSON.stringify(buildQuestions())).lastInsertRowid;
+      primaryDb.prepare('UPDATE live_rooms SET rematch_id = ? WHERE id = ?').run(nextId, r.id);
+    })();
+  }
+  setReady(room(nextId, me), me, true);
+  res.json({ id: Number(nextId) });
 });
 
 roomsRouter.post('/:id/answer', (req, res) => {

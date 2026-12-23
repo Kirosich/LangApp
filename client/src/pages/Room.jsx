@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 
@@ -14,10 +14,13 @@ export default function Room() {
   const [picked, setPicked] = useState({}); // q -> choice, shown instantly before the poll confirms
   const [shared, setShared] = useState(false);
   const skew = useRef(0);
+  const navigate = useNavigate();
   const [, tick] = useState(0);
 
   useEffect(() => {
     let stop = false;
+    setState(null);
+    setPicked({});
     async function poll() {
       try {
         const s = await api.getRoom(id);
@@ -42,6 +45,15 @@ export default function Room() {
     if (picked[q] !== undefined || state?.my_choice !== null) return;
     setPicked((p) => ({ ...p, [q]: choice }));
     api.answerRoom(id, q, choice).catch(() => {});
+  }
+
+  async function rematch() {
+    try {
+      const { id: next } = await api.rematchRoom(id);
+      navigate(`/room/${next}`);
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   async function share() {
@@ -133,6 +145,9 @@ export default function Room() {
       <>
         <h1 className="text-3xl font-bold tracking-tight">{draw ? 'Ничья' : win ? 'Победа! 🎉' : `Победил(а) ${state.other_name}`}</h1>
         {score}
+        <button onClick={rematch} className="w-full rounded-xl bg-emerald-500 py-3.5 text-base font-semibold text-white">
+          {state.rematch?.they_ready ? `Ещё раз — ${state.other_name} уже ждёт` : 'Ещё раз'}
+        </button>
         <div className="rounded-[22px] border border-neutral-800 bg-neutral-900 p-4">
           <h2 className="text-sm font-semibold text-neutral-400 mb-3">Разбор слов</h2>
           <ul className="space-y-3">
@@ -159,6 +174,7 @@ export default function Room() {
       </>
     );
   }
+
 
   // question / reveal
   const q = state.q;

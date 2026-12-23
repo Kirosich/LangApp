@@ -154,7 +154,7 @@ primaryDb.exec(`
 
 // Room ready-check: the game starts only when both are in and both pressed
 // «Готов»; *_seen_ms is the last poll of each side (who's in the room now).
-for (const column of ['host_ready', 'guest_ready', 'host_seen_ms', 'guest_seen_ms']) {
+for (const column of ['host_ready', 'guest_ready', 'host_seen_ms', 'guest_seen_ms', 'rematch_id']) {
   const has = primaryDb.prepare('PRAGMA table_info(live_rooms)').all().some((c) => c.name === column);
   if (!has) primaryDb.exec(`ALTER TABLE live_rooms ADD COLUMN ${column} INTEGER`);
 }
