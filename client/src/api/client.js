@@ -123,6 +123,7 @@ export const api = {
   shareWriting: (id) => apiFetch(`/api/writing/${id}/share`, { method: 'POST' }),
   unshareWriting: (id) => apiFetch(`/api/writing/${id}/share`, { method: 'DELETE' }),
   getFriendsFeed: () => apiFetch('/api/friends/feed'),
+  getFriendsWeek: () => apiFetch('/api/friends/week'),
   addComment: (sharedId, body) => apiFetch(`/api/friends/feed/${sharedId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   deleteComment: (id) => apiFetch(`/api/friends/comments/${id}`, { method: 'DELETE' }),
   deleteWriting: (id) => apiFetch(`/api/writing/${id}`, { method: 'DELETE' }),

@@ -20,11 +20,13 @@ export default function Friends() {
   const [copied, setCopied] = useState(false);
   const [nameDraft, setNameDraft] = useState(null);
   const [feed, setFeed] = useState(null);
+  const [week, setWeek] = useState(null);
 
   const load = () => api.getFriends().then(setData).catch((e) => setError(e.message));
   useEffect(() => {
     load();
     api.getFriendsFeed().then(setFeed).catch(() => setFeed([]));
+    api.getFriendsWeek().then(setWeek).catch(() => {});
   }, []);
 
   async function invite() {
@@ -141,6 +143,49 @@ export default function Friends() {
           ))}
         </ul>
       </div>
+
+      {data?.friends.length > 0 && week && (
+        <div className={`${card} space-y-4`}>
+          <h2 className="text-sm font-semibold text-neutral-400">Неделя</h2>
+          {week.goals.map((g) => {
+            const pct = g.goal ? Math.min(100, Math.round((g.done / g.goal) * 100)) : 0;
+            return (
+              <div key={g.key} className="space-y-1.5">
+                <div className="flex justify-between text-sm">
+                  <span>{g.label}</span>
+                  <span className={g.done >= g.goal ? 'font-semibold text-emerald-400' : 'text-neutral-400'}>
+                    {g.done} / {g.goal}
+                  </span>
+                </div>
+                <div className="h-2 rounded bg-neutral-800">
+                  <div className={`h-2 rounded ${g.done >= g.goal ? 'bg-emerald-500' : 'bg-teal-400'}`} style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+          <ul className="divide-y divide-neutral-800">
+            {week.people.map((p, i) => (
+              <li key={p.username} className="py-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 text-sm text-neutral-500">{i + 1}</span>
+                  <span className={`font-medium ${p.username === week.me ? 'text-indigo-300' : ''}`}>
+                    {p.name}
+                    {p.username === week.me ? ' (ты)' : ''}
+                  </span>
+                </div>
+                <div className="mt-1 ml-7 flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-400">
+                  <span><b className="text-neutral-200">{p.reviews}</b> повторений</span>
+                  <span><b className="text-neutral-200">{p.new_words}</b> новых слов</span>
+                  <span><b className="text-neutral-200">{p.recall_pct === null ? '—' : `${p.recall_pct}%`}</b> вспоминает сам</span>
+                  <span><b className="text-neutral-200">{p.letters}</b> писем</span>
+                  <span><b className="text-neutral-200">{p.days}</b> дн.</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-neutral-500">С понедельника. «Вспоминает сам» — доля верных ответов, когда слово спрашивается с русского.</p>
+        </div>
+      )}
 
       {data?.friends.length > 0 && (
         <a href="/theory?tab=dialogues" className={`block ${card} hover:border-neutral-700`}>

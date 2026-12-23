@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import { primaryDb } from '../db/index.js';
+import { primaryDb, openUserDb } from '../db/index.js';
+import { mondayOf } from './gamification.js';
 import { createUser, validateNewUser } from '../users/createUser.js';
 
 // Friends (2026-12-23). Shared state, so every query here goes to the
@@ -134,6 +135,60 @@ friendsRouter.post('/feed/:id/comments', (req, res) => {
 friendsRouter.delete('/comments/:id', (req, res) => {
   primaryDb.prepare('DELETE FROM writing_comments WHERE id = ? AND author = ?').run(req.params.id, req.authUser);
   res.json({ ok: true });
+});
+
+// ---------- the week, together (stage 4) ----------
+// Each person's numbers come from their own DB. Only real work counts --
+// no streaks or minutes, and no words "learned" by the placement test
+// (a new friend would get hundreds at once): reviews done, new words taken
+// into study, how often they recall a word unprompted (RU -> EN reviews),
+// letters written, days they studied. Week = Monday..today, UTC dates as
+// in quests.js.
+const GOAL_REVIEWS_EACH = 100;
+const GOAL_LETTERS_EACH = 3;
+
+function dbOf(username) {
+  if (username === process.env.AUTH_USER) return primaryDb;
+  const row = primaryDb.prepare('SELECT db_file FROM auth_users WHERE username = ?').get(username);
+  return row ? openUserDb(row.db_file) : null;
+}
+
+function weekStats(username, monday) {
+  const d = dbOf(username);
+  if (!d) return null;
+  const one = (sql, ...a) => d.prepare(sql).get(...a);
+  const reviews = one(
+    `SELECT COUNT(*) AS n, SUM(CASE WHEN c.direction = 'recall' THEN 1 ELSE 0 END) AS recall,
+            SUM(CASE WHEN c.direction = 'recall' AND r.rating > 1 THEN 1 ELSE 0 END) AS recall_ok
+     FROM review_log r JOIN cards c ON c.id = r.card_id
+     WHERE c.language = 'en' AND date(r.reviewed_at) >= ?`,
+    monday
+  );
+  return {
+    username,
+    name: displayName(username),
+    reviews: reviews.n,
+    recall_pct: reviews.recall >= 10 ? Math.round((reviews.recall_ok / reviews.recall) * 100) : null,
+    new_words: one(`SELECT COUNT(*) AS n FROM cards WHERE language = 'en' AND date(activated_at) >= ?`, monday).n,
+    letters: one(`SELECT COUNT(*) AS n FROM writing_entries WHERE date(created_at) >= ?`, monday).n,
+    days: one(`SELECT COUNT(DISTINCT date(started_at)) AS n FROM study_sessions WHERE ended_at IS NOT NULL AND date(started_at) >= ?`, monday).n,
+  };
+}
+
+friendsRouter.get('/week', (req, res) => {
+  const monday = mondayOf(new Date().toISOString().slice(0, 10));
+  const people = [req.authUser, ...friendsOf(req.authUser)].map((u) => weekStats(u, monday)).filter(Boolean);
+  people.sort((a, b) => b.reviews - a.reviews || b.letters - a.letters);
+  const n = people.length;
+  res.json({
+    since: monday,
+    me: req.authUser,
+    people,
+    goals: [
+      { key: 'reviews', label: 'Повторений вместе', done: people.reduce((s, p) => s + p.reviews, 0), goal: GOAL_REVIEWS_EACH * n },
+      { key: 'letters', label: 'Писем вместе', done: people.reduce((s, p) => s + p.letters, 0), goal: GOAL_LETTERS_EACH * n },
+    ],
+  });
 });
 
 // ---------- public: /api/join (before basicAuth) ----------
