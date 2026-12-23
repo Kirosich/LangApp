@@ -1,4 +1,4 @@
-import { db } from '../db/index.js';
+import { db, isPrimaryContext } from '../db/index.js';
 import { createTelegramClient } from './api.js';
 import { getStatsSnapshot, getDueSnapshot, getWeeklyRecapSnapshot, hadSessionToday, enabledLanguages } from './queries.js';
 import { buildMorningReminder, buildAfternoonReminder, buildEveningReminder, buildChallengeNudges, buildChallengeStatus, buildGoalsRecapLines, getChallengeStates } from './goals.js';
@@ -147,12 +147,14 @@ async function sendWeeklyRecap() {
 // (cards.js /review and /master, theoryReference.js /read, sessions.js
 // /:id/end) rather than recomputing level-up or badge state separately.
 export function notifyLevelUp(newLevel) {
-  if (!client) return;
+  // Another user's level-up isn't news for the primary user's chat (fixed
+  // 2026-12-23: a friend's level-up and badges arrived in it).
+  if (!client || !isPrimaryContext()) return;
   client.sendMessage(allowedChatId, `🎉 Новый уровень: ${newLevel}!`).catch((err) => console.error('[telegram] notify failed:', err.message));
 }
 
 export function notifyBadges(badgeCodes) {
-  if (!client || !badgeCodes?.length) return;
+  if (!client || !badgeCodes?.length || !isPrimaryContext()) return;
   for (const code of badgeCodes) {
     const badge = BADGE_DEFINITIONS.find((b) => b.code === code);
     if (!badge) continue;

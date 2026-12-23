@@ -66,6 +66,24 @@ primaryDb.exec(`
     body TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+  -- Duels (stage 5): the same 10 questions for both; the answer key stays
+  -- here and each side's answers are scored on the server.
+  CREATE TABLE IF NOT EXISTS duels (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    challenger TEXT NOT NULL,
+    opponent TEXT NOT NULL,
+    questions_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS duel_results (
+    duel_id INTEGER NOT NULL,
+    username TEXT NOT NULL,
+    answers_json TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    ms INTEGER NOT NULL,
+    finished_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (duel_id, username)
+  );
   -- The name friends see (the primary login is often just "admin").
   CREATE TABLE IF NOT EXISTS user_profiles (
     username TEXT PRIMARY KEY,
@@ -96,6 +114,15 @@ const requestDb = new AsyncLocalStorage();
 
 // Runs `fn` (and everything async it kicks off) against `database`
 // instead of the primary DB -- basicAuth wraps each /api request in this.
+// True when the code runs for the primary user -- outside any request
+// (scripts, bot timers) or inside a request served from the primary DB.
+// The Telegram bot is the primary user's alone, so its per-event
+// notifications check this; an extra user's level-up must not reach it.
+export function isPrimaryContext() {
+  const current = requestDb.getStore();
+  return !current || current === primaryDb;
+}
+
 export function runWithDb(database, fn) {
   return requestDb.run(database, fn);
 }
