@@ -76,19 +76,46 @@ export default function Room() {
     </div>
   );
 
-  if (state.phase === 'expired') return wrap(<p className="text-neutral-400">Комната закрылась — {state.other_name} не зашёл(ла) за 15 минут. Позови ещё раз со страницы друзей.</p>);
+  if (state.phase === 'expired') return wrap(<p className="text-neutral-400">Комната закрылась — за 15 минут игра так и не началась. Позови ещё раз со страницы друзей.</p>);
 
-  if (state.phase === 'waiting')
-    return wrap(
-      <div className="space-y-4 text-center pt-6">
-        <div className="text-5xl">🎮</div>
-        <h1 className="text-2xl font-bold">Ждём {state.other_name}…</h1>
-        <p className="text-sm text-neutral-400">Игра начнётся, как только {state.other_name} откроет комнату. Приглашение уже ушло в Telegram, если он(а) подключил(а) бота.</p>
-        <button onClick={share} className="rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-medium">
-          {shared ? 'Ссылка скопирована ✓' : 'Отправить ссылку на комнату'}
-        </button>
+  if (state.phase === 'waiting') {
+    const who = (name, here, ready, mine) => (
+      <div className={`rounded-2xl border p-4 ${ready ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-neutral-800 bg-neutral-900'}`}>
+        <div className="text-xs text-neutral-400">{mine ? 'Ты' : name}</div>
+        <div className={`mt-1 font-semibold ${ready ? 'text-emerald-400' : here ? 'text-neutral-200' : 'text-neutral-500'}`}>
+          {ready ? 'Готов ✓' : here ? 'В комнате' : 'Ещё не зашёл'}
+        </div>
       </div>
     );
+    return wrap(
+      <div className="space-y-5 text-center pt-4">
+        <div className="text-5xl">🎮</div>
+        <h1 className="text-2xl font-bold">{state.they_here ? `${state.other_name} в комнате` : `Ждём ${state.other_name}…`}</h1>
+        <div className="grid grid-cols-2 gap-3">
+          {who('', true, state.my_ready, true)}
+          {who(state.other_name, state.they_here, state.their_ready && state.they_here, false)}
+        </div>
+        <button
+          onClick={() => api.readyRoom(id, !state.my_ready).catch((e) => setError(e.message))}
+          className={`w-full rounded-xl py-3.5 text-base font-semibold ${state.my_ready ? 'bg-neutral-800 text-neutral-300' : 'bg-emerald-500 text-white'}`}
+        >
+          {state.my_ready ? 'Не готов' : 'Готов'}
+        </button>
+        <p className="text-sm text-neutral-400">
+          {state.my_ready
+            ? state.they_here
+              ? `Ждём, пока ${state.other_name} нажмёт «Готов» — сразу начнём.`
+              : `Ждём, пока ${state.other_name} зайдёт и нажмёт «Готов».`
+            : 'Игра начнётся, когда вы оба нажмёте «Готов».'}
+        </p>
+        {!state.they_here && (
+          <button onClick={share} className="rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-medium">
+            {shared ? 'Ссылка скопирована ✓' : 'Отправить ссылку на комнату'}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   if (state.phase === 'countdown')
     return wrap(

@@ -152,6 +152,13 @@ primaryDb.exec(`
   CREATE INDEX IF NOT EXISTS idx_app_notifications_user ON app_notifications(username, seen_at);
 `);
 
+// Room ready-check: the game starts only when both are in and both pressed
+// «Готов»; *_seen_ms is the last poll of each side (who's in the room now).
+for (const column of ['host_ready', 'guest_ready', 'host_seen_ms', 'guest_seen_ms']) {
+  const has = primaryDb.prepare('PRAGMA table_info(live_rooms)').all().some((c) => c.name === column);
+  if (!has) primaryDb.exec(`ALTER TABLE live_rooms ADD COLUMN ${column} INTEGER`);
+}
+
 // Profile look (2026-12-23): avatar, accent colour and a short motto --
 // the avatars/colours unlock with real progress (server/config/profileLook.js).
 for (const [column, def] of [['avatar', 'TEXT'], ['color', 'TEXT'], ['motto', 'TEXT']]) {

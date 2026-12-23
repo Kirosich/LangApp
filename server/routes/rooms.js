@@ -5,7 +5,7 @@ import { buildQuestions } from './duels.js';
 import { notifyUser } from '../telegram/bot.js';
 
 // Live duel rooms ("как в комнате"): a friend is invited into a room; once
-// both are in, after a 3-2-1 countdown both see the same question at the
+// both are in and both pressed «Готов», after a 3-2-1 countdown both see the same question at the
 // same moment. The server clock is the referee -- question i is open from
 // start + i*(ROUND+REVEAL) for ROUND ms, then REVEAL ms show the answer.
 // A correct answer is 1 point; the faster of two correct answers gets +1.
@@ -16,6 +16,8 @@ const COUNTDOWN = 3500;
 const ROUND = 8000;
 const REVEAL = 2500;
 const WAIT_MINUTES = 15;
+const HERE_MS = 3000; // polled within this -> still in the room
+const INVITE_HERE_MS = 10_000;
 
 function room(id, me) {
   const r = primaryDb.prepare('SELECT * FROM live_rooms WHERE id = ?').get(id);
@@ -43,9 +45,14 @@ function score(r, questions, answers, upTo) {
 roomsRouter.get('/', (req, res) => {
   // Open invitations to me (a friend waiting in a room).
   const me = req.authUser;
+  // Only while the host is actually on the room page -- a room they walked
+  // away from isn't "waiting for you".
   const rows = primaryDb
-    .prepare(`SELECT id, host FROM live_rooms WHERE guest = ? AND start_ms IS NULL AND created_at > datetime('now', '-${WAIT_MINUTES} minutes') ORDER BY id DESC`)
-    .all(me);
+    .prepare(
+      `SELECT id, host FROM live_rooms WHERE guest = ? AND start_ms IS NULL AND created_at > datetime('now', '-${WAIT_MINUTES} minutes')
+       AND host_seen_ms > ? ORDER BY id DESC LIMIT 1`
+    )
+    .all(me, Date.now() - INVITE_HERE_MS);
   res.json(rows.map((r) => ({ id: r.id, host: r.host, host_name: displayName(r.host) })));
 });
 
@@ -65,10 +72,15 @@ roomsRouter.get('/:id', (req, res) => {
   let r = room(req.params.id, me);
   if (!r) return res.status(404).json({ error: 'Комната не найдена' });
   const now = Date.now();
-  // The guest walking in starts the game.
-  if (r.start_ms === null && me === r.guest) {
-    primaryDb.prepare('UPDATE live_rooms SET start_ms = ? WHERE id = ? AND start_ms IS NULL').run(now + COUNTDOWN, r.id);
-    r = room(req.params.id, me);
+  const side = r.host === me ? 'host' : 'guest';
+  const otherSide = side === 'host' ? 'guest' : 'host';
+  if (r.start_ms === null) {
+    primaryDb.prepare(`UPDATE live_rooms SET ${side}_seen_ms = ? WHERE id = ?`).run(now, r.id);
+    // Both ready, but one stepped away and came back: start once both are here.
+    if (r.host_ready && r.guest_ready && now - (r[`${otherSide}_seen_ms`] || 0) < HERE_MS) {
+      primaryDb.prepare('UPDATE live_rooms SET start_ms = ? WHERE id = ? AND start_ms IS NULL').run(now + COUNTDOWN, r.id);
+      r = room(req.params.id, me);
+    }
   }
   const other = r.host === me ? r.guest : r.host;
   const base = { id: r.id, me, other, other_name: displayName(other), total: 0, server_now: now };
@@ -77,7 +89,13 @@ roomsRouter.get('/:id', (req, res) => {
 
   if (r.start_ms === null) {
     const expired = primaryDb.prepare(`SELECT created_at < datetime('now', '-${WAIT_MINUTES} minutes') AS e FROM live_rooms WHERE id = ?`).get(r.id).e;
-    return res.json({ ...base, phase: expired ? 'expired' : 'waiting' });
+    return res.json({
+      ...base,
+      phase: expired ? 'expired' : 'waiting',
+      they_here: now - (r[`${otherSide}_seen_ms`] || 0) < HERE_MS,
+      my_ready: Boolean(r[`${side}_ready`]),
+      their_ready: Boolean(r[`${otherSide}_ready`]),
+    });
   }
   if (now < r.start_ms) return res.json({ ...base, phase: 'countdown', ms_left: r.start_ms - now });
 
@@ -121,6 +139,24 @@ roomsRouter.get('/:id', (req, res) => {
     my_points: pts[me],
     their_points: pts[other],
   });
+});
+
+// «Готов» (or «Не готов» with ready: false). When both are ready -- and
+// the other one is actually on the page -- the countdown starts.
+roomsRouter.post('/:id/ready', (req, res) => {
+  const me = req.authUser;
+  const r = room(req.params.id, me);
+  if (!r) return res.status(404).json({ error: 'Комната не найдена' });
+  if (r.start_ms !== null) return res.json({ ok: true });
+  const side = r.host === me ? 'host' : 'guest';
+  const otherSide = side === 'host' ? 'guest' : 'host';
+  const ready = req.body?.ready !== false;
+  const now = Date.now();
+  primaryDb.prepare(`UPDATE live_rooms SET ${side}_ready = ?, ${side}_seen_ms = ? WHERE id = ?`).run(ready ? 1 : 0, now, r.id);
+  if (ready && r[`${otherSide}_ready`] && now - (r[`${otherSide}_seen_ms`] || 0) < HERE_MS) {
+    primaryDb.prepare('UPDATE live_rooms SET start_ms = ? WHERE id = ? AND start_ms IS NULL').run(now + COUNTDOWN, r.id);
+  }
+  res.json({ ok: true });
 });
 
 roomsRouter.post('/:id/answer', (req, res) => {

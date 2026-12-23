@@ -39,7 +39,12 @@ export default function Friends() {
       api.getFriendsFeed().then(setFeed).catch(() => {});
     };
     window.addEventListener('langapp:notification', refresh);
-    return () => window.removeEventListener('langapp:notification', refresh);
+    // The «ждёт тебя в комнате» banner follows whether the friend is still in the room.
+    const rooms = setInterval(() => document.visibilityState === 'visible' && api.getRoomInvites().then(setRoomInvites).catch(() => {}), 5000);
+    return () => {
+      window.removeEventListener('langapp:notification', refresh);
+      clearInterval(rooms);
+    };
   }, []);
 
   async function invite() {

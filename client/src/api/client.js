@@ -131,6 +131,7 @@ export const api = {
   getRoomInvites: () => apiFetch('/api/rooms'),
   createRoom: (guest) => apiFetch('/api/rooms', { method: 'POST', body: JSON.stringify({ guest }) }),
   getRoom: (id) => apiFetch(`/api/rooms/${id}`),
+  readyRoom: (id, ready) => apiFetch(`/api/rooms/${id}/ready`, { method: 'POST', body: JSON.stringify({ ready }) }),
   answerRoom: (id, q, choice) => apiFetch(`/api/rooms/${id}/answer`, { method: 'POST', body: JSON.stringify({ q, choice }) }),
   getTelegram: () => apiFetch('/api/telegram'),
   claimTelegram: (token) => apiFetch(`/api/telegram/claim/${token}`, { method: 'POST' }),
