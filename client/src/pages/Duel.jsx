@@ -82,7 +82,7 @@ export default function Duel() {
     }
   }
 
-  const crumbs = <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Friends', to: '/friends' }, { label: 'Дуэль' }]} />;
+  const crumbs = <Breadcrumbs items={[{ label: 'Друзья', to: '/friends' }, { label: 'Дуэль' }]} />;
   if (error) return <div className="px-5 pt-4 max-w-lg mx-auto">{crumbs}<p className="mt-4 text-sm text-red-400">{error}</p></div>;
   if (!duel) return <div className="p-5 text-neutral-500">Загрузка…</div>;
 

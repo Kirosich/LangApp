@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { HomeIcon, CapIcon, ChartIcon, GearIcon, SunIcon, MoonIcon } from './icons';
+import { HomeIcon, CapIcon, UsersIcon, GearIcon, SunIcon, MoonIcon } from './icons';
 
 const LANGUAGE_OPTIONS = [
   { value: 'kz', label: 'Казахский' },
@@ -25,7 +25,7 @@ const LANGUAGE_OPTIONS = [
 const NAV_ITEMS = [
   { to: '/', label: 'Дашборд', Icon: HomeIcon, end: true },
   { to: '/learn', label: 'Обучение', Icon: CapIcon },
-  { to: '/progress', label: 'Прогресс', Icon: ChartIcon },
+  { to: '/friends', label: 'Друзья', Icon: UsersIcon },
   { to: '/settings', label: 'Настройки', Icon: GearIcon }
 ];
 

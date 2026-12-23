@@ -69,7 +69,7 @@ export default function Room() {
     }
   }
 
-  const crumbs = <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Friends', to: '/friends' }, { label: 'Дуэль' }]} />;
+  const crumbs = <Breadcrumbs items={[{ label: 'Друзья', to: '/friends' }, { label: 'Дуэль' }]} />;
   const wrap = (children) => <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-5">{crumbs}{children}</div>;
   if (error) return wrap(<p className="text-sm text-red-400">{error}</p>);
   if (!state) return wrap(<p className="text-sm text-neutral-500">Загрузка…</p>);

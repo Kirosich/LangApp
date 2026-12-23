@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Avatar, { COLOR_CLASSES } from '../components/Avatar';
@@ -70,7 +70,7 @@ export default function Profile() {
     }
   }
 
-  const crumbs = <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Friends', to: '/friends' }, { label: p?.is_me ? 'Мой профиль' : p?.name || 'Профиль' }]} />;
+  const crumbs = <Breadcrumbs items={[{ label: 'Друзья', to: '/friends' }, { label: p?.is_me ? 'Мой профиль' : p?.name || 'Профиль' }]} />;
   if (!p) return <div className="px-5 pt-4 max-w-lg mx-auto">{crumbs}<p className={`mt-4 text-sm ${error ? 'text-red-400' : 'text-neutral-500'}`}>{error || 'Загрузка…'}</p></div>;
 
   const s = p.stats;
@@ -152,6 +152,16 @@ export default function Profile() {
             {p.h2h.draws ? ` · ничьих ${p.h2h.draws}` : ''}
           </div>
         </div>
+      )}
+
+      {p.is_me && (
+        <Link to="/progress" className={`${card} flex items-center justify-between hover:border-neutral-700`}>
+          <span>
+            <span className="block font-semibold">Подробный прогресс</span>
+            <span className="text-xs text-neutral-500">Словарь по неделям, точность, время, знания</span>
+          </span>
+          <span className="text-neutral-500">›</span>
+        </Link>
       )}
 
       {p.week && (

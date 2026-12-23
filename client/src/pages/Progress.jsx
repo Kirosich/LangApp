@@ -1,3 +1,4 @@
+import Breadcrumbs from '../components/Breadcrumbs';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
@@ -63,6 +64,7 @@ export default function Progress() {
 
   return (
     <div className="px-5 pt-7 pb-6 max-w-lg mx-auto flex flex-col gap-3.5 lg:max-w-3xl lg:p-6">
+      <Breadcrumbs items={[{ label: 'Друзья', to: '/friends' }, { label: 'Мой профиль', to: '/friends/me' }, { label: 'Прогресс' }]} />
       <h1 className="text-3xl font-bold tracking-tight mb-1.5">Прогресс</h1>
       {error && <p className="text-sm text-red-400">{error}</p>}
 

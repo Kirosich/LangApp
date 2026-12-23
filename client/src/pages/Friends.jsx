@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../api/client';
-import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 import Comments from '../components/Comments';
 import Avatar from '../components/Avatar';
@@ -90,9 +89,8 @@ export default function Friends() {
   const card = 'rounded-[22px] border border-neutral-800 bg-neutral-900 p-4';
 
   return (
-    <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-4 lg:max-w-2xl lg:p-6">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Friends' }]} />
-      <h1 className="text-3xl font-bold tracking-tight">Friends</h1>
+    <div className="px-5 pt-7 pb-6 max-w-lg mx-auto space-y-4 lg:max-w-2xl lg:p-6">
+      <h1 className="text-3xl font-bold tracking-tight">Друзья</h1>
       <p className="text-sm text-neutral-400">Учить английский вместе: пригласи друга ссылкой — он заведёт свой аккаунт, и вы появитесь друг у друга здесь.</p>
       {error && <p className="text-sm text-red-400">{error}</p>}
 
