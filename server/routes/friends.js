@@ -116,6 +116,30 @@ function duelTimes(username) {
   return { duelAvgMs: r.runs ? Math.round(r.avg_ms) : null, duelBestPerfectMs: r.best_perfect_ms ?? null };
 }
 
+// Known English words as a set of lowercased terms -- each user has their
+// own copy of the cards, so words are matched by term, not by card id.
+function knownTerms(username) {
+  const d = dbForUser(username);
+  if (!d) return new Set();
+  return new Set(
+    d
+      .prepare(`SELECT lower(trim(c.term)) AS t FROM cards c LEFT JOIN progress p ON p.card_id = c.id WHERE c.language = 'en' AND ${LEARNED_CONDITION_SQL}`)
+      .all()
+      .map((r) => r.t)
+  );
+}
+
+// «Алина знает 37% твоего словаря»: the share of my known words they know
+// too, and the other way round.
+function vocabOverlap(me, other) {
+  const mine = knownTerms(me);
+  const theirs = knownTerms(other);
+  let common = 0;
+  for (const t of mine) if (theirs.has(t)) common += 1;
+  const pct = (n, of) => (of ? Math.round((n / of) * 100) : null);
+  return { common, they_know_mine_pct: pct(common, mine.size), i_know_theirs_pct: pct(common, theirs.size), only_theirs: theirs.size - common };
+}
+
 function lookOptions(stats) {
   const mark = (item) => ({ ...item, unlocked: isUnlocked(item.need, stats), need: needLabel(item.need) });
   return { colors: COLORS.map(mark), avatars: AVATARS.map(mark) };
@@ -192,6 +216,7 @@ friendsRouter.get('/profile/:username', (req, res) => {
     const [x, y] = pair(me, who);
     out.friends_since = primaryDb.prepare('SELECT created_at FROM friendships WHERE user_a = ? AND user_b = ?').get(x, y)?.created_at;
     const h2h = duelOutcomes(me).filter((o) => o.other === who);
+    out.overlap = vocabOverlap(me, who);
     out.h2h = { wins: h2h.filter((o) => o.result === 'win').length, losses: h2h.filter((o) => o.result === 'loss').length, draws: h2h.filter((o) => o.result === 'draw').length };
   }
   res.json(out);

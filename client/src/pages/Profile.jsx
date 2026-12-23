@@ -116,6 +116,29 @@ export default function Profile() {
         <Stat value={s.duelBestPerfectMs == null ? '—' : `${Math.round(s.duelBestPerfectMs / 1000)} с`} label="рекорд на 10/10" />
       </div>
 
+      {!p.is_me && p.overlap && (
+        <div className={card}>
+          <h2 className="text-sm font-semibold text-neutral-400 mb-3">Общий словарь</h2>
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <div>
+              <div className="text-3xl font-bold">{p.overlap.they_know_mine_pct ?? '—'}{p.overlap.they_know_mine_pct != null && '%'}</div>
+              <div className="text-xs text-neutral-400">твоего словаря знает {p.name}</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold">{p.overlap.i_know_theirs_pct ?? '—'}{p.overlap.i_know_theirs_pct != null && '%'}</div>
+              <div className="text-xs text-neutral-400">словаря {p.name} знаешь ты</div>
+            </div>
+          </div>
+          <div className="mt-3 h-2 rounded-full bg-neutral-800">
+            <div className={`h-2 rounded-full ${ring.solid}`} style={{ width: `${p.overlap.they_know_mine_pct ?? 0}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-neutral-500">
+            {p.overlap.common} общих слов
+            {p.overlap.only_theirs > 0 ? ` · ${p.overlap.only_theirs} знает только ${p.name}` : ''}
+          </p>
+        </div>
+      )}
+
       {!p.is_me && p.h2h && (
         <div className={`${card} text-center`}>
           <div className="text-xs text-neutral-500 mb-1">Ваш счёт в дуэлях</div>
