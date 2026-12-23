@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -35,10 +35,14 @@ import More from './pages/More';
 import Writing from './pages/Writing';
 import Friends, { JoinPage } from './pages/Friends';
 import Duel from './pages/Duel';
+import Room from './pages/Room';
+import TelegramLink from './pages/TelegramLink';
 
 function ProtectedRoute({ children }) {
   const { authed } = useAuth();
-  if (!authed) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  // Remember where we were going (e.g. the Telegram link) and come back after login.
+  if (!authed) return <Navigate to={location.pathname === '/' ? '/login' : `/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return children;
 }
 
@@ -72,6 +76,8 @@ function AppRoutes() {
         <Route path="writing" element={<Writing />} />
         <Route path="friends" element={<Friends />} />
         <Route path="duel/:id" element={<Duel />} />
+        <Route path="room/:id" element={<Room />} />
+        <Route path="tg/:token" element={<TelegramLink />} />
         <Route path="challenges/:slug" element={<LifeChallengeDetail />} />
         <Route path="placement" element={<Placement />} />
         <Route path="study" element={<Study />} />

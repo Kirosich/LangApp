@@ -23,6 +23,7 @@ export default function Friends() {
   const [feed, setFeed] = useState(null);
   const [week, setWeek] = useState(null);
   const [duels, setDuels] = useState(null);
+  const [roomInvites, setRoomInvites] = useState([]);
 
   const load = () => api.getFriends().then(setData).catch((e) => setError(e.message));
   useEffect(() => {
@@ -30,6 +31,7 @@ export default function Friends() {
     api.getFriendsFeed().then(setFeed).catch(() => setFeed([]));
     api.getFriendsWeek().then(setWeek).catch(() => {});
     api.getDuels().then(setDuels).catch(() => setDuels([]));
+    api.getRoomInvites().then(setRoomInvites).catch(() => {});
   }, []);
 
   async function invite() {
@@ -72,6 +74,15 @@ export default function Friends() {
     }
   }
 
+  async function inviteToRoom(username) {
+    try {
+      const { id } = await api.createRoom(username);
+      navigate(`/room/${id}`);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function removeFriend(username) {
     if (!window.confirm('Убрать из друзей?')) return;
     await api.removeFriend(username).catch((e) => setError(e.message));
@@ -86,6 +97,13 @@ export default function Friends() {
       <h1 className="text-3xl font-bold tracking-tight">Friends</h1>
       <p className="text-sm text-neutral-400">Учить английский вместе: пригласи друга ссылкой — он заведёт свой аккаунт, и вы появитесь друг у друга здесь.</p>
       {error && <p className="text-sm text-red-400">{error}</p>}
+
+      {roomInvites.map((r) => (
+        <Link key={r.id} to={`/room/${r.id}`} className="block rounded-[22px] border border-teal-500/50 bg-teal-500/10 p-4">
+          <div className="font-semibold">🎮 {r.host_name} ждёт тебя в комнате</div>
+          <div className="text-sm text-neutral-400">Дуэль вживую — нажми, чтобы зайти</div>
+        </Link>
+      ))}
 
       <div className={`${card} flex items-center gap-3`}>
         <div className="min-w-0 flex-1">
@@ -149,7 +167,10 @@ export default function Friends() {
                 <span className="font-medium">{f.name}</span>
               </div>
               <span className="flex items-center gap-3">
-                <button onClick={() => challenge(f.username)} className="rounded-lg bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-300">
+                <button onClick={() => inviteToRoom(f.username)} className="rounded-lg bg-teal-500/15 px-2.5 py-1.5 text-xs font-medium text-teal-300" title="Дуэль вживую: оба одновременно">
+                  🎮 Комната
+                </button>
+                <button onClick={() => challenge(f.username)} className="rounded-lg bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-300" title="Дуэль в своё время">
                   ⚔️ Дуэль
                 </button>
                 <button onClick={() => removeFriend(f.username)} className="text-xs text-neutral-500 hover:text-red-400">

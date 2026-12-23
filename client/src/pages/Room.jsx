@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { api } from '../api/client';
+import Breadcrumbs from '../components/Breadcrumbs';
+
+// Live duel room: both players see the same question at the same moment
+// (the server's clock runs the game, the page just polls it). 8 s per
+// question, then the answer is shown; 1 point for a correct answer, +1 for
+// the faster of two correct ones.
+export default function Room() {
+  const { id } = useParams();
+  const [state, setState] = useState(null);
+  const [error, setError] = useState('');
+  const [picked, setPicked] = useState({}); // q -> choice, shown instantly before the poll confirms
+  const [shared, setShared] = useState(false);
+  const skew = useRef(0);
+  const [, tick] = useState(0);
+
+  useEffect(() => {
+    let stop = false;
+    async function poll() {
+      try {
+        const s = await api.getRoom(id);
+        skew.current = s.server_now - Date.now();
+        s.received = Date.now();
+        if (!stop) setState(s);
+      } catch (e) {
+        if (!stop) setError(e.message);
+      }
+    }
+    poll();
+    const t = setInterval(poll, 700);
+    const r = setInterval(() => tick((x) => x + 1), 100); // smooth countdown between polls
+    return () => {
+      stop = true;
+      clearInterval(t);
+      clearInterval(r);
+    };
+  }, [id]);
+
+  async function answer(q, choice) {
+    if (picked[q] !== undefined || state?.my_choice !== null) return;
+    setPicked((p) => ({ ...p, [q]: choice }));
+    api.answerRoom(id, q, choice).catch(() => {});
+  }
+
+  async function share() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: 'LangApp', text: 'Заходи в комнату — дуэль по английскому!', url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShared(true);
+      }
+    } catch {
+      // cancelled
+    }
+  }
+
+  const crumbs = <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Friends', to: '/friends' }, { label: 'Комната' }]} />;
+  const wrap = (children) => <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-5">{crumbs}{children}</div>;
+  if (error) return wrap(<p className="text-sm text-red-400">{error}</p>);
+  if (!state) return wrap(<p className="text-sm text-neutral-500">Загрузка…</p>);
+
+  const left = Math.max(0, (state.ms_left ?? 0) - (Date.now() - state.received));
+  const score = (
+    <div className="grid grid-cols-2 gap-3 text-center">
+      <div className="rounded-2xl border border-indigo-500/40 bg-indigo-500/10 py-2">
+        <div className="text-xs text-indigo-300">Ты</div>
+        <div className="text-2xl font-bold">{state.my_points ?? 0}</div>
+      </div>
+      <div className="rounded-2xl border border-neutral-800 bg-neutral-900 py-2">
+        <div className="text-xs text-neutral-400">{state.other_name}</div>
+        <div className="text-2xl font-bold">{state.their_points ?? 0}</div>
+      </div>
+    </div>
+  );
+
+  if (state.phase === 'expired') return wrap(<p className="text-neutral-400">Комната закрылась — {state.other_name} не зашёл(ла) за 15 минут. Позови ещё раз со страницы друзей.</p>);
+
+  if (state.phase === 'waiting')
+    return wrap(
+      <div className="space-y-4 text-center pt-6">
+        <div className="text-5xl">🎮</div>
+        <h1 className="text-2xl font-bold">Ждём {state.other_name}…</h1>
+        <p className="text-sm text-neutral-400">Игра начнётся, как только {state.other_name} откроет комнату. Приглашение уже ушло в Telegram, если он(а) подключил(а) бота.</p>
+        <button onClick={share} className="rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-medium">
+          {shared ? 'Ссылка скопирована ✓' : 'Отправить ссылку на комнату'}
+        </button>
+      </div>
+    );
+
+  if (state.phase === 'countdown')
+    return wrap(
+      <div className="text-center pt-16 space-y-3">
+        <div className="text-sm text-neutral-400">Против {state.other_name}</div>
+        <div className="text-8xl font-bold tabular-nums">{Math.max(1, Math.ceil(left / 1000))}</div>
+        <div className="text-sm text-neutral-500">10 слов · 8 секунд на каждое · быстрый верный ответ +1</div>
+      </div>
+    );
+
+  if (state.phase === 'done') {
+    const win = state.my_points > state.their_points;
+    const draw = state.my_points === state.their_points;
+    return wrap(
+      <>
+        <h1 className="text-3xl font-bold tracking-tight">{draw ? 'Ничья' : win ? 'Победа! 🎉' : `Победил(а) ${state.other_name}`}</h1>
+        {score}
+        <div className="rounded-[22px] border border-neutral-800 bg-neutral-900 p-4">
+          <h2 className="text-sm font-semibold text-neutral-400 mb-3">Разбор слов</h2>
+          <ul className="space-y-3">
+            {state.review.map((r, i) => (
+              <li key={i} className="text-sm">
+                <div className="text-neutral-400">{r.prompt}</div>
+                <div className="font-semibold">
+                  {r.correct}
+                  {r.fastest_me ? ' ⚡' : ''}
+                </div>
+                <div className="text-xs mt-0.5">
+                  <span className={r.mine === r.correct ? 'text-emerald-400' : 'text-red-400'}>ты: {r.mine ?? '—'}</span>
+                  <span className={`ml-3 ${r.theirs === r.correct ? 'text-emerald-400' : 'text-red-400'}`}>
+                    {state.other_name}: {r.theirs ?? '—'}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Link to="/friends" className="block text-center text-sm text-indigo-400">
+          ← К друзьям
+        </Link>
+      </>
+    );
+  }
+
+  // question / reveal
+  const q = state.q;
+  const mine = state.my_choice ?? picked[q] ?? null;
+  const reveal = state.phase === 'reveal';
+  return wrap(
+    <>
+      {score}
+      <div className="flex items-center justify-between text-sm text-neutral-400">
+        <span>
+          Вопрос {q + 1} / {state.total}
+        </span>
+        <span>{reveal ? 'ответ' : state.they_answered ? `${state.other_name} уже ответил(а)` : `${state.other_name} думает…`}</span>
+      </div>
+      {!reveal && (
+        <div className="h-1.5 rounded bg-neutral-800">
+          <div className="h-1.5 rounded bg-indigo-400 transition-[width] duration-100" style={{ width: `${(left / 8000) * 100}%` }} />
+        </div>
+      )}
+      <div className="rounded-[22px] border border-neutral-800 bg-neutral-900 p-6 text-center">
+        <div className="text-xs uppercase tracking-wide text-neutral-500 mb-2">Как по-английски?</div>
+        <div className="text-2xl font-semibold">{state.question.prompt}</div>
+      </div>
+      <div className="grid gap-2.5">
+        {state.question.options.map((o, i) => {
+          let cls = 'border-neutral-800 bg-neutral-900';
+          if (reveal && i === state.correct) cls = 'border-emerald-500 bg-emerald-500/15';
+          else if (reveal && i === mine) cls = 'border-red-500 bg-red-500/10';
+          else if (!reveal && i === mine) cls = 'border-indigo-500 bg-indigo-500/15';
+          return (
+            <button
+              key={o + i}
+              onClick={() => answer(q, i)}
+              disabled={reveal || mine !== null}
+              className={`rounded-xl border px-4 py-3.5 text-left text-base font-medium transition ${cls}`}
+            >
+              {o}
+              {reveal && i === state.their_choice && <span className="ml-2 text-xs text-neutral-400">← {state.other_name}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}

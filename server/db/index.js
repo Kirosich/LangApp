@@ -92,10 +92,36 @@ primaryDb.exec(`
     chat_id TEXT NOT NULL UNIQUE,
     linked_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+  -- The other direction (the main one): the user writes to the bot, the
+  -- bot replies with an app link carrying this token, opening it in
+  -- LangApp links that chat to whoever is logged in.
+  CREATE TABLE IF NOT EXISTS telegram_chat_tokens (
+    token TEXT PRIMARY KEY,
+    chat_id TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS telegram_link_codes (
     code TEXT PRIMARY KEY,
     username TEXT NOT NULL,
     expires_at TEXT NOT NULL
+  );
+  -- Live duel rooms: both play the same question at the same moment;
+  -- the server's clock decides which question is open.
+  CREATE TABLE IF NOT EXISTS live_rooms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    host TEXT NOT NULL,
+    guest TEXT NOT NULL,
+    questions_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    start_ms INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS live_answers (
+    room_id INTEGER NOT NULL,
+    username TEXT NOT NULL,
+    q INTEGER NOT NULL,
+    choice INTEGER NOT NULL,
+    at_ms INTEGER NOT NULL,
+    PRIMARY KEY (room_id, username, q)
   );
   -- The name friends see (the primary login is often just "admin").
   CREATE TABLE IF NOT EXISTS user_profiles (

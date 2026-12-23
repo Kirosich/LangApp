@@ -14,7 +14,7 @@ export const duelsRouter = Router();
 
 const QUESTIONS = 10;
 
-function buildQuestions() {
+export function buildQuestions() {
   const pool = db
     .prepare(`SELECT term, translation_ru, level FROM cards WHERE language = 'en' AND level IN ('A2', 'B1') AND translation_ru IS NOT NULL ORDER BY RANDOM() LIMIT 200`)
     .all();

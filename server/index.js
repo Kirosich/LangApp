@@ -25,6 +25,7 @@ import { writingRouter } from './routes/writing.js';
 import { friendsRouter, joinRouter } from './routes/friends.js';
 import { duelsRouter } from './routes/duels.js';
 import { telegramRouter } from './routes/telegram.js';
+import { roomsRouter } from './routes/rooms.js';
 import { placementRouter } from './routes/placement.js';
 import { appProgressRouter } from './routes/appProgress.js';
 import { startTelegramBot } from './telegram/bot.js';
@@ -75,6 +76,7 @@ app.use('/api/writing', writingRouter);
 app.use('/api/friends', friendsRouter);
 app.use('/api/duels', duelsRouter);
 app.use('/api/telegram', telegramRouter);
+app.use('/api/rooms', roomsRouter);
 app.use('/api/placement', placementRouter);
 app.use('/api/apps', appProgressRouter);
 
