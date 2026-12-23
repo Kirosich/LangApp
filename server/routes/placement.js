@@ -57,7 +57,11 @@ placementRouter.get('/batch', (req, res) => {
       prompt: maskedPrompt(c.translation_ru, c.term),
       theme: c.theme,
       hint: hintFor(c.term),
-      sentence: blankedSentence(c.term, c.example_sentence)
+      sentence: blankedSentence(c.term, c.example_sentence),
+      // Shown when the card is tapped (2026-12-23): a self-check, so even
+      // when you're sure you know it you can glance at the answer first.
+      term: c.term,
+      example: c.example_sentence
     }))
   );
 });

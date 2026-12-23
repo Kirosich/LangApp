@@ -118,6 +118,7 @@ function Round({ round, setRound, onFinish, language }) {
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [peekId, setPeekId] = useState(null); // card whose answer is shown on tap
   const drag = useRef(null);
   const card = round.cards[round.index];
 
@@ -200,7 +201,11 @@ function Round({ round, setRound, onFinish, language }) {
     setDragging(false);
     if (dx > SWIPE_THRESHOLD) decide(true);
     else if (dx < -SWIPE_THRESHOLD) decide(false);
-    else setDx(0);
+    else {
+      // A tap, not a swipe: show / hide the English word.
+      if (Math.abs(dx) < 8 && card) setPeekId((id) => (id === card.id ? null : card.id));
+      setDx(0);
+    }
   }
 
   if (!card) {
@@ -299,8 +304,18 @@ function Round({ round, setRound, onFinish, language }) {
             НЕ ЗНАЮ
           </span>
           <div className="text-2xl font-semibold">{card.prompt}</div>
-          <div className="font-mono text-xl tracking-widest text-neutral-300">{card.hint}</div>
-          {card.sentence && <div className="text-sm text-neutral-400 italic">{card.sentence}</div>}
+          {peekId === card.id && card.term ? (
+            <>
+              <div className="text-2xl font-semibold text-indigo-400">{card.term}</div>
+              {card.example && <div className="text-sm text-neutral-400 italic">{card.example}</div>}
+            </>
+          ) : (
+            <>
+              <div className="font-mono text-xl tracking-widest text-neutral-300">{card.hint}</div>
+              {card.sentence && <div className="text-sm text-neutral-400 italic">{card.sentence}</div>}
+              <div className="text-xs text-neutral-600">нажми, чтобы увидеть ответ</div>
+            </>
+          )}
         </div>
       )}
 
