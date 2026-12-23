@@ -135,6 +135,7 @@ export const api = {
   unlinkTelegram: () => apiFetch('/api/telegram/link', { method: 'DELETE' }),
   createDuel: (opponent) => apiFetch('/api/duels', { method: 'POST', body: JSON.stringify({ opponent }) }),
   getDuel: (id) => apiFetch(`/api/duels/${id}`),
+  deleteDuel: (id) => apiFetch(`/api/duels/${id}`, { method: 'DELETE' }),
   answerDuel: (id, answers, ms) => apiFetch(`/api/duels/${id}/answers`, { method: 'POST', body: JSON.stringify({ answers, ms }) }),
   addComment: (sharedId, body) => apiFetch(`/api/friends/feed/${sharedId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   deleteComment: (id) => apiFetch(`/api/friends/comments/${id}`, { method: 'DELETE' }),

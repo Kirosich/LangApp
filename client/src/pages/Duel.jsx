@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
@@ -16,11 +16,36 @@ export default function Duel() {
   const [answers, setAnswers] = useState([]);
   const [busy, setBusy] = useState(false);
   const started = useRef(null);
+  const navigate = useNavigate();
+  const saveKey = `duel-progress-${id}`;
 
   const load = () => api.getDuel(id).then(setDuel).catch((e) => setError(e.message));
   useEffect(() => {
     load();
+    // Leaving mid-game used to throw the answers away -- pick up where you
+    // stopped (the clock keeps counting from the first answer).
+    try {
+      const saved = JSON.parse(localStorage.getItem(saveKey) || 'null');
+      if (saved?.answers?.length) {
+        setAnswers(saved.answers);
+        setIndex(saved.answers.length);
+        started.current = saved.started;
+      }
+    } catch {
+      /* no storage -- start over */
+    }
   }, [id]);
+
+  async function cancel() {
+    if (!window.confirm(duel.by_me ? 'Отменить дуэль?' : 'Отказаться от дуэли?')) return;
+    try {
+      await api.deleteDuel(id);
+      try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
+      navigate('/friends');
+    } catch (e) {
+      setError(e.message);
+    }
+  }
 
   async function choose(i) {
     if (busy) return;
@@ -28,12 +53,14 @@ export default function Duel() {
     const next = [...answers, i];
     setAnswers(next);
     if (next.length < duel.questions.length) {
-      setIndex(index + 1);
+      try { localStorage.setItem(saveKey, JSON.stringify({ answers: next, started: started.current })); } catch { /* ignore */ }
+      setIndex(next.length);
       return;
     }
     setBusy(true);
     try {
       await api.answerDuel(id, next, Date.now() - started.current);
+      try { localStorage.removeItem(saveKey); } catch { /* ignore */ }
       await load();
     } catch (e) {
       setError(e.message);
@@ -48,7 +75,7 @@ export default function Duel() {
 
   // Playing
   if (duel.questions) {
-    const q = duel.questions[index];
+    const q = duel.questions[Math.min(index, duel.questions.length - 1)];
     return (
       <div className="px-5 pt-4 pb-6 max-w-lg mx-auto space-y-5">
         {crumbs}
@@ -78,6 +105,11 @@ export default function Duel() {
           ))}
         </div>
         <p className="text-xs text-neutral-500 text-center">Время тоже считается — при равном счёте побеждает быстрый.</p>
+        {index === 0 && (
+          <button onClick={cancel} className="block mx-auto text-xs text-neutral-500 hover:text-red-400">
+            {duel.by_me ? 'Отменить дуэль' : 'Отказаться'}
+          </button>
+        )}
       </div>
     );
   }

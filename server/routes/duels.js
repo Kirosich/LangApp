@@ -57,8 +57,17 @@ function summary(duel, me) {
   };
 }
 
+// Nobody played it in a week -- it's not a duel anymore, just clutter.
+function dropStale() {
+  primaryDb
+    .prepare(`DELETE FROM duels WHERE created_at < datetime('now', '-7 days')
+              AND NOT EXISTS (SELECT 1 FROM duel_results r WHERE r.duel_id = duels.id)`)
+    .run();
+}
+
 duelsRouter.get('/', (req, res) => {
   const me = req.authUser;
+  dropStale();
   const rows = primaryDb
     .prepare('SELECT * FROM duels WHERE challenger = ? OR opponent = ? ORDER BY created_at DESC, id DESC LIMIT 20')
     .all(me, me);
@@ -69,6 +78,14 @@ duelsRouter.post('/', (req, res) => {
   const me = req.authUser;
   const opponent = String(req.body?.opponent || '');
   if (!friendsOf(me).includes(opponent)) return res.status(400).json({ error: 'Вызвать можно только друга' });
+  // A second tap on «Дуэль» reopens the duel you haven't played yet
+  // instead of piling up another «Твой ход».
+  const open = primaryDb
+    .prepare(`SELECT d.id FROM duels d WHERE d.challenger = ? AND d.opponent = ?
+              AND NOT EXISTS (SELECT 1 FROM duel_results r WHERE r.duel_id = d.id AND r.username = ?)
+              ORDER BY d.id DESC LIMIT 1`)
+    .get(me, opponent, me);
+  if (open) return res.json({ id: open.id });
   const questions = buildQuestions();
   if (questions.length < QUESTIONS) return res.status(500).json({ error: 'Не хватает слов для дуэли' });
   const { lastInsertRowid } = primaryDb
@@ -120,4 +137,16 @@ duelsRouter.post('/:id/answers', (req, res) => {
     notifyUser(other, `⚔️ ${displayName(me)} сыграл(а) дуэль: ${theirs.score} : ${score} — ${verdict}`, `/duel/${duel.id}`);
   }
   res.json({ score, total: questions.length });
+});
+
+// Cancel (challenger) or decline (opponent) -- only while it's still your
+// move, so a finished result never disappears from under the other side.
+duelsRouter.delete('/:id', (req, res) => {
+  const me = req.authUser;
+  const duel = loadDuel(req.params.id, me);
+  if (!duel) return res.status(404).json({ error: 'Дуэль не найдена' });
+  if (resultOf(duel.id, me)) return res.status(409).json({ error: 'Ты уже сыграл(а) эту дуэль' });
+  primaryDb.prepare('DELETE FROM duel_results WHERE duel_id = ?').run(duel.id);
+  primaryDb.prepare('DELETE FROM duels WHERE id = ?').run(duel.id);
+  res.json({ ok: true });
 });
