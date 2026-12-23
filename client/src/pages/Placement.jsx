@@ -133,11 +133,10 @@ function Round({ round, setRound, onFinish, language }) {
       setLast({ card, result });
       recordCard();
       setRound((r) => ({ ...r, results: [...r.results, { id: card.id, prompt: card.prompt, ...result }] }));
-      if (known) {
-        setRound((r) => ({ ...r, index: r.index + 1 }));
-      } else {
-        setReveal(result);
-      }
+      // Both answers go straight to the next card (2026-12-23): the answer
+      // is a tap away on the card itself, so "не знаю" no longer stops on
+      // a separate reveal screen.
+      setRound((r) => ({ ...r, index: r.index + 1 }));
     } catch (e) {
       setError(e.message);
     } finally {
