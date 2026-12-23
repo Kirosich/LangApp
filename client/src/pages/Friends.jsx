@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
@@ -14,6 +14,7 @@ function inviteUrl(code) {
 }
 
 export default function Friends() {
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [fresh, setFresh] = useState(null);
@@ -21,12 +22,14 @@ export default function Friends() {
   const [nameDraft, setNameDraft] = useState(null);
   const [feed, setFeed] = useState(null);
   const [week, setWeek] = useState(null);
+  const [duels, setDuels] = useState(null);
 
   const load = () => api.getFriends().then(setData).catch((e) => setError(e.message));
   useEffect(() => {
     load();
     api.getFriendsFeed().then(setFeed).catch(() => setFeed([]));
     api.getFriendsWeek().then(setWeek).catch(() => {});
+    api.getDuels().then(setDuels).catch(() => setDuels([]));
   }, []);
 
   async function invite() {
@@ -57,6 +60,15 @@ export default function Friends() {
       setCopied(true);
     } catch {
       setError('Не получилось скопировать — выдели ссылку вручную');
+    }
+  }
+
+  async function challenge(username) {
+    try {
+      const { id } = await api.createDuel(username);
+      navigate(`/duel/${id}`);
+    } catch (e) {
+      setError(e.message);
     }
   }
 
@@ -136,13 +148,42 @@ export default function Friends() {
                 </span>
                 <span className="font-medium">{f.name}</span>
               </div>
-              <button onClick={() => removeFriend(f.username)} className="text-xs text-neutral-500 hover:text-red-400">
-                Убрать
-              </button>
+              <span className="flex items-center gap-3">
+                <button onClick={() => challenge(f.username)} className="rounded-lg bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-300">
+                  ⚔️ Дуэль
+                </button>
+                <button onClick={() => removeFriend(f.username)} className="text-xs text-neutral-500 hover:text-red-400">
+                  Убрать
+                </button>
+              </span>
             </li>
           ))}
         </ul>
       </div>
+
+      {duels?.length > 0 && (
+        <div className={card}>
+          <h2 className="text-sm font-semibold text-neutral-400 mb-3">Дуэли</h2>
+          <ul className="divide-y divide-neutral-800">
+            {duels.slice(0, 8).map((d) => {
+              const myTurn = d.my_score === null;
+              let status = myTurn ? 'Твой ход' : d.their_done ? `${d.my_score} : ${d.their_score}` : `${d.my_score}/${d.total} · ждём ход`;
+              return (
+                <li key={d.id}>
+                  <Link to={`/duel/${d.id}`} className="flex items-center justify-between py-3">
+                    <span className="text-sm">
+                      {d.by_me ? 'Ты → ' : ''}
+                      {d.other_name}
+                      {d.by_me ? '' : ' → тебе'}
+                    </span>
+                    <span className={`text-sm ${myTurn ? 'font-semibold text-indigo-400' : 'text-neutral-400'}`}>{status}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {data?.friends.length > 0 && week && (
         <div className={`${card} space-y-4`}>

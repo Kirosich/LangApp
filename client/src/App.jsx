@@ -34,6 +34,7 @@ import KnownWords from './pages/KnownWords';
 import More from './pages/More';
 import Writing from './pages/Writing';
 import Friends, { JoinPage } from './pages/Friends';
+import Duel from './pages/Duel';
 
 function ProtectedRoute({ children }) {
   const { authed } = useAuth();
@@ -70,6 +71,7 @@ function AppRoutes() {
         <Route path="challenges" element={<LifeChallenges />} />
         <Route path="writing" element={<Writing />} />
         <Route path="friends" element={<Friends />} />
+        <Route path="duel/:id" element={<Duel />} />
         <Route path="challenges/:slug" element={<LifeChallengeDetail />} />
         <Route path="placement" element={<Placement />} />
         <Route path="study" element={<Study />} />

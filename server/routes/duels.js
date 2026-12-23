@@ -1,0 +1,115 @@
+import { Router } from 'express';
+import { db, primaryDb } from '../db/index.js';
+import { friendsOf, displayName } from './friends.js';
+import { maskedPrompt } from '../utils/recallHint.js';
+import { shuffle } from '../utils/shuffle.js';
+
+// Duels (social stage 5): one friend challenges another; both get the same
+// 10 questions -- a Russian meaning, pick the English word out of four --
+// and play whenever they like. Results and the word-by-word review show
+// once both have played. Questions come from the challenger's deck content
+// (identical across users); the answer key never leaves the server.
+export const duelsRouter = Router();
+
+const QUESTIONS = 10;
+
+function buildQuestions() {
+  const pool = db
+    .prepare(`SELECT term, translation_ru, level FROM cards WHERE language = 'en' AND level IN ('A2', 'B1') AND translation_ru IS NOT NULL ORDER BY RANDOM() LIMIT 200`)
+    .all();
+  const picked = pool.slice(0, QUESTIONS);
+  return picked.map((c) => {
+    const distractors = shuffle(pool.filter((o) => o.term !== c.term && o.level === c.level)).slice(0, 3).map((o) => o.term);
+    const options = shuffle([c.term, ...distractors]);
+    return { prompt: maskedPrompt(c.translation_ru, c.term), options, answer: options.indexOf(c.term), translation: c.translation_ru };
+  });
+}
+
+function loadDuel(id, me) {
+  const duel = primaryDb.prepare('SELECT * FROM duels WHERE id = ?').get(id);
+  if (!duel || (duel.challenger !== me && duel.opponent !== me)) return null;
+  return duel;
+}
+
+function resultOf(duelId, username) {
+  const r = primaryDb.prepare('SELECT * FROM duel_results WHERE duel_id = ? AND username = ?').get(duelId, username);
+  return r ? { score: r.score, ms: r.ms, answers: JSON.parse(r.answers_json) } : null;
+}
+
+function summary(duel, me) {
+  const other = duel.challenger === me ? duel.opponent : duel.challenger;
+  const mine = resultOf(duel.id, me);
+  const theirs = resultOf(duel.id, other);
+  return {
+    id: duel.id,
+    created_at: duel.created_at,
+    by_me: duel.challenger === me,
+    other,
+    other_name: displayName(other),
+    my_score: mine?.score ?? null,
+    my_ms: mine?.ms ?? null,
+    // The opponent's score only once I've played too -- no peeking first.
+    their_done: Boolean(theirs),
+    their_score: mine && theirs ? theirs.score : null,
+    their_ms: mine && theirs ? theirs.ms : null,
+    total: QUESTIONS,
+  };
+}
+
+duelsRouter.get('/', (req, res) => {
+  const me = req.authUser;
+  const rows = primaryDb
+    .prepare('SELECT * FROM duels WHERE challenger = ? OR opponent = ? ORDER BY created_at DESC, id DESC LIMIT 20')
+    .all(me, me);
+  res.json(rows.map((d) => summary(d, me)));
+});
+
+duelsRouter.post('/', (req, res) => {
+  const me = req.authUser;
+  const opponent = String(req.body?.opponent || '');
+  if (!friendsOf(me).includes(opponent)) return res.status(400).json({ error: 'Вызвать можно только друга' });
+  const questions = buildQuestions();
+  if (questions.length < QUESTIONS) return res.status(500).json({ error: 'Не хватает слов для дуэли' });
+  const { lastInsertRowid } = primaryDb
+    .prepare('INSERT INTO duels (challenger, opponent, questions_json) VALUES (?, ?, ?)')
+    .run(me, opponent, JSON.stringify(questions));
+  res.json({ id: lastInsertRowid });
+});
+
+duelsRouter.get('/:id', (req, res) => {
+  const me = req.authUser;
+  const duel = loadDuel(req.params.id, me);
+  if (!duel) return res.status(404).json({ error: 'Дуэль не найдена' });
+  const questions = JSON.parse(duel.questions_json);
+  const mine = resultOf(duel.id, me);
+  if (!mine) {
+    // Not played yet: questions without the key.
+    return res.json({ ...summary(duel, me), questions: questions.map(({ prompt, options }) => ({ prompt, options })) });
+  }
+  const other = duel.challenger === me ? duel.opponent : duel.challenger;
+  const theirs = resultOf(duel.id, other);
+  res.json({
+    ...summary(duel, me),
+    review: questions.map((q, i) => ({
+      prompt: q.prompt,
+      translation: q.translation,
+      correct: q.options[q.answer],
+      mine: q.options[mine.answers[i]] ?? null,
+      theirs: theirs ? q.options[theirs.answers[i]] ?? null : null,
+    })),
+  });
+});
+
+duelsRouter.post('/:id/answers', (req, res) => {
+  const me = req.authUser;
+  const duel = loadDuel(req.params.id, me);
+  if (!duel) return res.status(404).json({ error: 'Дуэль не найдена' });
+  if (resultOf(duel.id, me)) return res.status(409).json({ error: 'Ты уже сыграл(а) эту дуэль' });
+  const questions = JSON.parse(duel.questions_json);
+  const answers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, questions.length).map((a) => (Number.isInteger(a) ? a : -1)) : [];
+  if (answers.length !== questions.length) return res.status(400).json({ error: 'Нужны ответы на все вопросы' });
+  const ms = Math.max(0, Math.min(Number(req.body?.ms) || 0, 3600_000));
+  const score = answers.reduce((s, a, i) => s + (a === questions[i].answer ? 1 : 0), 0);
+  primaryDb.prepare('INSERT INTO duel_results (duel_id, username, answers_json, score, ms) VALUES (?, ?, ?, ?, ?)').run(duel.id, me, JSON.stringify(answers), score, ms);
+  res.json({ score, total: questions.length });
+});
