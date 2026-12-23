@@ -143,6 +143,13 @@ export default function Friends() {
       </div>
 
       {data?.friends.length > 0 && (
+        <a href="/theory?tab=dialogues" className={`block ${card} hover:border-neutral-700`}>
+          <h2 className="text-sm font-semibold">🎙️ Созвон по ролям</h2>
+          <p className="text-xs text-neutral-500 mt-1">Выберите диалог, созвонитесь и разыграйте его: открой диалог → «С другом» → свою роль. Режим «своими словами» — лучшая тренировка речи.</p>
+        </a>
+      )}
+
+      {data?.friends.length > 0 && (
         <div className={card}>
           <h2 className="text-sm font-semibold text-neutral-400 mb-1">Письма друзей</h2>
           <p className="text-xs text-neutral-500 mb-3">Найди 1–2 ошибки и предложи, как сказать правильно, — это тренирует тебя не меньше, чем друга.</p>
