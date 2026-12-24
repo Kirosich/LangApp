@@ -30,6 +30,7 @@ button{font-family:inherit;cursor:pointer}
 </style>
 <header class="nav"><div class="nav-in" id="nav"></div></header>
 <main id="app" class="wrap"></main>
+<nav class="tabbar" id="tabbar" aria-label="Разделы"></nav>
 <style>
 .hero{border-radius:20px;overflow:hidden;background:linear-gradient(180deg,var(--hero1),var(--hero2));position:relative;padding:34px 24px 0;text-align:center;box-shadow:var(--shadow)}
 .hero h1{margin:0;font-size:38px;letter-spacing:-1px}
@@ -177,6 +178,42 @@ svg.lk{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;str
 .nosyncbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;padding:10px 14px;border-radius:12px;background:#130b43;color:#fff;font-size:13px;line-height:1.4;text-align:center;box-shadow:var(--shadow)}
 .nosyncbar a{color:#c9c2ff;text-decoration:underline}
 .nosync .wrap{padding-bottom:120px}.nosync .toasts{bottom:90px}
+.nb{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--prog);color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center}
+.rvi{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.rvi h3 a{color:var(--ink)}.rvi .chk{margin:0;font-size:14px}
+.rvup a{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:14px}
+.rvup a:last-child{border-bottom:0}.rvup a span{color:var(--muted);flex:none;font-size:13px}
+.qt{display:none}
+.tabbar{display:none}
+.mob-only{display:none}
+/* Телефон: нижнее меню-плитки вместо верхних ссылок, обзор без больших картинок и описаний. */
+@media (max-width:720px){
+ .desk-only{display:none!important}.mob-only{display:block}
+ .nav-in{padding:10px 16px;gap:12px;flex-wrap:nowrap}.nav a.l{display:none}.nav a.l.back{display:inline;font-size:13px;white-space:nowrap}.logo{font-size:19px}.pill{font-size:12px;padding:4px 10px}
+ .wrap{padding:16px 16px 100px}
+ .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;color:var(--muted);font-size:11px;font-weight:500}
+ .tabbar a.on{color:var(--brand);background:var(--soft)}
+ .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ .tabbar .nb{position:absolute;top:2px;left:calc(50% + 6px);margin:0}
+ .nosyncbar{bottom:calc(72px + env(safe-area-inset-bottom))}.nosync .wrap{padding-bottom:170px}
+ .toasts{bottom:calc(80px + env(safe-area-inset-bottom))}.nosync .toasts{bottom:calc(140px + env(safe-area-inset-bottom))}
+ .hero{padding:18px 16px 16px;border-radius:16px}.hero h1{font-size:24px}.hero p{display:none}.hero .rank{font-size:12px;padding:6px 12px;margin-top:8px}.heroimg{display:none}
+ .qt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+ .qt a{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow);min-width:0}
+ .qt a.due{border:2px solid var(--prog)}.qt b{font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.qt span{font-size:12px;color:var(--muted)}
+ .grid{gap:10px}
+ .g4.stats{grid-template-columns:repeat(4,1fr);margin-top:12px!important}.stats .card{padding:10px 6px;text-align:center}.stats b{font-size:20px}.stats b small{font-size:12px!important}.stats span{font-size:10px;line-height:1.2;display:block}
+ .grid.g3{grid-template-columns:1fr 1fr}
+ .wrap>h1{font-size:24px!important}
+ .plan a:nth-of-type(n+4){display:none}
+ a.trk{padding:12px;border-top-width:4px!important}.trk .trkimg,.trk>p{display:none}.trk .row{flex-direction:column;align-items:flex-start;gap:6px!important}.trk .tico{width:36px;height:36px;font-size:20px;border-radius:10px}.trk h3{font-size:14px;line-height:1.25}.trk .bar{margin-top:8px}
+ .g4.achs{grid-template-columns:1fr 1fr}.achs .ach{padding:10px;gap:8px}.achs .ach .ic{width:30px;height:30px;font-size:15px;border-radius:9px}.achs .ach b{font-size:12px;line-height:1.3}.achs .ach span{display:none}
+ h2{font-size:18px;margin:22px 0 10px}.card{padding:14px}
+ .exh h1{font-size:23px;min-width:0}.trkban{height:96px;border-radius:12px}.tico.big{width:48px;height:48px;font-size:26px}
+ .tabsnav{margin:10px 0 14px;gap:0;flex-wrap:nowrap;overflow-x:auto}.tabsnav a{padding:8px 10px;white-space:nowrap}
+ .exitem{padding:12px;gap:10px}
+}
 </style>
 <style>
 .g3{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
@@ -572,6 +609,11 @@ function rvKind(id){if(NOREV.indexOf(id)>=0)return 'no';var t=SUP[id];if(t&&stat
 function rvDue(id){var r=state.rv[id];return r&&r.due?r.due:today();}
 function dueList(){return EX.filter(function(e){return state.s[e.id]==='done'&&rvKind(e.id)==='rv'&&rvDue(e.id)<=today();})
  .sort(function(x,y){var a=rvDue(x.id),b=rvDue(y.id);return a<b?-1:a>b?1:((state.rv[x.id]||{}).n||0)-((state.rv[y.id]||{}).n||0);});}
+/* Сегодняшняя порция: не больше RV_PER_DAY повторений за день, уже сделанные сегодня тоже считаются —
+   иначе после трёх оценок сразу всплывали бы следующие. */
+function rvToday(){var l=dueList(),t=today(),done=Object.keys(state.rv).filter(function(k){return EXI[k]&&state.rv[k].last===t;}).length,n=Math.max(0,RV_PER_DAY-done);
+ return{now:l.slice(0,n),wait:l.length-Math.min(n,l.length),done:done};}
+function upcoming(){return EX.filter(function(e){return state.s[e.id]==='done'&&rvKind(e.id)==='rv'&&rvDue(e.id)>today();}).sort(function(x,y){var a=rvDue(x.id),b=rvDue(y.id);return a<b?-1:a>b?1:0;});}
 function schedule(id,ok){var r=state.rv[id]||{n:-1,c:0};var n=ok?Math.min(Math.max(r.n+1,1),RVI.length-1):0;
  state.rv[id]={n:n,due:addDays(RVI[n]),c:r.c+(ok===null?0:1),last:ok===null?r.last:today()};touch('r:'+id);}
 /* ---------- утилиты ---------- */
@@ -625,8 +667,12 @@ function nextOf(t){var r=null;
  return r;}
 function legend(){return '<div class="leg"><span><i class="dot done sm">✓</i> Выполнено</span><span><i class="dot prog sm"></i> В процессе</span><span><i class="dot avail sm"></i> Доступно</span><span><i class="dot locked sm">'+LOCK+'</i> Закрыто</span></div>';}
 function navHTML(r){var s=stats();var cur=RANKS[s.rank][0];
- var ls=[['overview','Обзор'],['practice','Все упражнения'],['about','О пути']];
- return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+'</a>';}).join('')+'<span class="sp"></span><a class="l" href="/learn">← LangApp</a><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
+ var ls=[['overview','Обзор'],['review','Повторение'],['practice','Все упражнения'],['about','О пути']],n=rvToday().now.length;
+ return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+(x[0]==='review'&&n?'<span class="nb">'+n+'</span>':'')+'</a>';}).join('')+'<span class="sp"></span><a class="l back" href="/learn">← LangApp</a><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
+var TABI={overview:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
+ practice:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
+function tabbarHTML(r){var cur=r.indexOf('ex-')===0||r==='practice'?'practice':r==='review'||r==='about'?r:'overview',n=rvToday().now.length;
+ return [['overview','Обзор'],['review','Повторить'],['practice','Упражнения'],['about','О пути']].map(function(x){return '<a class="'+(cur===x[0]?'on':'')+'" href="#'+x[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TABI[x[0]]+'</svg>'+x[1]+(x[0]==='review'&&n?'<span class="nb">'+n+'</span>':'')+'</a>';}).join('');}
 function hero(s){
  var cur=RANKS[s.rank],nx=s.next;var pct=nx?Math.round((s.xp-cur[1])/(nx[1]-cur[1])*100):100;
  return '<section class="hero"><h1>Твой путь</h1><p>Гитара: от основ до своих песен</p><div class="rank">Ранг: '+cur[0]+(nx?' · до «'+nx[0]+'» ещё '+(nx[1]-s.xp)+' XP':' · максимум')+'</div><div style="max-width:320px;margin:0 auto"><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
@@ -639,10 +685,19 @@ function notify(p){var n=snap();var m=[];var g=n.s.xp-p.s.xp;if(g>0)m.push(['+'+
  ACH.forEach(function(a){if(n.a.indexOf(a.id)>=0&&p.a.indexOf(a.id)<0)m.push(['Достижение: '+a.t+' '+a.i,a.d]);});
  var box=document.getElementById('toasts');if(!box||!m.length)return;
  m.forEach(function(x,i){var d=document.createElement('div');d.className='toast';d.innerHTML='<b>'+esc(x[0])+'</b>'+(x[1]?esc(x[1]):'');box.appendChild(d);setTimeout(function(){d.remove();},4200+i*300);});}
-function rvBlock(){var l=dueList();if(!l.length)return '';
- return '<div class="next rvb"><p class="muted" style="font-size:13px;margin:0 0 6px">Повторить пройденное ('+Math.min(l.length,RV_PER_DAY)+' × 2–3 мин):</p>'+l.slice(0,RV_PER_DAY).map(function(e){var late=daysSince(rvDue(e.id));
+function rvBlock(){var q=rvToday(),l=q.now;if(!l.length)return '';
+ return '<div class="next rvb desk-only"><p class="muted" style="font-size:13px;margin:0 0 6px">Повторить пройденное ('+l.length+' × 2–3 мин, <a href="#review">все повторения</a>):</p>'+l.map(function(e){var late=daysSince(rvDue(e.id));
   return '<a href="#ex-'+e.id+'"><b>🔁 '+esc(e.t)+'</b><br><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+(late>0?' · ждёт '+late+' дн.':'')+'</span></a>';}).join('')+
-  (l.length>RV_PER_DAY?'<p class="muted" style="font-size:12px;margin:0 0 8px">Остальные '+(l.length-RV_PER_DAY)+' подождут до следующих дней.</p>':'')+'</div>';}
+  (q.wait?'<p class="muted" style="font-size:12px;margin:0 0 8px">Остальные '+q.wait+' подождут до следующих дней.</p>':'')+'</div>';}
+function review(){var q=rvToday(),up=upcoming(),o='<h1 style="margin:0 0 4px">Повторение</h1><p class="muted" style="margin-top:0;max-width:720px">Пройди чекпоинт ещё раз, 2–3 минуты на каждое. Чисто — следующее повторение будет реже, нет — вернётся завтра.</p>';
+ if(!q.now.length)o+='<div class="card"><h3>'+(q.done?'На сегодня всё повторено ✓':'Сегодня повторять нечего ✓')+'</h3><p class="muted" style="margin:0;font-size:14px">'+(q.wait?'Ещё '+q.wait+' в очереди — придут в следующие дни. ':'')+(up.length?'Следующее по плану — '+fmtD(rvDue(up[0].id))+': '+esc(up[0].t)+'.':q.wait?'':'Повторения появятся, когда отметишь упражнения выполненными.')+'</p></div>';
+ else{o+=q.now.map(function(e){var late=daysSince(rvDue(e.id)),r=state.rv[e.id];
+   return '<div class="card rvi rvcard due"><div><h3><a href="#ex-'+e.id+'">🔁 '+esc(e.t)+'</a></h3><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+' · '+esc(CI[e.c].t)+(late>0?' · ждёт '+late+' дн.':'')+(r&&r.c?' · повторений: '+r.c:'')+'</span></div>'+
+    '<p class="chk"><b>Чекпоинт:</b> '+esc(e.check)+'</p><div class="row"><button class="btn ok mini" data-act="rv-ok" data-id="'+e.id+'">Получилось чисто</button><button class="btn ghost mini" data-act="rv-bad" data-id="'+e.id+'">Не получилось</button><a class="btn ghost mini" href="#ex-'+e.id+'">Открыть →</a></div></div>';}).join('');
+  if(q.wait)o+='<p class="muted" style="font-size:13px">Ещё '+q.wait+' в очереди — придут в следующие дни.</p>';}
+ if(q.done)o+='<p class="muted" style="font-size:13px">Сегодня повторено: '+q.done+'.</p>';
+ if(up.length)o+='<h2>Скоро</h2><div class="card rvup">'+up.slice(0,15).map(function(e){return '<a href="#ex-'+e.id+'"><b style="font-weight:500">'+esc(e.t)+'</b><span>'+fmtD(rvDue(e.id))+'</span></a>';}).join('')+(up.length>15?'<p class="muted" style="font-size:12px;margin:8px 0 0">И ещё '+(up.length-15)+'.</p>':'')+'</div>';
+ return o;}
 function overview(){
  var s=stats();
  var doneTodayList=state.daily.d===today()?state.daily.c:[0,0,0,0];
@@ -650,19 +705,21 @@ function overview(){
  var cont=null;nexts.forEach(function(e){if(!cont&&st(e.id)==='prog')cont=e;});if(!cont)cont=nexts[0]||null;
  var pctAll=Math.round(s.done/EX.length*100);
  var msg=pctAll<10?'Ты в начале пути: разгоняйся 🚀':pctAll<35?'Набираешь обороты! 🚀':pctAll<70?'Уже на полпути, держи темп 🎸':'Финишная прямая 🏆';
- var o=hero(s);
- o+='<div class="grid g4" style="margin-top:20px">'+
+ var o=hero(s),rq=rvToday();
+ o+='<div class="qt"><a href="#review" class="'+(rq.now.length?'due':'')+'"><span>🔁 Повторение</span><b>'+(rq.now.length?rq.now.length+' на сегодня':'Всё повторено ✓')+'</b></a>'+
+  (cont?'<a href="#ex-'+cont.id+'"><span>▶ Продолжить</span><b>'+esc(cont.t)+'</b></a>':'<a href="#practice"><span>📋 Упражнения</span><b>Все упражнения</b></a>')+'</div>';
+ o+='<div class="grid g4 stats" style="margin-top:20px">'+
   '<div class="card stat"><b>'+s.done+'<small style="font-size:16px;color:var(--muted)">/'+EX.length+'</small></b><span>упражнений выполнено</span></div>'+
   '<div class="card stat"><b>'+s.learnt+'</b><span>тем изучено</span></div>'+
   '<div class="card stat"><b>'+s.mast+'</b><span>тем освоено</span></div>'+
   '<div class="card stat"><b>'+s.streak+'</b><span>дней подряд</span></div></div>';
- o+='<div class="card cont" style="margin-top:20px"><div class="banner"><div style="flex:1;min-width:240px"><h3>'+msg+'</h3><p class="muted" style="margin:4px 0 0">'+pctAll+'% всего пути пройдено</p></div>'+(cont?'<a class="btn" href="#ex-'+cont.id+'">Продолжить: '+esc(cont.t)+'</a>':'')+'</div></div>';
- o+='<div class="hexes">'+RANKS.map(function(r,i){return '<div class="hx'+(i<=s.rank?' on':'')+(i===s.rank?' cur':'')+'"><i>'+(i<=s.rank?'★':'🔒')+'</i>'+r[0]+'<span style="font-weight:400">'+r[1]+' XP</span></div>';}).join('')+'</div>';
+ o+='<div class="card cont desk-only" style="margin-top:20px"><div class="banner"><div style="flex:1;min-width:240px"><h3>'+msg+'</h3><p class="muted" style="margin:4px 0 0">'+pctAll+'% всего пути пройдено</p></div>'+(cont?'<a class="btn" href="#ex-'+cont.id+'">Продолжить: '+esc(cont.t)+'</a>':'')+'</div></div>';
+ o+='<div class="hexes desk-only">'+RANKS.map(function(r,i){return '<div class="hx'+(i<=s.rank?' on':'')+(i===s.rank?' cur':'')+'"><i>'+(i<=s.rank?'★':'🔒')+'</i>'+r[0]+'<span style="font-weight:400">'+r[1]+' XP</span></div>';}).join('')+'</div>';
  o+='<h2>Направления</h2><div class="grid g3">'+TRK.map(function(t){var q=tst(t.id);return '<a class="card trk" href="#t-'+t.id+'" style="border-top:5px solid '+t.col+'"><img class="trkimg" src="img/'+t.id+'.jpg" alt="" loading="lazy"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="tico">'+t.e+'</span><div><h3 style="margin:0">'+esc(t.t)+'</h3><span class="muted" style="font-size:12px">'+q.d+' из '+q.n+' упражнений</span></div></div><p class="muted" style="font-size:13px;margin:10px 0 8px">'+esc(t.d)+'</p><div class="bar" style="min-width:0"><i style="width:'+q.pct+'%;background:'+t.col+'"></i></div></a>';}).join('')+'</div>';
- o+='<div class="grid g2" style="margin-top:20px"><div class="card next"><h3>Дальше по плану</h3>'+(nexts.length?nexts.map(function(e){return '<a href="#ex-'+e.id+'"><b>'+esc(e.t)+'</b><br><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+' · '+esc(CI[e.c].t)+'</span></a>';}).join(''):'<p class="muted">Все доступные упражнения выполнены.</p>')+'</div>'+
+ o+='<div class="grid g2" style="margin-top:20px"><div class="card next plan"><h3>Дальше по плану</h3>'+(nexts.length?nexts.map(function(e){return '<a href="#ex-'+e.id+'"><b>'+esc(e.t)+'</b><br><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+' · '+esc(CI[e.c].t)+'</span></a>';}).join(''):'<p class="muted">Все доступные упражнения выполнены.</p>')+'</div>'+
   '<div class="card todo"><h3>Занятие на сегодня</h3>'+rvBlock()+DAILY.map(function(t,i){return '<label><input type="checkbox" data-act="daily" data-i="'+i+'"'+(doneTodayList[i]?' checked':'')+'> <span>'+esc(t)+'</span></label>';}).join('')+'<p class="muted" style="font-size:12px;margin:6px 0 0">Любая отметка засчитывает день в серии.</p></div></div>';
  o+='<h2>Серия занятий</h2><div class="card"><div class="heat">'+heat()+'</div><p class="muted" style="font-size:13px;margin:10px 0 0">Последние 5 недель · '+s.streak+' дн. подряд · всего '+state.days.length+' дн.</p></div>';
- o+='<h2>Достижения</h2><div class="grid g4">'+ACH.map(function(a){var on=a.f(s);return '<div class="card ach'+(on?' on':'')+'"><div class="ic">'+a.i+'</div><div><b>'+esc(a.t)+'</b><span>'+esc(a.d)+'</span></div></div>';}).join('')+'</div>';
+ o+='<h2>Достижения</h2><div class="grid g4 achs">'+ACH.map(function(a){var on=a.f(s);return '<div class="card ach'+(on?' on':'')+'"><div class="ic">'+a.i+'</div><div><b>'+esc(a.t)+'</b><span>'+esc(a.d)+'</span></div></div>';}).join('')+'</div>';
  return o;}
 function trHead(t,sub){var T=TRI[t],q=tst(t);var tabs=[['','Обзор'],['learn','Дерево навыков'],['practice','Практика']];
  return '<a class="crumb" href="#overview">← Все направления</a><img class="trkban" src="img/'+t+'.jpg" alt=""><div class="exh"><span class="tico big">'+T.e+'</span><h1>'+esc(T.t)+'</h1><span class="chip">'+q.d+' из '+q.n+'</span></div><p class="muted" style="max-width:720px;margin-top:0">'+esc(T.d)+'</p><div class="tabsnav">'+tabs.map(function(x){return '<a class="'+(sub===x[0]?'on':'')+'" href="#t-'+t+(x[0]?'-'+x[0]:'')+'">'+x[1]+'</a>';}).join('')+'</div>';}
@@ -908,17 +965,18 @@ document.addEventListener('focusin',function(ev){var a=ev.target.closest&&ev.tar
 window.addEventListener('scroll',hideTip,{passive:true});window.addEventListener('hashchange',hideTip);
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')hideTip();});
 /* ---------- роутер ---------- */
-var app=document.getElementById('app'),navEl=document.getElementById('nav');
+var app=document.getElementById('app'),navEl=document.getElementById('nav'),tabEl=document.getElementById('tabbar');
 function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
  if(h.indexOf('ex-')===0)html=exercise(h.slice(3));
  else if(h.indexOf('topic-')===0)html=topic(h.slice(6));
  else if(h.indexOf('t-')===0){var pp=h.split('-'),tt=pp[1],sub=pp[2]||'';html=!TRI[tt]?overview():sub==='learn'?learn(tt):sub==='practice'?practice(tt):trOverview(tt);}
  else if(h==='practice')html=practice(null);
  else if(h==='about')html=about();
+ else if(h==='review')html=review();
  else html=overview();
  /* Перерисовка может прийти с сервера посреди ввода — не теряем фокус и курсор. */
  var ae=document.activeElement,fid=ae&&ae.id,sel=null;try{if(fid&&ae.selectionStart!=null)sel=[ae.selectionStart,ae.selectionEnd];}catch(e){}
- navEl.innerHTML=navHTML(h);app.innerHTML=html+'<p class="save" id="saveinfo">'+esc(saveInfo)+'</p>';
+ navEl.innerHTML=navHTML(h);tabEl.innerHTML=tabbarHTML(h);app.innerHTML=html+'<p class="save" id="saveinfo">'+esc(saveInfo)+'</p>';
  if(fid){var fe=document.getElementById(fid);if(fe){fe.focus({preventScroll:true});if(sel)try{fe.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
  if(h.indexOf('t-')===0&&h.split('-')[2]==='learn')drawEdges();
  refreshBtns();}
