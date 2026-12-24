@@ -184,6 +184,12 @@ svg.lk{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;str
 .rvup a{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:14px}
 .rvup a:last-child{border-bottom:0}.rvup a span{color:var(--muted);flex:none;font-size:13px}
 .qt{display:none}
+.dly{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.dly input{margin:12px 0 0;accent-color:var(--brand);width:18px;height:18px;flex:none;cursor:pointer}
+.dly>a,.dly>span{flex:1;display:flex;flex-direction:column;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:14px;line-height:1.35}
+.dly>a:hover{border-color:var(--brand)}.dly small{color:var(--brand);font-size:12px;margin-top:2px}
+.dly.on>a span,.dly.on>span{text-decoration:line-through;color:var(--muted)}
+.dlyb{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px;border:2px solid var(--brand);background:var(--soft)}.dlyb.on{border-color:var(--done)}
 .tabbar{display:none}
 .mob-only{display:none}
 /* Телефон: нижнее меню-плитки вместо верхних ссылок, обзор без больших картинок и описаний. */
@@ -698,11 +704,25 @@ function review(){var q=rvToday(),up=upcoming(),o='<h1 style="margin:0 0 4px">П
  if(q.done)o+='<p class="muted" style="font-size:13px">Сегодня повторено: '+q.done+'.</p>';
  if(up.length)o+='<h2>Скоро</h2><div class="card rvup">'+up.slice(0,15).map(function(e){return '<a href="#ex-'+e.id+'"><b style="font-weight:500">'+esc(e.t)+'</b><span>'+fmtD(rvDue(e.id))+'</span></a>';}).join('')+(up.length>15?'<p class="muted" style="font-size:12px;margin:8px 0 0">И ещё '+(up.length-15)+'.</p>':'')+'</div>';
  return o;}
+/* Куда ведёт каждый пункт «Занятия на сегодня»: разминка — самое продвинутое из уже
+   играющихся упражнений хроматики/скорости, приём — текущее упражнение, песня — первое
+   повторение на сегодня или следующее упражнение другого направления, слух — упражнение слуха. */
+function warm(ch){for(var i=0;i<ch.length;i++){var z=st(ch[i]);if(z==='done'||z==='prog')return ch[i];}
+ for(i=ch.length-1;i>=0;i--)if(st(ch[i])==='avail')return ch[i];return null;}
+function contEx(){var nexts=TRK.map(function(t){return nextOf(t.id);}).filter(Boolean),c=null;nexts.forEach(function(e){if(!c&&st(e.id)==='prog')c=e;});return {c:c||nexts[0]||null,nexts:nexts};}
+function dailyTargets(){var k=contEx(),c=k.c,rv=rvToday().now[0],other=k.nexts.filter(function(e){return !c||CI[e.c].tr!==CI[c.c].tr;})[0];
+ return [warm(['t-sp2','t-sp1','t-chrom','t-alt2','t-alt1']),c?c.id:null,rv?rv.id:other?other.id:null,warm(['s-pick','s-int','s-maj-min'])];}
+function dailyDone(i){return state.daily.d===today()&&!!state.daily.c[i];}
+function dailyHTML(){var tg=dailyTargets();return DAILY.map(function(t,i){var id=tg[i],on=dailyDone(i);
+ return '<div class="dly'+(on?' on':'')+'"><input type="checkbox" data-act="daily" data-i="'+i+'" aria-label="'+esc(t)+'"'+(on?' checked':'')+'>'+
+  (id?'<a href="#ex-'+id+'~d'+i+'"><span>'+esc(t)+'</span><small>→ '+esc(EXI[id].t)+'</small></a>':'<span>'+esc(t)+'</span>')+'</div>';}).join('');}
+function dailyBanner(id,i){if(!(i>=0&&i<DAILY.length))return '';var on=dailyDone(i);
+ return '<div class="card dlyb'+(on?' on':'')+'"><div style="flex:1;min-width:200px"><span class="muted" style="font-size:12px">Занятие на сегодня · '+(i+1)+' из '+DAILY.length+'</span><b style="display:block">'+esc(DAILY[i])+'</b></div>'+
+  (on?'<span class="chip done">✓ Отмечено</span><a class="btn ghost mini" href="#overview">← К занятию</a>':'<button class="btn ok" data-act="daily-done" data-i="'+i+'">Отметить выполненным ✓</button>')+'</div>';}
 function overview(){
  var s=stats();
  var doneTodayList=state.daily.d===today()?state.daily.c:[0,0,0,0];
- var nexts=TRK.map(function(t){return nextOf(t.id);}).filter(Boolean);
- var cont=null;nexts.forEach(function(e){if(!cont&&st(e.id)==='prog')cont=e;});if(!cont)cont=nexts[0]||null;
+ var k=contEx(),nexts=k.nexts,cont=k.c;
  var pctAll=Math.round(s.done/EX.length*100);
  var msg=pctAll<10?'Ты в начале пути: разгоняйся 🚀':pctAll<35?'Набираешь обороты! 🚀':pctAll<70?'Уже на полпути, держи темп 🎸':'Финишная прямая 🏆';
  var o=hero(s),rq=rvToday();
@@ -717,7 +737,7 @@ function overview(){
  o+='<div class="hexes desk-only">'+RANKS.map(function(r,i){return '<div class="hx'+(i<=s.rank?' on':'')+(i===s.rank?' cur':'')+'"><i>'+(i<=s.rank?'★':'🔒')+'</i>'+r[0]+'<span style="font-weight:400">'+r[1]+' XP</span></div>';}).join('')+'</div>';
  o+='<h2>Направления</h2><div class="grid g3">'+TRK.map(function(t){var q=tst(t.id);return '<a class="card trk" href="#t-'+t.id+'" style="border-top:5px solid '+t.col+'"><img class="trkimg" src="img/'+t.id+'.jpg" alt="" loading="lazy"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="tico">'+t.e+'</span><div><h3 style="margin:0">'+esc(t.t)+'</h3><span class="muted" style="font-size:12px">'+q.d+' из '+q.n+' упражнений</span></div></div><p class="muted" style="font-size:13px;margin:10px 0 8px">'+esc(t.d)+'</p><div class="bar" style="min-width:0"><i style="width:'+q.pct+'%;background:'+t.col+'"></i></div></a>';}).join('')+'</div>';
  o+='<div class="grid g2" style="margin-top:20px"><div class="card next plan"><h3>Дальше по плану</h3>'+(nexts.length?nexts.map(function(e){return '<a href="#ex-'+e.id+'"><b>'+esc(e.t)+'</b><br><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+' · '+esc(CI[e.c].t)+'</span></a>';}).join(''):'<p class="muted">Все доступные упражнения выполнены.</p>')+'</div>'+
-  '<div class="card todo"><h3>Занятие на сегодня</h3>'+rvBlock()+DAILY.map(function(t,i){return '<label><input type="checkbox" data-act="daily" data-i="'+i+'"'+(doneTodayList[i]?' checked':'')+'> <span>'+esc(t)+'</span></label>';}).join('')+'<p class="muted" style="font-size:12px;margin:6px 0 0">Любая отметка засчитывает день в серии.</p></div></div>';
+  '<div class="card todo"><h3>Занятие на сегодня <span class="muted" style="font-weight:500;font-size:13px">'+doneTodayList.filter(Boolean).length+'/'+DAILY.length+'</span></h3>'+rvBlock()+dailyHTML()+'<p class="muted" style="font-size:12px;margin:6px 0 0">Нажми на пункт — откроется упражнение, там и отметишь. Любая отметка засчитывает день в серии.</p></div></div>';
  o+='<h2>Серия занятий</h2><div class="card"><div class="heat">'+heat()+'</div><p class="muted" style="font-size:13px;margin:10px 0 0">Последние 5 недель · '+s.streak+' дн. подряд · всего '+state.days.length+' дн.</p></div>';
  o+='<h2>Достижения</h2><div class="grid g4 achs">'+ACH.map(function(a){var on=a.f(s);return '<div class="card ach'+(on?' on':'')+'"><div class="ic">'+a.i+'</div><div><b>'+esc(a.t)+'</b><span>'+esc(a.d)+'</span></div></div>';}).join('')+'</div>';
  return o;}
@@ -753,9 +773,9 @@ function practice(t){curBase=t?trEx(t):EX;
  var head=t?trHead(t,'practice'):'<h1 style="margin:0 0 4px">Все упражнения</h1><p class="muted" style="margin-top:0">Новые упражнения открываются по мере прохождения предыдущих.</p>';
  return head+'<input class="search" id="q" placeholder="Поиск по названию" value="'+esc(query)+'"><div class="filters" id="filters">'+F.map(function(f){return '<button class="fbtn'+(filt===f[0]?' on':'')+'" data-act="filt" data-v="'+f[0]+'">'+f[1]+' <em>'+cnt[f[0]]+'</em></button>';}).join('')+'</div><div id="plist">'+plist()+'</div>';}
 function plist(){var q=query.trim().toLowerCase();var l=curBase.filter(function(e){return (filt==='all'||st(e.id)===filt)&&(!q||e.t.toLowerCase().indexOf(q)>=0);});return l.length?l.map(exitem).join(''):'<p class="muted">Ничего не найдено.</p>';}
-function exercise(id){var e=EXI[id];if(!e)return '<p>Упражнение не найдено.</p>';
+function exercise(id,di){var e=EXI[id];if(!e)return '<p>Упражнение не найдено.</p>';
  var s=st(id),c=CI[e.c];var best=state.bpm[id];var hist=state.hist.filter(function(h){return h.id===id;}).slice(-5).reverse();
- var o='<a class="crumb" href="#topic-'+c.id+'">← '+esc(TRI[c.tr].t)+' · '+esc(c.t)+'</a><div class="exh"><h1>'+esc(e.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span><span class="chip">+'+e.d*10+' XP</span></div></div><p style="max-width:720px">'+esc(e.desc)+'</p>';
+ var o='<a class="crumb" href="#topic-'+c.id+'">← '+esc(TRI[c.tr].t)+' · '+esc(c.t)+'</a><div class="exh"><h1>'+esc(e.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip d'+e.d+'">'+DIFF[e.d]+'</span><span class="chip">+'+e.d*10+' XP</span></div></div><p style="max-width:720px">'+esc(e.desc)+'</p>'+dailyBanner(id,di);
  if(s==='locked'){o+='<div class="card"><h3>Сначала выполни</h3>'+e.req.filter(function(r){return state.s[r]!=='done';}).map(function(r){return '<a href="#ex-'+r+'" style="display:block;margin:6px 0">→ '+esc(EXI[r].t)+'</a>';}).join('')+'</div>';return o;}
  o+=videoHTML(e)+(demoUnder(e)?'':demoHTML(e));
  o+='<h2>Как делать</h2><ol class="steps">'+e.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol><div class="check"><b>Чекпоинт:</b> '+esc(e.check)+'</div>';
@@ -967,7 +987,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')hideTip();
 /* ---------- роутер ---------- */
 var app=document.getElementById('app'),navEl=document.getElementById('nav'),tabEl=document.getElementById('tabbar');
 function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
- if(h.indexOf('ex-')===0)html=exercise(h.slice(3));
+ if(h.indexOf('ex-')===0){var xp=h.slice(3).split('~d');html=exercise(xp[0],xp.length>1?parseInt(xp[1],10):-1);}
  else if(h.indexOf('topic-')===0)html=topic(h.slice(6));
  else if(h.indexOf('t-')===0){var pp=h.split('-'),tt=pp[1],sub=pp[2]||'';html=!TRI[tt]?overview():sub==='learn'?learn(tt):sub==='practice'?practice(tt):trOverview(tt);}
  else if(h==='practice')html=practice(null);
@@ -995,11 +1015,13 @@ document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[
  else if(a==='demo')playDemo(b.getAttribute('data-v'));
  else if(a==='video'){var vid=b.getAttribute('data-v'),fr=document.createElement('div');fr.className='vfr';fr.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&rel=0" title="Видео" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';b.replaceWith(fr);}
  else if(a==='bpm'){var bi=document.getElementById('bpmin');var nv=Math.min(260,Math.max(30,(parseInt(bi.value,10)||M.bpm)+parseInt(b.getAttribute('data-v'),10)));bi.value=nv;M.bpm=nv;metroBpm[bi.getAttribute('data-id')]=nv;}
+ else if(a==='daily-done'){setDaily(parseInt(b.getAttribute('data-i'),10),true);setSave('Отмечено в занятии на сегодня');}
  else if(a==='filt'){filt=b.getAttribute('data-v');render();}});
 document.addEventListener('change',function(ev){var t=ev.target;
  if(t.getAttribute('data-act')==='mmode'){metroMode=t.value;lsSet('gitarism-metro',metroMode);}
  else if(t.getAttribute('data-act')==='key'){viewKey[t.getAttribute('data-id')]=parseInt(t.value,10);render();}
- else if(t.getAttribute('data-act')==='daily'){var p=snap();var i=parseInt(t.getAttribute('data-i'),10);if(state.daily.d!==today())state.daily={d:today(),c:[0,0,0,0]};state.daily.c[i]=t.checked?1:0;touch('daily');if(t.checked)markDay();save();render();notify(p);}});
+ else if(t.getAttribute('data-act')==='daily')setDaily(parseInt(t.getAttribute('data-i'),10),t.checked);});
+function setDaily(i,on){var p=snap();if(state.daily.d!==today())state.daily={d:today(),c:[0,0,0,0]};state.daily.c[i]=on?1:0;touch('daily');if(on)markDay();save();render();notify(p);}
 document.addEventListener('input',function(ev){var t=ev.target;
  if(t.id==='bpmin'){var bv=parseInt(t.value,10);if(bv>=30&&bv<=260){M.bpm=bv;metroBpm[t.getAttribute('data-id')]=bv;}}
  else if(t.id==='q'){query=t.value;document.getElementById('plist').innerHTML=plist();}
