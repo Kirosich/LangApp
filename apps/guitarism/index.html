@@ -184,6 +184,13 @@ svg.lk{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;str
 .rvup a{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:14px}
 .rvup a:last-child{border-bottom:0}.rvup a span{color:var(--muted);flex:none;font-size:13px}
 .qt{display:none}
+.chords{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.chd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.chd:hover{border-color:var(--brand)}.chd b{font-size:15px}.chd small{font-size:10px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.spart{margin-bottom:10px}.spart h3{font-size:14px;margin-bottom:8px}
+.srow{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin-bottom:6px}
+.sbar{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:4px;border-radius:8px;background:var(--soft);font-weight:600;font-size:15px;text-align:center}.sbar i{font-style:normal;color:var(--muted);font-weight:400}
+a.songc{display:flex;gap:14px;align-items:center;margin-top:20px;color:var(--ink)}a.songc:hover{border-color:var(--brand)}a.songc b{display:block;font-size:16px;line-height:1.3}a.songc>div{display:flex;flex-direction:column}.chev{font-size:28px;color:var(--muted)}
 .dly{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
 .dly input{margin:12px 0 0;accent-color:var(--brand);width:18px;height:18px;flex:none;cursor:pointer}
 .dly>a,.dly>span{flex:1;display:flex;flex-direction:column;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:14px;line-height:1.35}
@@ -197,8 +204,9 @@ svg.lk{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;str
  .desk-only{display:none!important}.mob-only{display:block}
  .nav-in{padding:10px 16px;gap:12px;flex-wrap:nowrap}.nav a.l{display:none}.nav a.l.back{display:inline;font-size:13px;white-space:nowrap}.logo{font-size:19px}.pill{font-size:12px;padding:4px 10px}
  .wrap{padding:16px 16px 100px}
- .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
- .tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;color:var(--muted);font-size:11px;font-weight:500}
+ .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;color:var(--muted);font-size:10.5px;font-weight:500;white-space:nowrap}
+ .srow{grid-template-columns:repeat(4,1fr)}.sbar{font-size:13px;min-height:40px}.chords{grid-template-columns:repeat(3,1fr)}
  .tabbar a.on{color:var(--brand);background:var(--soft)}
  .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
  .tabbar .nb{position:absolute;top:2px;left:calc(50% + 6px);margin:0}
@@ -600,7 +608,7 @@ function today(){return ymd(new Date());}
 function markDay(){var t=today();if(state.days.indexOf(t)<0)state.days.push(t);}
 function streak(){var set={};state.days.forEach(function(d){set[d]=1;});var d=new Date();if(!set[ymd(d)])d.setDate(d.getDate()-1);var n=0;while(set[ymd(d)]){n++;d.setDate(d.getDate()-1);}return n;}
 function st(id){var v=state.s[id];if(v==='done')return 'done';var e=EXI[id];if(e.req.some(function(r){return state.s[r]!=='done';}))return 'locked';return v==='prog'?'prog':'avail';}
-function stats(){var done=0,xp=0;EX.forEach(function(e){if(state.s[e.id]==='done'){done++;xp+=e.d*10;}});xp+=state.hist.length*2;Object.keys(state.rv).forEach(function(k){xp+=(state.rv[k].c||0)*2;});
+function stats(){var done=0,xp=0;EX.forEach(function(e){if(state.s[e.id]==='done'){done++;xp+=e.d*10;}});xp+=state.hist.length*2;SONGS.forEach(function(g){if(state.s['sng-'+g.id]==='done')xp+=g.l*15;});Object.keys(state.rv).forEach(function(k){xp+=(state.rv[k].c||0)*2;});
  var learnt=0,mast=0;CONC.forEach(function(c){var n=c.ex.filter(function(e){return state.s[e.id]==='done';}).length;if(n>0)learnt++;if(n===c.ex.length)mast++;});
  var r=0;RANKS.forEach(function(x,i){if(xp>=x[1])r=i;});var next=RANKS[r+1];
  return{done:done,xp:xp,learnt:learnt,mast:mast,rank:r,next:next,streak:streak()};}
@@ -671,12 +679,12 @@ function nextOf(t){var r=null;
  return r;}
 function legend(){return '<div class="leg"><span><i class="dot done sm">✓</i> Выполнено</span><span><i class="dot prog sm"></i> В процессе</span><span><i class="dot avail sm"></i> Доступно</span><span><i class="dot locked sm">'+LOCK+'</i> Закрыто</span></div>';}
 function navHTML(r){var s=stats();var cur=RANKS[s.rank][0];
- var ls=[['overview','Обзор'],['review','Повторение'],['practice','Все упражнения'],['about','О пути']],n=rvToday().now.length;
+ var ls=[['overview','Обзор'],['review','Повторение'],['practice','Все упражнения'],['songs','Песни'],['about','О пути']],n=rvToday().now.length;
  return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+(x[0]==='review'&&n?'<span class="nb">'+n+'</span>':'')+'</a>';}).join('')+'<span class="sp"></span><a class="l back" href="/learn">← LangApp</a><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
 var TABI={overview:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
- practice:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
-function tabbarHTML(r){var cur=r.indexOf('ex-')===0||r==='practice'?'practice':r==='review'||r==='about'?r:'overview',n=rvToday().now.length;
- return [['overview','Обзор'],['review','Повторить'],['practice','Упражнения'],['about','О пути']].map(function(x){return '<a class="'+(cur===x[0]?'on':'')+'" href="#'+x[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TABI[x[0]]+'</svg>'+x[1]+(x[0]==='review'&&n?'<span class="nb">'+n+'</span>':'')+'</a>';}).join('');}
+ practice:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',songs:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'};
+function tabbarHTML(r){var cur=r.indexOf('ex-')===0||r==='practice'?'practice':r==='songs'||r.indexOf('song-')===0?'songs':r==='review'||r==='about'?r:'overview',n=rvToday().now.length;
+ return [['overview','Обзор'],['review','Повторить'],['practice','Упражнения'],['songs','Песни'],['about','О пути']].map(function(x){return '<a class="'+(cur===x[0]?'on':'')+'" href="#'+x[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TABI[x[0]]+'</svg>'+x[1]+(x[0]==='review'&&n?'<span class="nb">'+n+'</span>':'')+'</a>';}).join('');}
 function hero(s){
  var cur=RANKS[s.rank],nx=s.next;var pct=nx?Math.round((s.xp-cur[1])/(nx[1]-cur[1])*100):100;
  return '<section class="hero"><h1>Твой путь</h1><p>Гитара: от основ до своих песен</p><div class="rank">Ранг: '+cur[0]+(nx?' · до «'+nx[0]+'» ещё '+(nx[1]-s.xp)+' XP':' · максимум')+'</div><div style="max-width:320px;margin:0 auto"><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
@@ -703,17 +711,18 @@ function review(){var q=rvToday(),up=upcoming(),o='<h1 style="margin:0 0 4px">П
  if(up.length)o+='<h2>Скоро</h2><div class="card rvup">'+up.slice(0,15).map(function(e){return '<a href="#ex-'+e.id+'"><b style="font-weight:500">'+esc(e.t)+'</b><span>'+fmtD(rvDue(e.id))+'</span></a>';}).join('')+(up.length>15?'<p class="muted" style="font-size:12px;margin:8px 0 0">И ещё '+(up.length-15)+'.</p>':'')+'</div>';
  return o;}
 /* Куда ведёт каждый пункт «Занятия на сегодня»: разминка — самое продвинутое из уже
-   играющихся упражнений хроматики/скорости, приём — текущее упражнение, песня — первое
-   повторение на сегодня или следующее упражнение другого направления, слух — упражнение слуха. */
+   играющихся упражнений хроматики/скорости, приём — текущее упражнение, песня — текущая песня
+   из раздела «Песни» (если все выучены — повторение или упражнение другого направления), слух — упражнение слуха. */
 function warm(ch){for(var i=0;i<ch.length;i++){var z=st(ch[i]);if(z==='done'||z==='prog')return ch[i];}
  for(i=ch.length-1;i>=0;i--)if(st(ch[i])==='avail')return ch[i];return null;}
 function contEx(){var nexts=TRK.map(function(t){return nextOf(t.id);}).filter(Boolean),c=null;nexts.forEach(function(e){if(!c&&st(e.id)==='prog')c=e;});return {c:c||nexts[0]||null,nexts:nexts};}
-function dailyTargets(){var k=contEx(),c=k.c,rv=rvToday().now[0],other=k.nexts.filter(function(e){return !c||CI[e.c].tr!==CI[c.c].tr;})[0];
- return [warm(['t-sp2','t-sp1','t-chrom','t-alt2','t-alt1']),c?c.id:null,rv?rv.id:other?other.id:null,warm(['s-pick','s-int','s-maj-min'])];}
+function dailyTargets(){var k=contEx(),c=k.c,rv=rvToday().now[0],other=k.nexts.filter(function(e){return !c||CI[e.c].tr!==CI[c.c].tr;})[0],sg=sgNext();
+ function ex(id){return id?['ex-'+id,EXI[id].t]:null;}
+ return [ex(warm(['t-sp2','t-sp1','t-chrom','t-alt2','t-alt1'])),ex(c?c.id:null),sg?['song-'+sg.id,'Песня: '+sg.t]:ex(rv?rv.id:other?other.id:null),ex(warm(['s-pick','s-int','s-maj-min']))];}
 function dailyDone(i){return state.daily.d===today()&&!!state.daily.c[i];}
 function dailyHTML(){var tg=dailyTargets();return DAILY.map(function(t,i){var id=tg[i],on=dailyDone(i);
  return '<div class="dly'+(on?' on':'')+'"><input type="checkbox" data-act="daily" data-i="'+i+'" aria-label="'+esc(t)+'"'+(on?' checked':'')+'>'+
-  (id?'<a href="#ex-'+id+'~d'+i+'"><span>'+esc(t)+'</span><small>→ '+esc(EXI[id].t)+'</small></a>':'<span>'+esc(t)+'</span>')+'</div>';}).join('');}
+  (id?'<a href="#'+id[0]+'~d'+i+'"><span>'+esc(t)+'</span><small>→ '+esc(id[1])+'</small></a>':'<span>'+esc(t)+'</span>')+'</div>';}).join('');}
 function dailyBanner(id,i){if(!(i>=0&&i<DAILY.length))return '';var on=dailyDone(i);
  return '<div class="card dlyb'+(on?' on':'')+'"><div style="flex:1;min-width:200px"><span class="muted" style="font-size:12px">Занятие на сегодня · '+(i+1)+' из '+DAILY.length+'</span><b style="display:block">'+esc(DAILY[i])+'</b></div>'+
   (on?'<span class="chip done">✓ Отмечено</span><a class="btn ghost mini" href="#overview">← К занятию</a>':'<button class="btn ok" data-act="daily-done" data-i="'+i+'">Отметить выполненным ✓</button>')+'</div>';}
@@ -734,6 +743,8 @@ function overview(){
  o+='<div class="card cont desk-only" style="margin-top:20px"><div class="banner"><div style="flex:1;min-width:240px"><h3>'+msg+'</h3><p class="muted" style="margin:4px 0 0">'+pctAll+'% всего пути пройдено</p></div>'+(cont?'<a class="btn" href="#ex-'+cont.id+'">Продолжить: '+esc(cont.t)+'</a>':'')+'</div></div>';
  o+='<div class="hexes desk-only">'+RANKS.map(function(r,i){return '<div class="hx'+(i<=s.rank?' on':'')+(i===s.rank?' cur':'')+'"><i>'+(i<=s.rank?'★':'🔒')+'</i>'+r[0]+'<span style="font-weight:400">'+r[1]+' XP</span></div>';}).join('')+'</div>';
  o+='<h2>Направления</h2><div class="grid g3">'+TRK.map(function(t){var q=tst(t.id);return '<a class="card trk" href="#t-'+t.id+'" style="border-top:5px solid '+t.col+'"><img class="trkimg" src="img/'+t.id+'.jpg" alt="" loading="lazy"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="tico">'+t.e+'</span><div><h3 style="margin:0">'+esc(t.t)+'</h3><span class="muted" style="font-size:12px">'+q.d+' из '+q.n+' упражнений</span></div></div><p class="muted" style="font-size:13px;margin:10px 0 8px">'+esc(t.d)+'</p><div class="bar" style="min-width:0"><i style="width:'+q.pct+'%;background:'+t.col+'"></i></div></a>';}).join('')+'</div>';
+ var sn=sgNext(),sd=SONGS.filter(function(g){return state.s['sng-'+g.id]==='done';}).length;
+ o+='<a class="card songc" href="'+(sn?'#song-'+sn.id:'#songs')+'"><span class="tico">🎵</span><div style="flex:1;min-width:0"><span class="muted" style="font-size:12px">Песни · выучено '+sd+' из '+SONGS.length+'</span><b>'+(sn?esc(sn.t):'Все песни выучены')+'</b><span class="muted" style="font-size:12px">'+(sn?LV[sn.l]+' · '+sn.ch.map(cname).join(' ')+' · этапы '+sgStages(sn)+'/'+sn.steps.length:'Открыть список')+'</span></div><span class="chev">›</span></a>';
  o+='<div class="grid g2" style="margin-top:20px"><div class="card next plan"><h3>Дальше по плану</h3>'+(nexts.length?nexts.map(function(e){return '<a href="#ex-'+e.id+'"><b>'+esc(e.t)+'</b><br><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+' · '+esc(CI[e.c].t)+'</span></a>';}).join(''):'<p class="muted">Все доступные упражнения выполнены.</p>')+'</div>'+
   '<div class="card todo"><h3>Занятие на сегодня <span class="muted" style="font-weight:500;font-size:13px">'+doneTodayList.filter(Boolean).length+'/'+DAILY.length+'</span></h3>'+rvBlock()+dailyHTML()+'<p class="muted" style="font-size:12px;margin:6px 0 0">Нажми на пункт — откроется упражнение, там и отметишь. Любая отметка засчитывает день в серии.</p></div></div>';
  o+='<h2>Серия занятий</h2><div class="card"><div class="heat">'+heat()+'</div><p class="muted" style="font-size:13px;margin:10px 0 0">Последние 5 недель · '+s.streak+' дн. подряд · всего '+state.days.length+' дн.</p></div>';
@@ -872,6 +883,8 @@ var CH={Em:'0-2-2-0-0-0',Am:'x-0-2-2-1-0',C:'x-3-2-0-1-0',G:'3-2-0-0-0-3',D:'x-x
  Bm7:'x-2-4-2-3-2',Bm7b5:'x-2-3-2-3-x',Dm7b5:'x-x-0-1-1-1',A7:'x-0-2-0-2-0',
  sDm7:'10-x-10-10',sG7:'3-x-3-4',sCmaj7:'8-x-9-9',sGm7:'3-x-3-3',sC7:'8-x-8-9',sFmaj7:'1-x-2-2',sCm7:'8-x-8-8',sF7:'1-x-1-2',sBbmaj7:'6-x-7-7',
  sAm7:'5-x-5-5',sD7:'10-x-10-11',sGmaj7:'3-x-4-4',sEbmaj7:'x-6-5-7',sAm7b5:'5-x-5-5-4-x',sD7a:'x-5-4-5',sFm7:'1-x-1-1',sDm7b5:'x-5-6-5-6-x',sBb7:'6-x-6-7',sBdim7:'x-2-3-1-3-x',
+ E7:'0-2-0-1-0-0',B7:'x-2-1-2-0-2',B:'x-2-4-4-4-2','F#':'2-4-4-3-2-2',F5:'1-3-3',Bb5:'x-1-3-3',Ab5:'4-6-6',Db5:'x-4-6-6',
+ Fm7:'1-3-1-1-1-1',Ebm7:'x-6-8-6-7-6',Ab7:'4-6-4-5-4-4',Dbmaj7:'x-4-6-5-6-4',
  cC:'x-3-2-0-1-0',cA:'x-3-5-5-5-3',cG:'8-7-5-5-5-8',cE:'8-10-10-9-8-8',cD:'x-x-10-12-13-12'};
 var CHN={cC:'C, форма C',cA:'C, форма A',cG:'C, форма G',cE:'C, форма E',cD:'C, форма D',Am5:'Am (баррэ на 5-м ладу)',bA:'A7',bD:'D7',bE:'E7'};
 function cname(t){return CHN[t]||t.replace(/^s(?=[A-G])/,'').replace(/a$/,'').replace('b5','♭5').replace(/^([A-G])b/,'$1♭');}
@@ -880,6 +893,9 @@ function notesOf(t,tr){return strs(t).filter(function(x){return x!==null;}).map(
 /* Паттерны: событие — {b: доля от начала, n: ноты, d: длительность в долях, g: громкость,
    dir: 'u' — удар вверх, lp: глушение (фильтр), lab: подпись «Сейчас: …»}. */
 var PAT={
+ /* 6/8 перебором: бас и струны вверх-вниз, по ноте на восьмую. */
+ arp6:function(t,B,L,tr){var n=notesOf(t,tr),q=function(i){return n[Math.min(i,n.length-1)];},sq=[n[0],q(2),q(3),q(5),q(3),q(2)],r=[];for(var i=0;i<L;i++)r.push({b:B+i,n:[sq[i%6]],d:1.6,g:i?0.7:1});return r;},
+ eights:function(t,B,L,tr){var n=notesOf(t,tr),r=[];for(var i=0;i<L*2;i++)r.push({b:B+i*0.5,n:n,d:0.4,g:i%2?0.6:0.95,lp:i%2?1400:0});return r;},
  once:function(t,B,L,tr){return [{b:B,n:notesOf(t,tr),d:L}];},
  down4:function(t,B,L,tr){var r=[];for(var i=0;i<L;i++)r.push({b:B+i,n:notesOf(t,tr),d:1,g:i?0.75:1});return r;},
  pattern:function(t,B,L,tr){var n=notesOf(t,tr),r=[];for(var k=0;k<L;k+=4)[[0,'d'],[1,'d'],[1.5,'u'],[2.5,'u'],[3,'d'],[3.5,'u']].forEach(function(x){r.push({b:B+k+x[0],n:x[1]==='u'?n.slice(-4):n,dir:x[1],d:0.5,g:x[1]==='u'?0.55:0.9});});return r;},
@@ -982,6 +998,141 @@ document.addEventListener('mouseover',function(ev){if(!canHover)return;var a=ev.
 document.addEventListener('focusin',function(ev){var a=ev.target.closest&&ev.target.closest('[data-tip]');if(a)showTip(a);else hideTip();});
 window.addEventListener('scroll',hideTip,{passive:true});window.addEventListener('hashchange',hideTip);
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')hideTip();});
+/* ---------- песни ----------
+   Песни по уровням: аккорды, схема по тактам, бой, звуковой пример и этапы.
+   Только аккорды и структура — тексты и мелодии защищены авторским правом, их здесь нет.
+   Уровень открывается, когда выучены 2 песни предыдущего. Прогресс — в state.s:
+   'sng-<id>' — статус песни, 'sng-<id>~<n>' — отмеченный этап. */
+var SLV={1:'Открытые аккорды и ровный бой',2:'Баррэ F, перебор и размер 6/8',3:'Быстрые смены, квинтаккорды и шаффл',4:'Баррэ по всему грифу',5:'Джазовые аккорды и свой ритм'};
+var SONGS=[
+ {id:'knock',t:"Knockin' on Heaven's Door",a:'Bob Dylan, 1973',l:1,key:'G',bpm:68,ch:['G','D','Am','C'],
+  skill:'Четыре аккорда по кругу и спокойный бой — песня, на которой проверяется, держишь ли ты ритм на сменах.',
+  parts:[['Вся песня (куплет и припев одинаковые)',[['G','D','Am','Am'],['G','D','C','C']]]],
+  strum:['↓  ↓↑  ↑↓↑','«Раз, два-и, и-четыре-и»: на «три» рука проходит мимо струн, не останавливаясь.'],
+  demo:{prog:['G','D','Am','Am','G','D','C','C'],pat:'pattern'},
+  steps:['Сыграй аккорды по одному удару на такт, смены без пауз.','Переходы Am → G и C → G — по 10 раз подряд, не глядя на гриф.','Бой на одном аккорде G под метроном 68, рука не останавливается.','Вся схема боем под метроном два круга подряд.','Сыграй под оригинальную запись от начала до конца.'],
+  check:'Играешь всю песню под запись: ни одна смена не ломает ритм.'},
+ {id:'standby',t:'Stand By Me',a:'Ben E. King, 1961',l:1,key:'G (оригинал — A)',bpm:118,ch:['G','Em','C','D'],
+  skill:'Классическая последовательность I–vi–IV–V. Её услышишь в сотнях песен, так что это ещё и тренировка слуха.',
+  parts:[['Куплет и припев',[['G','G','Em','Em'],['C','D','G','G']]]],
+  strum:['↓  ↓↑  ↑↓↑','Тот же бой, но легче и быстрее; акцент на 2 и 4.'],
+  demo:{prog:['G','G','Em','Em','C','D','G','G'],pat:'pattern'},
+  steps:['Схема одним ударом на такт, считай вслух до четырёх.','Бой в темпе 90, потом 118.','Найди на слух, где в записи меняется аккорд, и проверь себя по схеме.','Перенеси в оригинальную тональность A: A – F♯m – D – E (F♯m — баррэ на 2-м ладу).','Сыграй под запись в A.'],
+  check:'Песня звучит в G и в A, смены попадают в запись.'},
+ {id:'zombie',t:'Zombie',a:'The Cranberries, 1994',l:1,key:'Em',bpm:84,ch:['Em','C','G','D'],
+  skill:'Один круг аккордов на всю песню, вся работа — в динамике: тихий куплет и громкий припев на тех же аккордах.',
+  parts:[['Вся песня',[['Em','C','G','D']]]],
+  strum:['↓  ↓↑  ↑↓↑','Куплет — тихо и с глушением ребром ладони, припев — открыто и в полную силу.'],
+  demo:{prog:['Em','C','G','D','Em','C','G','D'],pat:'pattern'},
+  steps:['Круг Em – C – G – D под метроном 84.','Куплет: тот же бой, но ребро ладони глушит струны у подставки.','Припев: открытый громкий бой; переход от тихого к громкому — без сбоя темпа.','Вся форма под запись: куплет, припев, куплет, припев.'],
+  check:'Слышна разница между тихим куплетом и громким припевом, темп не плывёт.'},
+ {id:'letitbe',t:'Let It Be',a:'The Beatles, 1970',l:2,key:'C',bpm:72,ch:['C','G','Am','F'],
+  skill:'Два аккорда в такте и F — первый настоящий барьер. Если полное баррэ мешает, начни с малого F на четырёх струнах (x-x-3-2-1-1).',
+  parts:[['Куплет',[[['C','G'],['Am','F'],['C','G'],['F','C']]]],['Припев',[[['Am','G'],['F','C'],['C','G'],['F','C']]]]],
+  strum:['↓ ↓ ↓ ↓','Ровные удары на каждую долю, как партия фортепиано; аккорд меняется на «три».'],
+  demo:{prog:[['C','G'],['Am','F'],['C','G'],['F','C'],['Am','G'],['F','C'],['C','G'],['F','C']],pat:'down4'},
+  steps:['Смена Am → F 20 раз подряд, F звучит без дребезга.','Куплет: две доли на аккорд под метроном 60.','Припев отдельно, потом куплет и припев подряд.','Темп 72, вся форма два раза.','Под запись от начала до конца.'],
+  check:'F звучит чисто на каждой смене, куплет и припев идут без остановок.'},
+ {id:'hallelujah',t:'Hallelujah',a:'Leonard Cohen, 1984',l:2,key:'C',bpm:150,beats:6,ch:['C','Am','F','G','E7'],
+  skill:'Размер 6/8: шесть восьмых в такте, счёт «раз-два-три, четыре-пять-шесть». Перебор пальцами вместо боя.',
+  parts:[['Куплет',[['C','Am','C','Am'],['F','G','C','G'],['C','F','G','Am'],['F','G','E7','Am']]],['Припев',[['F','Am','F','C'],['G','C','G','G']]]],
+  strum:['Бас – 3 – 2 – 1 – 2 – 3','Перебор восьмыми: бас большим пальцем, потом струны вверх и обратно. Темп по восьмым ≈ 150.'],
+  demo:{prog:['C','Am','C','Am','F','G','C','G','C','F','G','Am','F','G','E7','Am'],pat:'arp6',beats:6},
+  steps:['Посчитай вслух 6/8 под метроном: «раз» сильный, «четыре» — второй акцент.','Перебор на C и Am, бас — с той струны, где корень аккорда.','Весь куплет перебором, медленно.','Припев и переход из куплета в припев.','Два куплета и припев под запись.'],
+  check:'Перебор ровный, бас всегда на правильной струне, E7 → Am звучит без паузы.'},
+ {id:'risingsun',t:'House of the Rising Sun',a:'народная, аранжировка The Animals, 1964',l:2,key:'Am',bpm:180,beats:6,ch:['Am','C','D','F','E'],
+  skill:'Перебор в 6/8 на шести аккордах и полное баррэ F на скорости.',
+  parts:[['Куплет',[['Am','C','D','F'],['Am','C','E','E'],['Am','C','D','F'],['Am','E','Am','E']]]],
+  strum:['Бас – 3 – 2 – 1 – 2 – 3','Перебор восьмыми, как в Hallelujah, но быстрее.'],
+  demo:{prog:['Am','C','D','F','Am','C','E','E','Am','C','D','F','Am','E','Am','E'],pat:'arp6',beats:6},
+  steps:['Смена D → F: пальцы ставятся одновременно, не по одному.','Перебор на Am и C без остановки.','Весь куплет на темпе 120, потом 180.','Три куплета подряд без ошибок.'],
+  check:'Куплет перебором в темпе записи, F звучит полностью.'},
+ {id:'heyjoe',t:'Hey Joe',a:'The Jimi Hendrix Experience, 1966',l:3,key:'E',bpm:84,ch:['C','G','D','A','E'],
+  skill:'Аккорды движутся по квинтовому кругу (C → G → D → A → E) и меняются каждые две доли — тренировка быстрых смен.',
+  parts:[['Куплет',[[['C','G'],['D','A'],'E','E']]]],
+  strum:['↓  ↓↑  ↑↓↑','Бой на две доли на аккорд, на E — полный такт.'],
+  demo:{prog:[['C','G'],['D','A'],'E','E',['C','G'],['D','A'],'E','E'],pat:'pattern'},
+  steps:['Скажи, почему порядок аккордов — квинтовый круг (подсказка: каждый следующий на квинту выше).','Смены через две доли под метроном 60.','Темп 84, весь куплет четыре раза.','Под запись, вступление можно пропустить.'],
+  check:'Смены через две доли не отстают от метронома на 84.'},
+ {id:'teenspirit',t:'Smells Like Teen Spirit',a:'Nirvana, 1991',l:3,key:'F минор',bpm:116,ch:['F5','Bb5','Ab5','Db5'],
+  skill:'Квинтаккорды на 6-й и 5-й струне, перемещение одной формы по грифу и «пустые» глухие удары между аккордами.',
+  parts:[['Рифф (вступление и припев)',[[['F5','Bb5'],['Ab5','Db5']]]],['Куплет',[[['F5','Bb5'],['Ab5','Db5']]]]],
+  strum:['↓↓↓↓ ↓↓↓↓','Восьмые вниз; между аккордами — глухие удары (левая рука ослаблена). В куплете — только две ноты аккорда, тихо.'],
+  demo:{prog:[['F5','Bb5'],['Ab5','Db5'],['F5','Bb5'],['Ab5','Db5']],pat:'eights'},
+  steps:['Одна форма квинтаккорда: F5 на 1-м ладу 6-й струны, Bb5 на 1-м ладу 5-й.','Перенос формы: Ab5 — 4-й лад 6-й струны, Db5 — 4-й лад 5-й.','Рифф восьмыми под метроном 90, потом 116.','Глухие удары между аккордами — левая рука ослабляет нажим, правая не останавливается.','Под запись: тихий куплет и громкий припев.'],
+  check:'Рифф в темпе 116 с глухими ударами, куплет заметно тише припева.'},
+ {id:'chicago',t:'Sweet Home Chicago',a:'Robert Johnson, 1936',l:3,key:'E',bpm:100,ch:['E7','A7','B7'],swing:1,
+  skill:'Блюз в 12 тактов — форма, на которой джемуют по всему миру. Шаффл: восьмые «длинная-короткая».',
+  parts:[['12 тактов',[['E7','E7','E7','E7'],['A7','A7','E7','E7'],['B7','A7','E7','B7']]]],
+  strum:['таа-та таа-та','Шаффл: восьмые со свингом, акцент на 2 и 4.'],
+  demo:{prog:['E7','E7','E7','E7','A7','A7','E7','E7','B7','A7','E7','B7'],pat:'swing8',swing:1},
+  steps:['Выучи форму: 4 такта E7, 2 — A7, 2 — E7, потом B7 – A7 – E7 – B7.','Шаффл на E7 под метроном в режиме «Свинг-восьмые».','Все 12 тактов три круга подряд, не сбиваясь со счёта.','Последний такт (B7) — «разворот»: почувствуй, как он тянет обратно на E7.','Сыграй под любую запись блюза в E.'],
+  check:'Три круга по 12 тактов шаффлом без потери формы.'},
+ {id:'creep',t:'Creep',a:'Radiohead, 1992',l:4,key:'G',bpm:92,ch:['G','B','C','Cm'],
+  skill:'Мажорное баррэ на 2-м ладу (B) и минорное на 3-м (Cm). Переход C → Cm — изменение одной ноты, которое слышно сразу.',
+  parts:[['Вся песня',[['G','B','C','Cm']]]],
+  strum:['↓  ↓↑  ↑↓↑','Куплет — тихий перебор или лёгкий бой, перед припевом — два резких глухих удара.'],
+  demo:{prog:['G','B','C','Cm','G','B','C','Cm'],pat:'pattern'},
+  steps:['B: баррэ формы A на 2-м ладу, звучат пять струн.','C → Cm: найди, какая нота меняется (ми → ми♭), сыграй их по очереди.','Круг G – B – C – Cm под метроном 70, потом 92.','Тихий куплет и громкий припев на тех же аккордах.','Под запись от начала до конца.'],
+  check:'B и Cm звучат чисто на темпе 92, слышна разница между куплетом и припевом.'},
+ {id:'hotel',t:'Hotel California',a:'Eagles, 1976',l:4,key:'Bm',bpm:74,ch:['Bm','F#','A','E','G','D','Em'],
+  skill:'Восемь аккордов, три из них баррэ. В оригинале гитара с каподастром на 7-м ладу, здесь та же тональность — на баррэ, без каподастра.',
+  parts:[['Куплет и вступление',[['Bm','F#','A','E'],['G','D','Em','F#']]]],
+  strum:['Перебор вверх, потом аккорд','Арпеджио: ноты аккорда снизу вверх, на «три» — весь аккорд.'],
+  demo:{prog:['Bm','F#','A','E','G','D','Em','F#'],pat:'arp'},
+  steps:['Bm и F♯ — баррэ на 2-м ладу: Bm формы Am, F♯ формы E.','Смены Bm → F♯ и Em → F♯ по 20 раз.','Перебор на каждом аккорде под метроном 60.','Весь круг из восьми аккордов на 74.','Под запись: вступление и куплет.'],
+  check:'Восемь аккордов перебором на 74, баррэ без глухих струн.'},
+ {id:'flyme',t:'Fly Me to the Moon',a:'Bart Howard, 1954',l:5,key:'C',bpm:120,ch:['Am7','Dm7','G7','Cmaj7','C7','Fmaj7','Bm7b5','E7','A7'],swing:1,
+  skill:'Целый джазовый стандарт на септаккордах: несколько ii–V–I подряд. Аккомпанемент со свингом — то, что у тебя в джазовом направлении, только на всю форму.',
+  parts:[['A (8 тактов)',[['Am7','Dm7','G7',['Cmaj7','C7']],['Fmaj7','Bm7b5','E7',['Am7','A7']]]],['B (8 тактов)',[['Dm7','G7',['Cmaj7','Am7'],'Dm7'],['G7','Cmaj7','Bm7b5','E7']]]],
+  strum:['–  ↓  –  ↓','Короткие аккорды на 2 и 4 (комп), как в упражнениях на свинг.'],
+  demo:{prog:['Am7','Dm7','G7',['Cmaj7','C7'],'Fmaj7','Bm7b5','E7',['Am7','A7']],pat:'comp',swing:1},
+  steps:['Найди в форме все ii–V–I: Dm7 – G7 – Cmaj7 и Bm7♭5 – E7 – Am7.','Сыграй форму целыми нотами, по одному аккорду на такт.','Комп на 2 и 4 под метроном 100 в режиме «Щелчок на 2 и 4».','Вся форма A–B два круга на 120.','Попробуй шеллы (корень, терция, септима) вместо полных аккордов.'],
+  check:'Два круга формы с компом на 2 и 4, ни один ii–V–I не потерян.'},
+ {id:'bluebossa',t:'Blue Bossa',a:'Kenny Dorham, 1963',l:5,key:'Cm',bpm:130,ch:['Cm7','Fm7','sDm7b5','G7','Ebm7','Ab7','Dbmaj7'],
+  skill:'Минорный ii–V–i и смена тональности на середине (в D♭ мажор) — 16 тактов, которые учит каждый джазовый гитарист. Ритм — босса-нова.',
+  parts:[['16 тактов',[['Cm7','Cm7','Fm7','Fm7'],['sDm7b5','G7','Cm7','Cm7'],['Ebm7','Ab7','Dbmaj7','Dbmaj7'],['sDm7b5','G7','Cm7',['sDm7b5','G7']]]]],
+  strum:['бас 1 и 3, аккорд — синкопой','Большой палец играет бас на 1 и 3, пальцы — аккорд между долями.'],
+  demo:{prog:['Cm7','Cm7','Fm7','Fm7','sDm7b5','G7','Cm7','Cm7','Ebm7','Ab7','Dbmaj7','Dbmaj7','sDm7b5','G7','Cm7',['sDm7b5','G7']],pat:'bossa'},
+  steps:['Найди два ii–V: минорный Dm7♭5 – G7 – Cm7 и мажорный E♭m7 – A♭7 – D♭maj7.','Форма целыми нотами, по аккорду на такт.','Ритм босса-новы на одном Cm7 под метроном 100.','Вся форма ритмом на 130 два круга.','Сыграй форму в другой позиции на грифе — те же аккорды выше.'],
+  check:'Два круга формы ритмом босса-новы на 130 без остановок.'}
+];
+var SNGI={};SONGS.forEach(function(g){SNGI[g.id]=g;DEMOS['sng-'+g.id]=[['Прогрессия, темп '+g.bpm,'Схема в темпе песни',Object.assign({bpm:g.bpm},g.demo)],['Медленно','Тот же круг на '+Math.round(g.bpm*0.7),Object.assign({},g.demo,{bpm:Math.round(g.bpm*0.7)})]];});
+function sgKey(id){return 'sng-'+id;}
+function sgStages(g){var n=0;g.steps.forEach(function(x,i){if(state.s[sgKey(g.id)+'~'+i]==='done')n++;});return n;}
+function sgLvlOpen(l){if(l<=1)return true;var p=SONGS.filter(function(g){return g.l===l-1;});return p.filter(function(g){return state.s[sgKey(g.id)]==='done';}).length>=Math.min(2,p.length);}
+function sgSt(g){var v=state.s[sgKey(g.id)];if(v==='done')return 'done';if(!sgLvlOpen(g.l))return 'locked';return v==='prog'||sgStages(g)?'prog':'avail';}
+function sgNext(){var r=null;SONGS.forEach(function(g){if(!r&&sgSt(g)==='prog')r=g;});if(!r)SONGS.forEach(function(g){if(!r&&sgSt(g)==='avail')r=g;});return r;}
+function sbarHTML(b){return '<span class="sbar">'+(Array.isArray(b)?b.map(cname).join(' <i>·</i> '):cname(b))+'</span>';}
+function chordSVG(t){var fr=CH[t].split('-').map(function(x){return x==='x'?null:+x;});while(fr.length<6)fr.push(null);
+ var pos=fr.filter(function(x){return x>0;}),mx=Math.max.apply(null,pos.concat([0])),mn=pos.length?Math.min.apply(null,pos):1,start=mx<=4?1:mn,rows=4,L=14,T=22,dx=14,dy=20,W=L*2+5*dx,H=T+rows*dy+8;
+ var o='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Аппликатура '+esc(cname(t))+': '+CH[t]+'">';
+ for(var r=0;r<=rows;r++)o+='<line x1="'+L+'" x2="'+(L+5*dx)+'" y1="'+(T+r*dy)+'" y2="'+(T+r*dy)+'" stroke="'+(r===0&&start===1?'var(--ink)':'var(--line)')+'" stroke-width="'+(r===0&&start===1?3:1.2)+'"/>';
+ for(var i=0;i<6;i++)o+='<line x1="'+(L+i*dx)+'" x2="'+(L+i*dx)+'" y1="'+T+'" y2="'+(T+rows*dy)+'" stroke="var(--muted)" stroke-width="1"/>';
+ if(start>1)o+='<text x="'+(L-4)+'" y="'+(T+dy/2+4)+'" text-anchor="end" font-size="10" fill="var(--muted)" font-family="Poppins">'+start+'</text>';
+ fr.forEach(function(f,i){var x=L+i*dx;if(f===null)o+='<text x="'+x+'" y="'+(T-7)+'" text-anchor="middle" font-size="10" fill="var(--muted)">×</text>';
+  else if(f===0)o+='<circle data-m="'+OPEN_MIDI[i]+'" cx="'+x+'" cy="'+(T-10)+'" r="4.5" fill="none" stroke="var(--brand)" stroke-width="1.5"/>';
+  else o+='<circle data-m="'+(OPEN_MIDI[i]+f)+'" cx="'+x+'" cy="'+(T+(f-start)*dy+dy/2)+'" r="6" fill="var(--brand)"/>';});
+ return o+'</svg>';}
+function strum(t){if(!actx())return;var tt=M.ctx.currentTime+0.02;notesOf(t).forEach(function(m,i){pluck(m,tt+i*0.025);});}
+function songItem(g){var s=sgSt(g),n=sgStages(g);
+ return '<a class="exitem '+s+'" href="#song-'+g.id+'"><span class="dot '+s+'">'+(s==='done'?'✓':s==='locked'?LOCK:'')+'</span><div style="flex:1;min-width:0"><h4>'+esc(g.t)+'</h4><p>'+esc(g.a)+'</p><div class="row" style="margin-top:6px"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip">'+g.ch.map(cname).join(' ')+'</span>'+(s!=='locked'?'<span class="chip">этапы '+n+'/'+g.steps.length+'</span>':'')+'</div></div></a>';}
+function songs(){var o='<h1 style="margin:0 0 4px">Песни</h1><p class="muted" style="margin-top:0;max-width:720px">По уровням: у каждой песни аккорды, схема по тактам, бой и этапы. Следующий уровень открывается, когда выучишь две песни текущего. Здесь только аккорды и форма — текст открой рядом, если хочешь петь.</p>';
+ [1,2,3,4,5].forEach(function(l){var gs=SONGS.filter(function(g){return g.l===l;}),d=gs.filter(function(g){return state.s[sgKey(g.id)]==='done';}).length,open=sgLvlOpen(l);
+  o+='<h2>'+LV[l]+' <span class="muted" style="font-size:14px;font-weight:500">· '+esc(SLV[l])+' · '+d+'/'+gs.length+'</span></h2>'+(open?'':'<p class="muted" style="font-size:13px;margin:-4px 0 10px">'+LOCK+' Откроется, когда выучишь 2 песни уровня '+(l-1)+'.</p>')+gs.map(songItem).join('');});
+ return o;}
+function song(id,di){var g=SNGI[id];if(!g)return '<p>Песня не найдена.</p>';var s=sgSt(g),k=sgKey(id),n=sgStages(g);
+ var o='<a class="crumb" href="#songs">← Все песни</a><div class="exh"><h1>'+esc(g.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip">'+LV[g.l]+'</span><span class="chip">+'+g.l*15+' XP</span></div></div><p class="muted" style="margin:-4px 0 8px">'+esc(g.a)+' · тональность '+esc(g.key)+' · темп '+g.bpm+(g.beats===6?' (восьмые, 6/8)':'')+'</p><p style="max-width:720px">'+esc(g.skill)+'</p>'+dailyBanner('song-'+id,di);
+ if(s==='locked')return o+'<div class="card"><h3>Пока закрыто</h3><p class="muted" style="margin:0">Выучи 2 песни уровня '+(g.l-1)+' — <a href="#songs">к списку песен</a>.</p></div>';
+ o+='<h2>Аккорды</h2><div class="chords">'+g.ch.map(function(c){return '<button class="chd" data-act="strum" data-v="'+c+'" aria-label="Сыграть '+esc(cname(c))+'"><b>'+esc(cname(c))+'</b>'+chordSVG(c)+'<small>'+CH[c]+'</small></button>';}).join('')+'</div><p class="muted" style="font-size:12px">Нажми на аккорд — он прозвучит. Цифры — лады от 6-й струны к 1-й, x — струна не играет.</p>';
+ o+='<h2>Схема</h2>'+g.parts.map(function(p){return '<div class="card spart"><h3>'+esc(p[0])+'</h3>'+p[1].map(function(row){return '<div class="srow">'+row.map(sbarHTML).join('')+'</div>';}).join('')+'</div>';}).join('')+'<p class="muted" style="font-size:12px">Одна клетка — один такт'+(g.beats===6?' на 6/8':' на 4 доли')+'; два аккорда в клетке — по половине такта.</p>';
+ o+='<h2>Ритм</h2><div class="card"><p style="margin:0;font-size:20px;font-weight:600;letter-spacing:1px">'+esc(g.strum[0])+'</p><p class="muted" style="margin:6px 0 12px;font-size:14px">'+esc(g.strum[1])+'</p><div class="demos">'+DEMOS[k].map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+k+':'+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div><p class="demonow" id="demonow" aria-live="polite"></p></div>';
+ o+='<h2>Этапы <span class="muted" style="font-size:14px;font-weight:500">'+n+'/'+g.steps.length+'</span></h2><div class="card todo">'+g.steps.map(function(x,i){var on=state.s[k+'~'+i]==='done';return '<label><input type="checkbox" data-act="sstep" data-id="'+id+'" data-i="'+i+'"'+(on?' checked':'')+'> <span'+(on?' style="text-decoration:line-through;color:var(--muted)"':'')+'>'+esc(x)+'</span></label>';}).join('')+'</div>';
+ o+='<div class="check"><b>Чекпоинт:</b> '+esc(g.check)+'</div><div class="row" style="margin:18px 0">'+(s==='done'?'<button class="btn ghost" data-act="sreset" data-id="'+id+'">Вернуть в работу</button>':'<button class="btn ok" data-act="sdone" data-id="'+id+'">Песня выучена ✓</button>')+'</div>';
+ var cur=metroBpm[k]||g.bpm;
+ o+='<h2>Метроном</h2><div class="card metro"><div class="mrow">'+[-5,-1].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп '+v+'">−'+(-v)+'</button>';}).join('')+'<label class="mbpm"><input type="number" id="bpmin" data-id="'+k+'" min="30" max="260" value="'+cur+'" aria-label="Темп, bpm"><span>bpm</span></label>'+[1,5].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп +'+v+'">+'+v+'</button>';}).join('')+'</div><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="row mctl"><select id="mmode" data-act="mmode" aria-label="Режим метронома">'+MMODES.map(function(m){return '<option value="'+m[0]+'"'+(metroMode===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select><button class="btn" data-act="metro" id="mbtn">'+(M.on?'■ Стоп':'▶ Старт')+'</button></div></div>';
+ o+='<h2>Заметки</h2><textarea class="note" id="note" data-id="'+k+'" placeholder="Где сбиваешься, какой темп уже держишь">'+esc(state.notes[k]||'')+'</textarea>';
+ return o;}
 /* ---------- роутер ---------- */
 var app=document.getElementById('app'),navEl=document.getElementById('nav'),tabEl=document.getElementById('tabbar');
 function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
@@ -991,6 +1142,8 @@ function render(){var h=(location.hash||'#overview').slice(1)||'overview';var ht
  else if(h==='practice')html=practice(null);
  else if(h==='about')html=about();
  else if(h==='review')html=review();
+ else if(h==='songs')html=songs();
+ else if(h.indexOf('song-')===0){var sp=h.slice(5).split('~d');html=song(sp[0],sp.length>1?parseInt(sp[1],10):-1);}
  else html=overview();
  /* Перерисовка может прийти с сервера посреди ввода — не теряем фокус и курсор. */
  var ae=document.activeElement,fid=ae&&ae.id,sel=null;try{if(fid&&ae.selectionStart!=null)sel=[ae.selectionStart,ae.selectionEnd];}catch(e){}
@@ -1013,11 +1166,16 @@ document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[
  else if(a==='demo')playDemo(b.getAttribute('data-v'));
  else if(a==='video'){var vid=b.getAttribute('data-v'),fr=document.createElement('div');fr.className='vfr';fr.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&rel=0" title="Видео" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';b.replaceWith(fr);}
  else if(a==='bpm'){var bi=document.getElementById('bpmin');var nv=Math.min(260,Math.max(30,(parseInt(bi.value,10)||M.bpm)+parseInt(b.getAttribute('data-v'),10)));bi.value=nv;M.bpm=nv;metroBpm[bi.getAttribute('data-id')]=nv;}
+ else if(a==='strum')strum(b.getAttribute('data-v'));
+ else if(a==='sdone'){state.s[sgKey(id)]='done';touch('s:'+sgKey(id));markDay();save();render();notify(p);}
+ else if(a==='sreset'){state.s[sgKey(id)]='prog';touch('s:'+sgKey(id));save();render();}
  else if(a==='daily-done'){setDaily(parseInt(b.getAttribute('data-i'),10),true);setSave('Отмечено в занятии на сегодня');}
  else if(a==='filt'){filt=b.getAttribute('data-v');render();}});
 document.addEventListener('change',function(ev){var t=ev.target;
  if(t.getAttribute('data-act')==='mmode'){metroMode=t.value;lsSet('gitarism-metro',metroMode);}
  else if(t.getAttribute('data-act')==='key'){viewKey[t.getAttribute('data-id')]=parseInt(t.value,10);render();}
+ else if(t.getAttribute('data-act')==='sstep'){var p2=snap(),sk=sgKey(t.getAttribute('data-id'))+'~'+t.getAttribute('data-i');if(t.checked)state.s[sk]='done';else delete state.s[sk];touch('s:'+sk);
+  var sg=sgKey(t.getAttribute('data-id'));if(t.checked&&!state.s[sg]){state.s[sg]='prog';touch('s:'+sg);}if(t.checked)markDay();save();render();notify(p2);}
  else if(t.getAttribute('data-act')==='daily')setDaily(parseInt(t.getAttribute('data-i'),10),t.checked);});
 function setDaily(i,on){var p=snap();if(state.daily.d!==today())state.daily={d:today(),c:[0,0,0,0]};state.daily.c[i]=on?1:0;touch('daily');if(on)markDay();save();render();notify(p);}
 document.addEventListener('input',function(ev){var t=ev.target;
