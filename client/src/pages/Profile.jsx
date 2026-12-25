@@ -51,10 +51,10 @@ export default function Profile() {
     }
   }
 
-  async function play(kind) {
+  async function play() {
     try {
-      const { id } = kind === 'room' ? await api.createRoom(p.username) : await api.createDuel(p.username);
-      navigate(kind === 'room' ? `/room/${id}` : `/duel/${id}`);
+      const { id } = await api.createRoom(p.username);
+      navigate(`/room/${id}`);
     } catch (e) {
       setError(e.message);
     }
@@ -88,10 +88,7 @@ export default function Profile() {
         <p className="text-xs text-neutral-500">{p.is_me ? 'Так тебя видят друзья' : `Друзья с ${since(p.friends_since)}`}</p>
         {!p.is_me && (
           <div className="mt-2 flex flex-col items-center gap-1.5">
-            <button onClick={() => play('room')} className="rounded-xl bg-indigo-500/15 px-5 py-2 text-sm font-medium text-indigo-300">⚔️ Дуэль</button>
-            <button onClick={() => play('duel')} className="text-xs text-neutral-500 hover:text-neutral-300" title="10 слов: ты сейчас, друг — когда сможет (48 ч)">
-              или по очереди — когда другу удобно
-            </button>
+            <button onClick={play} className="rounded-xl bg-indigo-500/15 px-5 py-2 text-sm font-medium text-indigo-300">⚔️ Дуэль</button>
           </div>
         )}
       </div>

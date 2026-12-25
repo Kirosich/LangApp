@@ -1,26 +1,58 @@
 import { Router } from 'express';
-import { db, primaryDb } from '../db/index.js';
+import { db, primaryDb, dbForUser } from '../db/index.js';
+import { LEARNED_CONDITION_SQL } from '../db/learned.js';
 import { friendsOf, displayName } from './friends.js';
 import { maskedPrompt } from '../utils/recallHint.js';
 import { notifyUser } from '../telegram/bot.js';
 import { shuffle } from '../utils/shuffle.js';
 
-// Duels (social stage 5): one friend challenges another; both get the same
-// 10 questions -- a Russian meaning, pick the English word out of four --
-// and play whenever they like. Results and the word-by-word review show
-// once both have played. Questions come from the challenger's deck content
-// (identical across users); the answer key never leaves the server.
+// Duels (social stage 5): both players get the same 10 questions -- a
+// Russian meaning, pick the English word out of four. Since 2026-12-25 only
+// the live room («Дуэль») creates them; the turn-based mode is switched off
+// (POST below answers 410), its old results stay for profiles and history.
+// The answer key never leaves the server.
 export const duelsRouter = Router();
 
 const QUESTIONS = 10;
 
-export function buildQuestions() {
-  const pool = db
-    .prepare(`SELECT term, translation_ru, level FROM cards WHERE language = 'en' AND level IN ('A2', 'B1') AND translation_ru IS NOT NULL ORDER BY RANDOM() LIMIT 200`)
+// English words a user really knows (same condition as the vocab counter),
+// keyed by lowercased term -- each user has their own copy of the cards.
+function knownWords(username) {
+  const d = username && dbForUser(username);
+  if (!d) return new Map();
+  const rows = d
+    .prepare(
+      `SELECT c.term, c.translation_ru, c.level FROM cards c LEFT JOIN progress p ON p.card_id = c.id
+       WHERE c.language = 'en' AND c.translation_ru IS NOT NULL AND ${LEARNED_CONDITION_SQL}`
+    )
     .all();
-  const picked = pool.slice(0, QUESTIONS);
+  return new Map(rows.map((r) => [r.term.trim().toLowerCase(), r]));
+}
+
+// Questions come from words BOTH players know -- otherwise a C1 player
+// against an A1 one isn't a duel. Distractors come from the same shared
+// words (same level first). If the two share fewer than 10 words, the rest
+// are the easiest ones (A1) from the common content, so the weaker player
+// isn't handed words above their level.
+export function buildQuestions(a, b) {
+  const mine = knownWords(a);
+  const theirs = knownWords(b);
+  const shared = shuffle([...mine].filter(([k]) => theirs.has(k)).map(([, c]) => c));
+  let picked = shared.slice(0, QUESTIONS);
+  let pool = shared;
+  if (picked.length < QUESTIONS) {
+    const have = new Set(picked.map((c) => c.term.trim().toLowerCase()));
+    const filler = db
+      .prepare(`SELECT term, translation_ru, level FROM cards WHERE language = 'en' AND level = 'A1' AND translation_ru IS NOT NULL ORDER BY RANDOM() LIMIT 200`)
+      .all()
+      .filter((c) => !have.has(c.term.trim().toLowerCase()));
+    picked = picked.concat(filler.slice(0, QUESTIONS - picked.length));
+    pool = shared.concat(filler);
+  }
   return picked.map((c) => {
-    const distractors = shuffle(pool.filter((o) => o.term !== c.term && o.level === c.level)).slice(0, 3).map((o) => o.term);
+    const others = pool.filter((o) => o.term !== c.term);
+    const sameLevel = shuffle(others.filter((o) => o.level === c.level));
+    const distractors = sameLevel.concat(shuffle(others.filter((o) => o.level !== c.level))).slice(0, 3).map((o) => o.term);
     const options = shuffle([c.term, ...distractors]);
     return { prompt: maskedPrompt(c.translation_ru, c.term), options, answer: options.indexOf(c.term), translation: c.translation_ru };
   });
@@ -95,25 +127,11 @@ duelsRouter.get('/', (req, res) => {
   res.json(rows.map((d) => summary(d, me)));
 });
 
+// Turn-based duels are switched off (2026-12-25): only the live room is left.
 duelsRouter.post('/', (req, res) => {
-  const me = req.authUser;
-  const opponent = String(req.body?.opponent || '');
-  if (!friendsOf(me).includes(opponent)) return res.status(400).json({ error: 'Вызвать можно только друга' });
-  // A second tap on «Дуэль» reopens the duel you haven't played yet
-  // instead of piling up another «Твой ход».
-  const open = primaryDb
-    .prepare(`SELECT d.id FROM duels d WHERE d.challenger = ? AND d.opponent = ?
-              AND NOT EXISTS (SELECT 1 FROM duel_results r WHERE r.duel_id = d.id AND r.username = ?)
-              ORDER BY d.id DESC LIMIT 1`)
-    .get(me, opponent, me);
-  if (open) return res.json({ id: open.id });
-  const questions = buildQuestions();
-  if (questions.length < QUESTIONS) return res.status(500).json({ error: 'Не хватает слов для дуэли' });
-  const { lastInsertRowid } = primaryDb
-    .prepare('INSERT INTO duels (challenger, opponent, questions_json) VALUES (?, ?, ?)')
-    .run(me, opponent, JSON.stringify(questions));
-  res.json({ id: lastInsertRowid });
+  res.status(410).json({ error: 'Дуэли по очереди отключены — позови друга в живую дуэль' });
 });
+
 
 duelsRouter.get('/:id', (req, res) => {
   const me = req.authUser;

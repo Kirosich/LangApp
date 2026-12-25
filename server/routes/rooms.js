@@ -62,7 +62,7 @@ roomsRouter.post('/', (req, res) => {
   if (!friendsOf(me).includes(guest)) return res.status(400).json({ error: 'Позвать можно только друга' });
   const { lastInsertRowid } = primaryDb
     .prepare('INSERT INTO live_rooms (host, guest, questions_json) VALUES (?, ?, ?)')
-    .run(me, guest, JSON.stringify(buildQuestions()));
+    .run(me, guest, JSON.stringify(buildQuestions(me, guest)));
   notifyUser(guest, `⚔️ ${displayName(me)} зовёт тебя на дуэль — заходи и жми «Готов»!`, `/room/${lastInsertRowid}`);
   res.json({ id: lastInsertRowid });
 });
@@ -183,7 +183,7 @@ roomsRouter.post('/:id/rematch', (req, res) => {
       }
       nextId = primaryDb
         .prepare('INSERT INTO live_rooms (host, guest, questions_json) VALUES (?, ?, ?)')
-        .run(me, other, JSON.stringify(buildQuestions())).lastInsertRowid;
+        .run(me, other, JSON.stringify(buildQuestions(me, other))).lastInsertRowid;
       primaryDb.prepare('UPDATE live_rooms SET rematch_id = ? WHERE id = ?').run(nextId, r.id);
     })();
   }

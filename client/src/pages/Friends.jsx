@@ -21,7 +21,6 @@ export default function Friends() {
   const [copied, setCopied] = useState(false);
   const [feed, setFeed] = useState(null);
   const [week, setWeek] = useState(null);
-  const [duels, setDuels] = useState(null);
   const [roomInvites, setRoomInvites] = useState([]);
 
   const load = () => api.getFriends().then(setData).catch((e) => setError(e.message));
@@ -29,11 +28,9 @@ export default function Friends() {
     load();
     api.getFriendsFeed().then(setFeed).catch(() => setFeed([]));
     api.getFriendsWeek().then(setWeek).catch(() => {});
-    api.getDuels().then(setDuels).catch(() => setDuels([]));
     api.getRoomInvites().then(setRoomInvites).catch(() => {});
     const refresh = () => {
       load();
-      api.getDuels().then(setDuels).catch(() => {});
       api.getRoomInvites().then(setRoomInvites).catch(() => {});
       api.getFriendsFeed().then(setFeed).catch(() => {});
     };
@@ -146,30 +143,6 @@ export default function Friends() {
         </ul>
       </div>
 
-      {duels?.length > 0 && (
-        <div className={card}>
-          <h2 className="text-sm font-semibold text-neutral-400 mb-3">Дуэли по очереди</h2>
-          <ul className="divide-y divide-neutral-800">
-            {duels.slice(0, 8).map((d) => {
-              const myTurn = d.my_score === null;
-              const sec = (ms) => `${Math.round(ms / 1000)} с`;
-              let status = myTurn ? 'Твой ход' : d.their_done ? `${d.my_score} : ${d.their_score} · ${sec(d.my_ms)} / ${sec(d.their_ms)}` : `${d.my_score}/${d.total} · ${sec(d.my_ms)} · ждём ход`;
-              return (
-                <li key={d.id}>
-                  <Link to={`/duel/${d.id}`} className="flex items-center justify-between py-3">
-                    <span className="text-sm">
-                      {d.by_me ? 'Ты → ' : ''}
-                      {d.other_name}
-                      {d.by_me ? '' : ' → тебе'}
-                    </span>
-                    <span className={`text-sm ${myTurn ? 'font-semibold text-indigo-400' : 'text-neutral-400'}`}>{status}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
 
       {data?.friends.length > 0 && week && (
         <div className={`${card} space-y-4`}>
