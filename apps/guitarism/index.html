@@ -615,8 +615,9 @@ function stats(){var done=0,xp=0;EX.forEach(function(e){if(state.s[e.id]==='done
 function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return ymd(d);}
 function daysSince(k){var p=k.split('-');return Math.round((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(+p[0],p[1]-1,+p[2]))/864e5);}
 function fmtD(k){var p=k.split('-');return +p[2]+' '+['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'][p[1]-1];}
-/* 'no' — не повторяется, 'sup' — повторяется в составе более полного, 'rv' — повторяется. */
-function rvKind(id){if(NOREV.indexOf(id)>=0)return 'no';var t=SUP[id];if(t&&state.s[t]==='done')return 'sup';return 'rv';}
+/* 'no' — не повторяется, 'sup' — повторяется в составе более полного, 'off' — сам отметил
+   «легко, не повторять», 'rv' — повторяется. */
+function rvKind(id){if(NOREV.indexOf(id)>=0)return 'no';if(state.rv[id]&&state.rv[id].off)return 'off';var t=SUP[id];if(t&&state.s[t]==='done')return 'sup';return 'rv';}
 /* Выполненные до появления повторений — без расписания, считаются «пора». */
 function rvDue(id){var r=state.rv[id];return r&&r.due?r.due:today();}
 function dueList(){return EX.filter(function(e){return state.s[e.id]==='done'&&rvKind(e.id)==='rv'&&rvDue(e.id)<=today();})
@@ -705,7 +706,7 @@ function review(){var q=rvToday(),up=upcoming(),o='<h1 style="margin:0 0 4px">П
  if(!q.now.length)o+='<div class="card"><h3>'+(q.done?'На сегодня всё повторено ✓':'Сегодня повторять нечего ✓')+'</h3><p class="muted" style="margin:0;font-size:14px">'+(q.wait?'Ещё '+q.wait+' в очереди — придут в следующие дни. ':'')+(up.length?'Следующее по плану — '+fmtD(rvDue(up[0].id))+': '+esc(up[0].t)+'.':q.wait?'':'Повторения появятся, когда отметишь упражнения выполненными.')+'</p></div>';
  else{o+=q.now.map(function(e){var late=daysSince(rvDue(e.id)),r=state.rv[e.id];
    return '<div class="card rvi rvcard due"><div><h3><a href="#ex-'+e.id+'">🔁 '+esc(e.t)+'</a></h3><span class="muted" style="font-size:12px">'+esc(TRI[CI[e.c].tr].t)+' · '+esc(CI[e.c].t)+(late>0?' · ждёт '+late+' дн.':'')+(r&&r.c?' · повторений: '+r.c:'')+'</span></div>'+
-    '<p class="chk"><b>Чекпоинт:</b> '+esc(e.check)+'</p><div class="row"><button class="btn ok mini" data-act="rv-ok" data-id="'+e.id+'">Получилось чисто</button><button class="btn ghost mini" data-act="rv-bad" data-id="'+e.id+'">Не получилось</button><a class="btn ghost mini" href="#ex-'+e.id+'">Открыть →</a></div></div>';}).join('');
+    '<p class="chk"><b>Чекпоинт:</b> '+esc(e.check)+'</p><div class="row"><button class="btn ok mini" data-act="rv-ok" data-id="'+e.id+'">Получилось чисто</button> <button class="btn ghost mini" data-act="rv-bad" data-id="'+e.id+'">Не получилось</button><button class="btn ghost mini" data-act="rv-off" data-id="'+e.id+'" title="Больше не показывать в повторении">Легко — не повторять</button><a class="btn ghost mini" href="#ex-'+e.id+'">Открыть →</a></div></div>';}).join('');
   if(q.wait)o+='<p class="muted" style="font-size:13px">Ещё '+q.wait+' в очереди — придут в следующие дни.</p>';}
  if(q.done)o+='<p class="muted" style="font-size:13px">Сегодня повторено: '+q.done+'.</p>';
  if(up.length)o+='<h2>Скоро</h2><div class="card rvup">'+up.slice(0,15).map(function(e){return '<a href="#ex-'+e.id+'"><b style="font-weight:500">'+esc(e.t)+'</b><span>'+fmtD(rvDue(e.id))+'</span></a>';}).join('')+(up.length>15?'<p class="muted" style="font-size:12px;margin:8px 0 0">И ещё '+(up.length-15)+'.</p>':'')+'</div>';
@@ -790,7 +791,8 @@ function exercise(id,di){var e=EXI[id];if(!e)return '<p>Упражнение н�
  o+='<h2>Как делать</h2><ol class="steps">'+e.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol><div class="check"><b>Чекпоинт:</b> '+esc(e.check)+'</div>';
  if(s==='done'){var k=rvKind(id);
   if(k==='rv'){var due=rvDue(id)<=today(),r=state.rv[id];
-   o+='<div class="card rvcard'+(due?' due':'')+'"><h3>'+(due?'🔁 Пора повторить':'Повторение')+'</h3><p class="muted" style="margin:0 0 10px;font-size:13px">'+(due?'Пройди чекпоинт ещё раз и отметь, как получилось.':'Следующее — '+fmtD(r.due)+'. Можно и раньше.')+(r&&r.c?' Повторений: '+r.c+'.':'')+'</p><div class="row"><button class="btn ok" data-act="rv-ok" data-id="'+id+'">Получилось чисто</button><button class="btn ghost" data-act="rv-bad" data-id="'+id+'">Не получилось — повторить скоро</button></div></div>';}
+   o+='<div class="card rvcard'+(due?' due':'')+'"><h3>'+(due?'🔁 Пора повторить':'Повторение')+'</h3><p class="muted" style="margin:0 0 10px;font-size:13px">'+(due?'Пройди чекпоинт ещё раз и отметь, как получилось.':'Следующее — '+fmtD(r.due)+'. Можно и раньше.')+(r&&r.c?' Повторений: '+r.c+'.':'')+'</p><div class="row"><button class="btn ok" data-act="rv-ok" data-id="'+id+'">Получилось чисто</button><button class="btn ghost" data-act="rv-bad" data-id="'+id+'">Не получилось — повторить скоро</button><button class="btn ghost" data-act="rv-off" data-id="'+id+'">Легко — больше не повторять</button></div></div>';}
+  else if(k==='off')o+='<p class="muted" style="font-size:13px">🔁 Не повторяется: ты отметил, что это уже легко. <button class="btn ghost mini" data-act="rv-on" data-id="'+id+'">Вернуть в повторение</button></p>';
   else if(k==='sup')o+='<p class="muted" style="font-size:13px">🔁 Отдельно не повторяется: входит в «<a href="#ex-'+SUP[id]+'">'+esc(EXI[SUP[id]].t)+'</a>».</p>';}
  o+=tabsHTML(e)+(demoUnder(e)?demoHTML(e):'');
  o+='<div class="row" style="margin:18px 0">'+(s==='done'?'<button class="btn ghost" data-act="reset" data-id="'+id+'">Вернуть в «Доступно»</button>':(s==='prog'?'':'<button class="btn ghost" data-act="start" data-id="'+id+'">Начать</button>')+'<button class="btn ok" data-act="done" data-id="'+id+'">Выполнено ✓</button>')+'</div>';
@@ -1159,6 +1161,8 @@ document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[
  if(a==='start'){state.s[id]='prog';touch('s:'+id);markDay();save();render();notify(p);}
  else if(a==='done'){state.s[id]='done';touch('s:'+id);if(state.rv[id])delete state.rv[id];schedule(id,null);markDay();save();render();notify(p);}
  else if(a==='reset'){delete state.s[id];touch('s:'+id);delete state.rv[id];touch('r:'+id);save();render();}
+ else if(a==='rv-off'){state.rv[id]=Object.assign({n:0,c:0,due:today()},state.rv[id],{off:1});touch('r:'+id);save();render();setSave('Больше не повторяется — вернуть можно на странице упражнения');}
+ else if(a==='rv-on'){var ro=Object.assign({},state.rv[id]);delete ro.off;ro.due=today();state.rv[id]=ro;touch('r:'+id);save();render();setSave('Снова в повторении');}
  else if(a==='rv-ok'||a==='rv-bad'){schedule(id,a==='rv-ok');markDay();save();render();notify(p);setSave(a==='rv-ok'?'Следующее повторение — '+fmtD(state.rv[id].due):'Вернётся завтра');}
  else if(a==='log'){var v=parseInt(document.getElementById('bpmin').value,10);if(!(v>=30&&v<=260)){setSave('Темп — число от 30 до 260 bpm');return;}if(!state.bpm[id]||v>state.bpm[id])state.bpm[id]=v;state.hist.push({id:id,b:v,d:today(),at:Date.now()});if(st(id)==='avail'){state.s[id]='prog';touch('s:'+id);}markDay();save();render();notify(p);}
  else if(a==='metro')metro(!M.on);
