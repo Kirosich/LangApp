@@ -20,124 +20,88 @@ export function idleSecondsSince(hiddenAt) {
 }
 
 export function useStudySession(sessionType, language, { enabled = true } = {}) {
-  const sessionIdRef = useRef(null);
-  const countRef = useRef(0);
-  const correctRef = useRef(null);
-  const startingRef = useRef(null);
-  const endedRef = useRef(true);
+  const currentRef = useRef(null);
   const finishedRef = useRef(false);
   const hiddenTimerRef = useRef(null);
   const hiddenAtRef = useRef(null);
 
+  // A request belongs to its own session object: a slow response from an old
+  // session cannot overwrite the new ID or accidentally use its counters.
+  function end(session, idleSeconds = 0, unload = false) {
+    if (!session || session.ended) return Promise.resolve(null);
+    session.ended = true;
+    const { count, correct } = session;
+    if (unload && session.id) {
+      endSessionOnUnload(session.id, count, correct, idleSeconds);
+      return Promise.resolve(null);
+    }
+    return (session.id ? Promise.resolve(session.id) : session.promise)
+      .then(id => id ? api.endSession(id, count, correct, idleSeconds) : null)
+      .catch(() => null);
+  }
+
   useEffect(() => {
     if (!enabled) return;
     finishedRef.current = false;
-    let cancelled = false;
+    hiddenAtRef.current = null;
 
     function startSession() {
-      endedRef.current = false;
-      countRef.current = 0;
-      correctRef.current = null;
-      sessionIdRef.current = null;
-      startingRef.current = api
-        .startSession(sessionType, language)
-        .then((res) => {
-          if (cancelled) {
-            // Effect was already cleaned up (e.g. React StrictMode's dev double-invoke)
-            // before this resolved — close the orphaned session immediately.
-            api.endSession(res.id, countRef.current, correctRef.current).catch(() => {});
-            return null;
-          }
-          sessionIdRef.current = res.id;
-          return res.id;
-        })
-        .catch(() => null);
+      const session = { id:null, count:0, correct:null, ended:false, promise:null };
+      currentRef.current = session;
+      session.promise = api.startSession(sessionType,language).then(res => {
+        session.id = res.id;
+        return res.id;
+      }).catch(() => null);
     }
-
-    function endCurrentSession(idleSeconds = 0) {
-      if (endedRef.current) return;
-      endedRef.current = true;
-      const count = countRef.current, correct = correctRef.current;
-      const finish = id => { if (id) api.endSession(id, count, correct, idleSeconds).catch(() => {}); };
-      if (sessionIdRef.current) finish(sessionIdRef.current);
-      else startingRef.current?.then(finish);
-    }
-
     function clearHiddenTimer() {
       if (hiddenTimerRef.current) {
         clearTimeout(hiddenTimerRef.current);
         hiddenTimerRef.current = null;
       }
     }
-
     function handleVisibilityChange() {
       if (document.hidden) {
         clearHiddenTimer();
         hiddenAtRef.current = Date.now();
         hiddenTimerRef.current = setTimeout(
-          () => endCurrentSession(idleSecondsSince(hiddenAtRef.current)),
+          () => end(currentRef.current,idleSecondsSince(hiddenAtRef.current)),
           HIDDEN_TIMEOUT_MS
         );
       } else {
         clearHiddenTimer();
         const hiddenAt = hiddenAtRef.current;
         hiddenAtRef.current = null;
-        // Timer may never have fired (frozen in background) -- check the
-        // actual time away and close the old session as of when it hid.
         if (hiddenAt && Date.now() - hiddenAt >= HIDDEN_TIMEOUT_MS) {
-          endCurrentSession(idleSecondsSince(hiddenAt));
+          end(currentRef.current,idleSecondsSince(hiddenAt));
         }
-        // Was away long enough that the previous session got closed out
-        // -- pick back up with a fresh one instead of letting the idle
-        // gap silently inflate the old session's minutes.
-        if (endedRef.current && !finishedRef.current) startSession();
+        if (currentRef.current?.ended && !finishedRef.current) startSession();
       }
     }
-
     function handlePageHide() {
       clearHiddenTimer();
-      if (!endedRef.current && sessionIdRef.current) {
-        endSessionOnUnload(sessionIdRef.current, countRef.current, correctRef.current, idleSecondsSince(hiddenAtRef.current));
-        endedRef.current = true;
-      }
+      end(currentRef.current,idleSecondsSince(hiddenAtRef.current),true);
     }
-
     startSession();
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', handlePageHide);
-
+    document.addEventListener('visibilitychange',handleVisibilityChange);
+    window.addEventListener('pagehide',handlePageHide);
     return () => {
-      cancelled = true;
       clearHiddenTimer();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', handlePageHide);
-      endCurrentSession();
+      document.removeEventListener('visibilitychange',handleVisibilityChange);
+      window.removeEventListener('pagehide',handlePageHide);
+      end(currentRef.current,idleSecondsSince(hiddenAtRef.current));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled]);
+  }, [enabled,sessionType,language]);
 
   function recordCard(isCorrect) {
-    countRef.current += 1;
-    if (typeof isCorrect === 'boolean') {
-      correctRef.current = (correctRef.current ?? 0) + (isCorrect ? 1 : 0);
-    }
+    const session=currentRef.current;
+    if(!session||session.ended)return;
+    session.count += 1;
+    if (typeof isCorrect === 'boolean') session.correct=(session.correct??0)+(isCorrect?1:0);
   }
-
-  async function endNow() {
-    // A completed activity must not be restarted when the user backgrounds the
-    // application while reading a checkpoint or the final summary.
+  function endNow() {
     finishedRef.current = true;
-    if (endedRef.current) return null;
-    endedRef.current = true;
-    const count = countRef.current, correct = correctRef.current;
-    try {
-      const id = sessionIdRef.current || await startingRef.current;
-      if (!id) return null;
-      return await api.endSession(id, count, correct);
-    } catch {
-      return null;
-    }
+    return end(currentRef.current,idleSecondsSince(hiddenAtRef.current));
   }
-
   return { recordCard, endNow };
 }

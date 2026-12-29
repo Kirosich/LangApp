@@ -16,6 +16,9 @@ const DAILY_MINUTES_GOAL = 15;
 const WEEKLY_DAYS_GOAL = 5;
 const WEEKLY_CARDS_GOAL = 80;
 const WEEKLY_WORDS_GOAL = 10;
+// Reading theory/dialogues and other non-question activities can be valid
+// without a card counter, but opening and instantly exiting a quiz is not.
+const MEANINGFUL_SESSION = "(cards_reviewed > 0 OR (session_type IN ('reading','media_exam','theory_read','dialogue') AND ended_at > started_at))";
 
 function quest(code, title, progress, goal) {
   return { code, title, progress: Math.min(progress, goal), goal, done: progress >= goal };
@@ -60,7 +63,7 @@ questsRouter.get('/', (req, res) => {
   const minutesToday = sumMinutes(`AND date(started_at) = ? ${languageClause}`, [today, ...languageParam]);
   const sessionsToday = db
     .prepare(
-      `SELECT COUNT(*) AS c FROM study_sessions WHERE ended_at IS NOT NULL AND date(started_at) = ? ${languageClause}`
+      `SELECT COUNT(*) AS c FROM study_sessions WHERE ended_at IS NOT NULL AND ${MEANINGFUL_SESSION} AND date(started_at) = ? ${languageClause}`
     )
     .get(today, ...languageParam).c;
 
@@ -68,7 +71,7 @@ questsRouter.get('/', (req, res) => {
   const rotatingCount = db
     .prepare(
       `SELECT COUNT(*) AS c FROM study_sessions
-       WHERE ended_at IS NOT NULL AND session_type = ? AND date(started_at) = ? ${languageClause}`
+       WHERE ended_at IS NOT NULL AND ${MEANINGFUL_SESSION} AND session_type = ? AND date(started_at) = ? ${languageClause}`
     )
     .get(todaysActivity.sessionType, today, ...languageParam).c;
 
@@ -89,7 +92,7 @@ questsRouter.get('/', (req, res) => {
   const daysActiveThisWeek = db
     .prepare(
       `SELECT COUNT(DISTINCT date(started_at)) AS c FROM study_sessions
-       WHERE ended_at IS NOT NULL AND date(started_at) BETWEEN ? AND ? ${languageClause}`
+       WHERE ended_at IS NOT NULL AND ${MEANINGFUL_SESSION} AND date(started_at) BETWEEN ? AND ? ${languageClause}`
     )
     .get(thisWeekMonday, today, ...languageParam).c;
 
@@ -110,7 +113,7 @@ questsRouter.get('/', (req, res) => {
 
   res.json({
     daily: [
-      quest('daily_cards', `Повторить ${cardsGoal} карточек сегодня`, cardsToday, cardsGoal),
+      quest('daily_cards', `Выполнить ${cardsGoal} заданий сегодня`, cardsToday, cardsGoal),
       quest('daily_minutes', `Позаниматься ${minutesGoal} минут сегодня`, minutesToday, minutesGoal),
       quest('daily_session', 'Завершить хотя бы одно занятие сегодня', sessionsToday, 1),
       quest(todaysActivity.code, todaysActivity.title, rotatingCount, 1),
@@ -118,7 +121,7 @@ questsRouter.get('/', (req, res) => {
     ],
     weekly: [
       quest('weekly_days', `Заниматься ${WEEKLY_DAYS_GOAL} дней на этой неделе`, daysActiveThisWeek, WEEKLY_DAYS_GOAL),
-      quest('weekly_cards', `Повторить ${WEEKLY_CARDS_GOAL} карточек на этой неделе`, cardsThisWeek, WEEKLY_CARDS_GOAL),
+      quest('weekly_cards', `Выполнить ${WEEKLY_CARDS_GOAL} заданий на этой неделе`, cardsThisWeek, WEEKLY_CARDS_GOAL),
       quest('weekly_words', `Выучить ${wordsGoal} новых слов на этой неделе`, newWordsThisWeek, wordsGoal)
     ]
   });

@@ -11,8 +11,9 @@ const {primaryDb:db}=await import('../db/index.js');
 const {quizRouter}=await import('../routes/quiz.js');
 const {practicePhrasesRouter}=await import('../routes/practicePhrases.js');
 const {sessionsRouter}=await import('../routes/sessions.js');
+const {questsRouter}=await import('../routes/quests.js');
 const {runMigrations}=await import('../db/migrate.js');
-const app=express();app.use(express.json());app.use('/quiz',quizRouter);app.use('/phrases',practicePhrasesRouter);app.use('/sessions',sessionsRouter);
+const app=express();app.use(express.json());app.use('/quiz',quizRouter);app.use('/phrases',practicePhrasesRouter);app.use('/sessions',sessionsRouter);app.use('/quests',questsRouter);
 let server,base;
 before(async()=>{await new Promise(r=>{server=app.listen(0,'127.0.0.1',r)});base='http://127.0.0.1:'+server.address().port;});
 after(async()=>{await new Promise(r=>server.close(r));db.close();fs.rmSync(dir,{recursive:true,force:true});});
@@ -62,4 +63,18 @@ test('dedicated session types record activity without claiming an automatically 
  assert.deepEqual(db.prepare('SELECT * FROM study_sessions ORDER BY id').all(),before);
  assert.equal(before[0].correct_count,null);
  assert.equal(before[1].correct_count,1);
+});
+
+test('exiting an empty round does not complete the daily session or weekly active-day quest',async()=>{
+ const a=await call('/sessions/start',{session_type:'quiz_choice',language:'kz'});
+ await call('/sessions/'+a.data.id+'/end',{cards_reviewed:0,correct_count:null});
+ let q=(await call('/quests?language=kz')).data;
+ assert.equal(q.daily.find(x=>x.code==='daily_session').done,false);
+ assert.equal(q.weekly.find(x=>x.code==='weekly_days').progress,0);
+ const b=await call('/sessions/start',{session_type:'quiz_choice',language:'kz'});
+ await call('/sessions/'+b.data.id+'/end',{cards_reviewed:1,correct_count:0});
+ q=(await call('/quests?language=kz')).data;
+ assert.equal(q.daily.find(x=>x.code==='daily_session').done,true);
+ assert.equal(q.daily.find(x=>x.code==='daily_cards').progress,1);
+ assert.equal(q.weekly.find(x=>x.code==='weekly_days').progress,1);
 });
