@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { primaryDb, dbForUser } from '../db/index.js';
+import { settleFinishedRooms } from '../duels/live.js';
 import { notifyUser } from '../telegram/bot.js';
 import { mondayOf } from './gamification.js';
 import { createUser, validateNewUser } from '../users/createUser.js';
@@ -43,27 +44,14 @@ function lookOf(username) {
   return { avatar: r?.avatar || null, color: r?.color || 'indigo', motto: r?.motto || '' };
 }
 
-// Finished duels only (both sides played). Equal score -> faster wins.
+// Finished duels, live and turn-based, from the one immutable outcomes
+// table (server/duels/live.js). Rooms that ran out without anyone on the
+// result screen are settled first, so they count too.
 function duelOutcomes(username) {
+  settleFinishedRooms();
   return primaryDb
-    .prepare(
-      `SELECT d.id, CASE WHEN d.challenger = ? THEN d.opponent ELSE d.challenger END AS other,
-              m.score AS my_score, m.ms AS my_ms, t.score AS their_score, t.ms AS their_ms
-       FROM duels d
-       JOIN duel_results m ON m.duel_id = d.id AND m.username = ?
-       JOIN duel_results t ON t.duel_id = d.id AND t.username <> ?
-       WHERE d.challenger = ? OR d.opponent = ?`
-    )
-    .all(username, username, username, username, username)
-    .map((r) => ({
-      other: r.other,
-      result:
-        r.my_score > r.their_score || (r.my_score === r.their_score && r.my_ms < r.their_ms)
-          ? 'win'
-          : r.my_score === r.their_score && r.my_ms === r.their_ms
-            ? 'draw'
-            : 'loss',
-    }));
+    .prepare('SELECT other, result FROM duel_outcomes WHERE username = ?')
+    .all(username);
 }
 
 // Read-only numbers from someone's own DB (no snapshot writes into a
@@ -109,8 +97,8 @@ function progressOf(username) {
 function duelTimes(username) {
   const r = primaryDb
     .prepare(
-      `SELECT AVG(ms) AS avg_ms, MIN(CASE WHEN score = 10 THEN ms END) AS best_perfect_ms, COUNT(*) AS runs
-       FROM duel_results WHERE username = ?`
+      `SELECT AVG(ms) AS avg_ms, MIN(CASE WHEN correct = total THEN ms END) AS best_perfect_ms, COUNT(*) AS runs
+       FROM duel_outcomes WHERE username = ?`
     )
     .get(username);
   return { duelAvgMs: r.runs ? Math.round(r.avg_ms) : null, duelBestPerfectMs: r.best_perfect_ms ?? null };

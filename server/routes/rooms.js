@@ -3,6 +3,7 @@ import { primaryDb } from '../db/index.js';
 import { friendsOf, displayName } from './friends.js';
 import { buildQuestions } from './duels.js';
 import { notifyUser } from '../telegram/bot.js';
+import { COUNTDOWN, ROUND, REVEAL, answersOf, score, settleRoom } from '../duels/live.js';
 
 // Live duel rooms ("как в комнате"): a friend is invited into a room; once
 // both are in and both pressed «Готов», after a 3-2-1 countdown both see the same question at the
@@ -12,9 +13,6 @@ import { notifyUser } from '../telegram/bot.js';
 // Clients poll GET /:id (~every 0.7 s) -- no websockets needed.
 export const roomsRouter = Router();
 
-const COUNTDOWN = 3500;
-const ROUND = 8000;
-const REVEAL = 2500;
 const WAIT_MINUTES = 15;
 const HERE_MS = 3000; // polled within this -> still in the room
 const INVITE_HERE_MS = 10_000;
@@ -24,23 +22,6 @@ function room(id, me) {
   return r && (r.host === me || r.guest === me) ? r : null;
 }
 
-function answersOf(roomId) {
-  return primaryDb.prepare('SELECT username, q, choice, at_ms FROM live_answers WHERE room_id = ?').all(roomId);
-}
-
-// Points per player, question by question, for the questions already closed.
-function score(r, questions, answers, upTo) {
-  const pts = { [r.host]: 0, [r.guest]: 0 };
-  const perQ = [];
-  for (let q = 0; q < upTo; q++) {
-    const qa = answers.filter((a) => a.q === q);
-    const right = qa.filter((a) => a.choice === questions[q].answer).sort((a, b) => a.at_ms - b.at_ms);
-    for (const a of right) pts[a.username] += 1;
-    if (right.length > 0) pts[right[0].username] += 1; // fastest correct
-    perQ.push({ fastest: right[0]?.username ?? null, choices: Object.fromEntries(qa.map((a) => [a.username, a.choice])) });
-  }
-  return { pts, perQ };
-}
 
 roomsRouter.get('/', (req, res) => {
   // Open invitations to me (a friend waiting in a room).
@@ -104,6 +85,7 @@ roomsRouter.get('/:id', (req, res) => {
   const q = Math.floor(elapsed / slot);
   const answers = answersOf(r.id);
   if (q >= questions.length) {
+    settleRoom(r); // the result goes to duel_outcomes once; later calls are no-ops
     const { pts, perQ } = score(r, questions, answers, questions.length);
     const next = r.rematch_id ? room(r.rematch_id, me) : null;
     const nextSide = next && (next.host === me ? 'host' : 'guest');

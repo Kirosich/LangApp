@@ -159,6 +159,36 @@ for (const column of ['host_ready', 'guest_ready', 'host_seen_ms', 'guest_seen_m
   if (!has) primaryDb.exec(`ALTER TABLE live_rooms ADD COLUMN ${column} INTEGER`);
 }
 
+// Duel outcomes (2026-12-29): one immutable row per player per finished
+// duel, live or turn-based -- what profiles count (wins, time, head to
+// head). The primary key makes recording a result idempotent: a live room
+// is settled by whoever reaches it first (server/duels/live.js), every
+// later attempt is ignored. Turn-based duels (switched off 2026-12-25) are
+// copied in once from duel_results.
+primaryDb.exec(`
+  CREATE TABLE IF NOT EXISTS duel_outcomes (
+    source TEXT NOT NULL CHECK (source IN ('live', 'turn')),
+    source_id INTEGER NOT NULL,
+    username TEXT NOT NULL,
+    other TEXT NOT NULL,
+    points INTEGER NOT NULL,
+    correct INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    ms INTEGER NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('win', 'loss', 'draw')),
+    finished_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (source, source_id, username)
+  );
+  INSERT OR IGNORE INTO duel_outcomes (source, source_id, username, other, points, correct, total, ms, result, finished_at)
+    SELECT 'turn', d.id, m.username, t.username, m.score, m.score, 10, m.ms,
+           CASE WHEN m.score > t.score OR (m.score = t.score AND m.ms < t.ms) THEN 'win'
+                WHEN m.score = t.score AND m.ms = t.ms THEN 'draw' ELSE 'loss' END,
+           MAX(m.finished_at, t.finished_at)
+    FROM duels d
+    JOIN duel_results m ON m.duel_id = d.id
+    JOIN duel_results t ON t.duel_id = d.id AND t.username <> m.username;
+`);
+
 // Profile look (2026-12-23): avatar, accent colour and a short motto --
 // the avatars/colours unlock with real progress (server/config/profileLook.js).
 for (const [column, def] of [['avatar', 'TEXT'], ['color', 'TEXT'], ['motto', 'TEXT']]) {
