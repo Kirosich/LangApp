@@ -13,7 +13,8 @@ import AccuracyChart from '../components/progress/AccuracyChart';
 import ProblemCards from '../components/progress/ProblemCards';
 import Milestones from '../components/progress/Milestones';
 import VocabWidget from '../components/progress/VocabWidget';
-import TimeCard from '../components/progress/TimeCard';
+import SwipeCards from '../components/progress/SwipeCards';
+import TimeChart from '../components/progress/TimeChart';
 import { CheckIcon, CircleIcon, ChevronRightIcon } from '../components/icons';
 
 // Прогресс. 2026-12-18 redesign: on view only what measures real skill --
@@ -68,10 +69,17 @@ export default function Progress() {
       <h1 className="text-3xl font-bold tracking-tight mb-1.5">Прогресс</h1>
       {error && <p className="text-sm text-red-400">{error}</p>}
 
-      <div className={card}>
-        <h2 className={h2}>Словарь</h2>
-        <VocabWidget vocab={vocab} />
-      </div>
+      {/* Swipe sideways: vocabulary, then time on the language by day/month. */}
+      <SwipeCards
+        className={card}
+        pages={[
+          <div key="vocab">
+            <h2 className={h2}>Словарь</h2>
+            <VocabWidget vocab={vocab} />
+          </div>,
+          <TimeChart key="time" language={language} h2={h2} />
+        ]}
+      />
 
       <ActiveRecall placement={placement} className={card} h2={h2} />
 
@@ -83,13 +91,6 @@ export default function Progress() {
               <GoalRow key={q.code} quest={q} />
             ))}
           </div>
-        </div>
-      )}
-
-      {stats && (
-        <div className={card}>
-          <h2 className={h2}>Время</h2>
-          <TimeCard stats={stats} language={language} />
         </div>
       )}
 

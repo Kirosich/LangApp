@@ -93,6 +93,7 @@ function withQuery(path, params = {}) {
 
 export const api = {
   getStats: (params = {}) => apiFetch(withQuery('/api/stats', params)),
+  getTimeSeries: (language, range) => apiFetch(withQuery('/api/stats/time', { language, range })),
   getDueCards: (params = {}) => apiFetch(withQuery('/api/cards/due', params)),
   getWorkout: (params = {}) => apiFetch(withQuery('/api/cards/workout', params)),
   getLeechDrillCards: (params = {}) => apiFetch(withQuery('/api/cards/leech-drill', params)),

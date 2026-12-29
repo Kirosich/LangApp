@@ -83,3 +83,48 @@ statsRouter.get('/', (req, res) => {
     }
   });
 });
+
+// Minutes in one language over time, for the «Время» chart on Прогресс:
+// week -> last 7 days, month -> last 30 days (both by day), year -> last 12
+// months (by month). Same UTC day boundaries and the same per-language rule
+// as minutes_by_language above, so the totals match the tiles.
+statsRouter.get('/time', (req, res) => {
+  const language = req.query.language === 'kz' ? 'kz' : 'en';
+  const range = ['week', 'month', 'year'].includes(req.query.range) ? req.query.range : 'week';
+  const today = new Date().toISOString().slice(0, 10);
+  const minutesExpr = 'COALESCE(SUM((julianday(ended_at) - julianday(started_at)) * 24 * 60), 0)';
+
+  if (range === 'year') {
+    const now = new Date();
+    const months = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      months.push(d.toISOString().slice(0, 7));
+    }
+    const rows = db
+      .prepare(
+        `SELECT strftime('%Y-%m', started_at) AS k, ${minutesExpr} AS m FROM study_sessions
+         WHERE ended_at IS NOT NULL AND language = ? AND strftime('%Y-%m', started_at) >= ? GROUP BY k`
+      )
+      .all(language, months[0]);
+    const by = Object.fromEntries(rows.map((r) => [r.k, r.m]));
+    const points = months.map((k) => ({ key: k, minutes: Math.round(by[k] || 0) }));
+    return res.json({ range, unit: 'month', points, total: points.reduce((a, p) => a + p.minutes, 0) });
+  }
+
+  const days = range === 'month' ? 30 : 7;
+  const from = addDays(today, -(days - 1));
+  const rows = db
+    .prepare(
+      `SELECT date(started_at) AS k, ${minutesExpr} AS m FROM study_sessions
+       WHERE ended_at IS NOT NULL AND language = ? AND date(started_at) >= ? GROUP BY k`
+    )
+    .all(language, from);
+  const by = Object.fromEntries(rows.map((r) => [r.k, r.m]));
+  const points = [];
+  for (let i = 0; i < days; i++) {
+    const k = addDays(from, i);
+    points.push({ key: k, minutes: Math.round(by[k] || 0) });
+  }
+  res.json({ range, unit: 'day', points, total: points.reduce((a, p) => a + p.minutes, 0) });
+});
