@@ -56,6 +56,7 @@ export default function Progress() {
   const [milestones, setMilestones] = useState(null);
   const [vocab, setVocab] = useState(null);
   const [placement, setPlacement] = useState(null);
+  const [contextSummary, setContextSummary] = useState(null);
   const [quests, setQuests] = useState(null);
 
   useEffect(() => {
@@ -65,6 +66,7 @@ export default function Progress() {
     api.getProblemCards(language).then(setProblemCards).catch(() => {});
     api.getVocab(language).then(setVocab).catch(() => {});
     api.getPlacementSummary(language).then(setPlacement).catch(() => {});
+    if (language === 'en') api.contextCheckSummary().then(setContextSummary).catch(() => {});
     api.getQuests(language).then(setQuests).catch(() => {});
   }, [language]);
 
@@ -109,6 +111,7 @@ export default function Progress() {
       </div>
 
       <ActiveRecall placement={placement} className={card} h2={h2} />
+      {language === 'en' && <ContextRecallMetric summary={contextSummary} className={card} h2={h2} />}
 
       {quests && (
         <div className={card}>
@@ -175,6 +178,20 @@ export default function Progress() {
 // Active vocabulary: share of each level's placement words the user could
 // produce from the Russian prompt. Recognition is higher than this (see the
 // user-passive-active-vocab memory note), so it's labelled as "сам вспоминаешь".
+function ContextRecallMetric({ summary, className, h2 }) {
+  if (!summary) return null;
+  const n = summary.target + summary.alternate + summary.other;
+  if (n < 5) return null;
+  const pct = Math.round(summary.target / n * 100);
+  return (
+    <div className={className}>
+      <h2 className={h2}>Вспоминаешь в новом контексте</h2>
+      <div className="flex gap-2 items-baseline"><span className="text-2xl tabular-nums font-semibold">{pct}%</span><span className="text-neutral-400 text-xs">{summary.target} из {n} ответов</span></div>
+      <p className="text-xs text-neutral-400 mt-2">После 7+ дней с последнего Study. Пилот: целевые слова, без пропусков; альтернативы: {summary.alternate}.</p>
+    </div>
+  );
+}
+
 function ActiveRecall({ placement, className, h2 }) {
   const levels = placement?.levels.filter((l) => l.tested > 0) ?? [];
   if (levels.length === 0) return null;

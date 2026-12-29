@@ -111,6 +111,10 @@ export const api = {
   // applies a press once (server/routes/cards.js, review_requests).
   reviewCard: (id, quality, request_id = newRequestId(), hint_used = false, asked_direction) =>
     apiFetch(`/api/cards/${id}/review`, { method: 'POST', body: JSON.stringify({ quality, request_id, hint_used, asked_direction }) }),
+  contextCheckAvailable: () => apiFetch('/api/context-check/available'),
+  contextCheckSummary: () => apiFetch('/api/context-check/summary'),
+  contextCheckNext: () => apiFetch('/api/context-check/next', { method: 'POST', body: '{}' }),
+  contextCheckAnswer: (id, answer) => apiFetch(`/api/context-check/${id}/answer`, { method: 'POST', body: JSON.stringify({ answer }) }),
   getQuiz: (params = {}) => apiFetch(withQuery('/api/quiz', params)),
   startSession: (sessionType, language) =>
     apiFetch('/api/sessions/start', { method: 'POST', body: JSON.stringify({ session_type: sessionType, language }) }),

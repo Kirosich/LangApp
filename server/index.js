@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { basicAuth } from './middleware/basicAuth.js';
 import { cardsRouter } from './routes/cards.js';
+import { contextCheckRouter } from './routes/contextCheck.js';
 import { quizRouter } from './routes/quiz.js';
 import { statsRouter } from './routes/stats.js';
 import { sessionsRouter } from './routes/sessions.js';
@@ -58,6 +59,7 @@ app.use('/api/join', joinRouter);
 app.use('/api', basicAuth);
 
 app.use('/api/cards', cardsRouter);
+app.use('/api/context-check', contextCheckRouter);
 app.use('/api/quiz', quizRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/sessions', sessionsRouter);

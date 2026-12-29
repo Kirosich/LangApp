@@ -312,6 +312,17 @@ const MIGRATIONS = [
     card_id INTEGER NOT NULL,
     response_json TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  // One original context per learner and sense; isolated from FSRS and XP.
+  `CREATE TABLE IF NOT EXISTS context_checks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+    review_id INTEGER NOT NULL REFERENCES review_log(id) ON DELETE CASCADE,
+    context_key TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    answer TEXT,
+    outcome TEXT CHECK (outcome IN ('target','alternate','other','skipped')),
+    answered_at TEXT
   )`
 ];
 

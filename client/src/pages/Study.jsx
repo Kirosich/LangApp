@@ -8,6 +8,7 @@ import { celebrateLevelUp, celebrateBadge } from '../utils/confetti';
 import CardFace, { DirectionToggle } from '../components/CardFace';
 import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
+import ContextCheck from '../components/ContextCheck';
 
 const RATINGS = [
   { label: 'Заново', quality: 1, className: 'bg-red-600 hover:bg-red-500' },
@@ -98,6 +99,7 @@ export default function Study() {
 
   useEffect(() => {
     function onKey(e) {
+      if (e.target?.closest?.('input, textarea, button, [contenteditable=true]')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         if (practiceMode) {
@@ -146,6 +148,7 @@ export default function Study() {
         ? { ...c, direction: nextDirection.direction, recall: nextDirection.recall } : c));
     }
     setNextDirection(null);
+    setActionError('');
     setHintUsed(false);
     setFlipped(false);
     setIndex((i) => i + 1);
@@ -251,6 +254,7 @@ export default function Study() {
       <EmptyState
         title="Нет карточек к повторению"
         subtitle="Все выучено на сегодня — загляните позже, или добавьте новые карточки."
+        actions={language === 'en' ? <ContextCheck /> : null}
       />
     );
   }
@@ -277,12 +281,15 @@ export default function Study() {
         title="Сессия завершена 🎉"
         subtitle={`Повторено карточек: ${cards.length}`}
         actions={
+          <div className="flex flex-col gap-4 items-center">
+          {language === 'en' && <ContextCheck />}
           <button
             onClick={startPractice}
             className="rounded-lg bg-sky-700 hover:bg-sky-600 px-4 py-2 text-sm text-white"
           >
             Ещё раз (тренировка, без влияния на расписание)
           </button>
+          </div>
         }
       />
     );
