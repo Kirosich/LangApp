@@ -15,6 +15,7 @@ import Milestones from '../components/progress/Milestones';
 import VocabWidget from '../components/progress/VocabWidget';
 import SwipeCards from '../components/progress/SwipeCards';
 import RangeChart from '../components/progress/RangeChart';
+import GoalCard from '../components/progress/GoalCard';
 import { CheckIcon, CircleIcon, ChevronRightIcon } from '../components/icons';
 
 // Прогресс. 2026-12-18 redesign: on view only what measures real skill --
@@ -87,6 +88,12 @@ export default function Progress() {
       <Breadcrumbs items={[{ label: 'Друзья', to: '/friends' }, { label: 'Мой профиль', to: '/friends/me' }, { label: 'Прогресс' }]} />
       <h1 className="text-3xl font-bold tracking-tight mb-1.5">Прогресс</h1>
       {error && <p className="text-sm text-red-400">{error}</p>}
+
+      {/* The goal is something to aim at, not a statistic -- its own card,
+          above the stats (set or changed right here). */}
+      <div className={card}>
+        <GoalCard key={`goal-${language}`} language={language} h2={h2} known={vocab?.language === language ? vocab.known : undefined} />
+      </div>
 
       {/* Swipe sideways: vocabulary, new words learned, time on the language. */}
       <SwipeCards

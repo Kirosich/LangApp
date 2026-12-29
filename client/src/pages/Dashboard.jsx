@@ -32,6 +32,7 @@ export default function Dashboard() {
   const [quests, setQuests] = useState(null);
   const [vocab, setVocab] = useState(null);
   const [placement, setPlacement] = useState(null);
+  const [goal, setGoal] = useState(undefined);
 
   // Everything here is scoped to the one active language -- no more
   // "Все" tab, no more blended numbers to unblend on this page.
@@ -40,6 +41,7 @@ export default function Dashboard() {
     api.getQuests(language).then(setQuests).catch(() => {});
     api.getVocab(language).then(setVocab).catch(() => {});
     api.getPlacementSummary(language).then(setPlacement).catch(() => {});
+    api.getGoal(language).then((r) => setGoal(r.goal)).catch(() => {});
   }, [language]);
 
   useEffect(() => {
@@ -78,7 +80,9 @@ export default function Dashboard() {
         Тренировка дня
       </Link>
 
-      <TodayGoals quests={quests} className={`mt-1.5 ${card}`} />
+      <GoalLine goal={goal} className={`mt-1.5 ${card}`} />
+
+      <TodayGoals quests={quests} className={card} />
 
       <PlacementBanner placement={placement} className={card} />
 
@@ -201,3 +205,39 @@ function PlacementBanner({ placement, prominent = false, className = '' }) {
   );
 }
 
+// The vocabulary goal in one line (set and detailed on Прогресс, where the
+// swipe card has a «Цель» page); without one, a quiet invitation.
+function GoalLine({ goal, className }) {
+  if (goal === undefined) return null;
+  if (!goal) {
+    return (
+      <Link to="/progress" className={`flex items-center gap-3 px-[18px] py-3.5 text-sm text-neutral-400 transition hover:border-neutral-700 ${className}`}>
+        <TargetIcon size={20} className="shrink-0 text-indigo-400" />
+        <span className="flex-1">Поставить цель: сколько слов и к какому дню</span>
+        <ChevronRightIcon size={18} className="shrink-0" />
+      </Link>
+    );
+  }
+  const deadline = new Date(`${goal.deadline}T00:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const pct = Math.min(100, Math.round(((goal.known - goal.start_known) / Math.max(1, goal.target - goal.start_known)) * 100));
+  return (
+    <Link to="/progress" className={`block px-[18px] py-4 transition hover:border-neutral-700 ${className}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-semibold">
+          🎯 {goal.target} слов к {deadline}
+        </span>
+        <span className={`text-sm whitespace-nowrap ${goal.done || goal.on_track ? 'text-emerald-400' : 'text-amber-400'}`}>
+          {goal.done ? 'готово' : goal.on_track ? 'успеваешь' : 'отстаёшь'}
+        </span>
+      </div>
+      {!goal.done && (
+        <div className="mt-1 text-sm text-neutral-400">
+          ещё {goal.remaining} · нужно {String(goal.needed_per_day).replace('.', ',')}/день · темп {String(goal.pace_per_day).replace('.', ',')}
+        </div>
+      )}
+      <div className="mt-2.5 h-1.5 rounded-full bg-neutral-800 overflow-hidden">
+        <div className="h-full bg-indigo-500" style={{ width: `${Math.max(0, pct)}%` }} />
+      </div>
+    </Link>
+  );
+}

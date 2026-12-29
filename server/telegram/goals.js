@@ -1,4 +1,5 @@
 import { GOALS, LIFE_CHALLENGES_ENABLED } from '../config/lifeChallenges.js';
+import { goalStatus } from '../goals/compute.js';
 import { listLifeChallengeStates } from '../lifeChallenges/state.js';
 import { computeVocab } from '../vocab/compute.js';
 import { almatyDateString, almatyDayBoundsUtc } from './almatyTime.js';
@@ -137,6 +138,18 @@ export function buildChallengeStatus(states, date = new Date()) {
     .join('\n');
 }
 
+function shortDate(iso) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+// «🎯 Цель 2500 к 1 мар.: ещё 725 за 62 дн. — нужно 11.7/день, твой темп 14/день, успеваешь»
+export function goalLine(g) {
+  if (g.done) return `🎯 Цель ${g.target} слов достигнута 🎉`;
+  const n = (x) => String(x).replace('.', ',');
+  const head = `🎯 Цель ${g.target} к ${shortDate(g.deadline)}: ещё ${g.remaining} за ${Math.max(0, g.days_left)} дн. — нужно ${n(g.needed_per_day)}/день, твой темп ${n(g.pace_per_day)}/день`;
+  return `${head}, ${g.on_track ? 'успеваешь ✅' : `к сроку будет ~${g.projected} — нужно быстрее`}`;
+}
+
 // Monday recap block: vocabulary growth per enabled language plus the
 // real-life challenges done in the last 7 days.
 export function buildGoalsRecapLines(db, languages, labels, now = new Date()) {
@@ -145,6 +158,8 @@ export function buildGoalsRecapLines(db, languages, labels, now = new Date()) {
     const vocab = computeVocab(db, language);
     const delta = vocab.week ? `, ${vocab.week.delta >= 0 ? '+' : ''}${vocab.week.delta} за неделю` : '';
     lines.push(`📖 Словарь (${labels[language] ?? language}): ${vocab.known}${delta}`);
+    const g = goalStatus(db, language);
+    if (g) lines.push(goalLine(g));
   }
 
   if (!LIFE_CHALLENGES_ENABLED) return lines;

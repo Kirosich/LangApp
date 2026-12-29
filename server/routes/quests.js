@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { db } from '../db/index.js';
 import { sumMinutes } from './stats.js';
 import { mondayOf, weekTotals } from './gamification.js';
+import { goalStatus } from '../goals/compute.js';
+import { learnedDates } from '../vocab/learnedDates.js';
 
 export const questsRouter = Router();
 
@@ -91,10 +93,25 @@ questsRouter.get('/', (req, res) => {
     )
     .get(thisWeekMonday, today, ...languageParam).c;
 
+  // A vocabulary goal (server/goals/compute.js) sets the numbers: minutes
+  // from the user's own minutes per learned word, cards so the day's new
+  // ones get their first two looks, new words for the week from the needed
+  // daily pace. Never below the fixed defaults.
+  const goal = language ? goalStatus(db, language) : null;
+  // New words this week, counted like the «Новые слова» chart (became known
+  // this week; placement-test words left out). Without a language, the old
+  // weekTotals count.
+  const newWordsThisWeek = language
+    ? learnedDates(db, language).filter((at) => at.slice(0, 10) >= thisWeekMonday).length
+    : week.words_learned;
+  const cardsGoal = goal && !goal.done ? Math.max(DAILY_CARDS_GOAL, goal.quota * 2) : DAILY_CARDS_GOAL;
+  const minutesGoal = goal && !goal.done && goal.minutes_per_day ? Math.max(DAILY_MINUTES_GOAL, goal.minutes_per_day) : DAILY_MINUTES_GOAL;
+  const wordsGoal = goal && !goal.done ? Math.max(WEEKLY_WORDS_GOAL, Math.ceil(goal.needed_per_day * 7)) : WEEKLY_WORDS_GOAL;
+
   res.json({
     daily: [
-      quest('daily_cards', `Повторить ${DAILY_CARDS_GOAL} карточек сегодня`, cardsToday, DAILY_CARDS_GOAL),
-      quest('daily_minutes', `Позаниматься ${DAILY_MINUTES_GOAL} минут сегодня`, minutesToday, DAILY_MINUTES_GOAL),
+      quest('daily_cards', `Повторить ${cardsGoal} карточек сегодня`, cardsToday, cardsGoal),
+      quest('daily_minutes', `Позаниматься ${minutesGoal} минут сегодня`, minutesToday, minutesGoal),
       quest('daily_session', 'Завершить хотя бы одно занятие сегодня', sessionsToday, 1),
       quest(todaysActivity.code, todaysActivity.title, rotatingCount, 1),
       quest('daily_writing', 'Написать письмо дня', writingToday, 1)
@@ -102,7 +119,7 @@ questsRouter.get('/', (req, res) => {
     weekly: [
       quest('weekly_days', `Заниматься ${WEEKLY_DAYS_GOAL} дней на этой неделе`, daysActiveThisWeek, WEEKLY_DAYS_GOAL),
       quest('weekly_cards', `Повторить ${WEEKLY_CARDS_GOAL} карточек на этой неделе`, cardsThisWeek, WEEKLY_CARDS_GOAL),
-      quest('weekly_words', `Выучить ${WEEKLY_WORDS_GOAL} новых слов на этой неделе`, week.words_learned, WEEKLY_WORDS_GOAL)
+      quest('weekly_words', `Выучить ${wordsGoal} новых слов на этой неделе`, newWordsThisWeek, wordsGoal)
     ]
   });
 });

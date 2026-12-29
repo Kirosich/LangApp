@@ -37,6 +37,7 @@ export const PERSONAL_TABLES = [
   'life_challenge_completions',
   'app_progress',
   'writing_entries',
+  'vocab_goals',
   // Login registry only ever lives in the primary DB.
   'auth_users',
 ];

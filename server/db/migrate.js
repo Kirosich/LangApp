@@ -274,7 +274,20 @@ const MIGRATIONS = [
     id INTEGER PRIMARY KEY CHECK (id = 1),
     request_retention REAL NOT NULL DEFAULT 0.9
   )`,
-  `INSERT OR IGNORE INTO fsrs_settings (id) VALUES (1)`
+  `INSERT OR IGNORE INTO fsrs_settings (id) VALUES (1)`,
+
+  // Vocabulary goal (2026-12-29): «знать N слов к дате», one per language.
+  // quota/quota_date cache the day's new-cards quota the goal sets, so it
+  // stays the same through the day (server/goals/compute.js).
+  `CREATE TABLE IF NOT EXISTS vocab_goals (
+    language TEXT PRIMARY KEY,
+    target INTEGER NOT NULL,
+    deadline TEXT NOT NULL,
+    start_known INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    quota INTEGER,
+    quota_date TEXT
+  )`
 ];
 
 function addColumnIfMissing(db, table, column, definition) {

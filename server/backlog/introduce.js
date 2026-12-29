@@ -1,3 +1,4 @@
+import { goalQuota } from '../goals/compute.js';
 const DEFAULT_PER_DAY = 8;
 
 // Added 2026-09-03 while English was on hold for Kazakh; kept now that
@@ -71,7 +72,11 @@ export function isLanguageEnabled(db, language) {
   return row ? row.enabled !== 0 : true;
 }
 
+// An active vocabulary goal sets the quota (server/goals/compute.js);
+// without one, intro_settings as before.
 function getPerDay(db, language) {
+  const fromGoal = goalQuota(db, language);
+  if (fromGoal != null) return fromGoal;
   const row = db.prepare('SELECT new_cards_per_day FROM intro_settings WHERE language = ?').get(language);
   return row?.new_cards_per_day ?? DEFAULT_PER_DAY;
 }
