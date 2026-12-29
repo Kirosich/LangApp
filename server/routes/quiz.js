@@ -20,6 +20,16 @@ function buildFilterClause(theme, language, alias = 'c') {
   return { clause: conditions.length ? `AND ${conditions.join(' AND ')}` : '', params };
 }
 
+// Which cards a quiz may draw from. Active ones; with includeMastered also
+// every «уже знаю» card wherever it sits -- the placement test marks words
+// known without taking them off the backlog, so a plain status = 'active'
+// filter silently dropped ~all of them (found by an outside review,
+// 2026-12-29); with includeBacklog the rest of the backlog too.
+function poolClause(includeMastered, includeBacklog) {
+  if (includeBacklog) return includeMastered ? "c.status IN ('active', 'backlog')" : "c.status IN ('active', 'backlog') AND c.mastered_at IS NULL";
+  return includeMastered ? "(c.status = 'active' OR c.mastered_at IS NOT NULL)" : "c.status = 'active' AND c.mastered_at IS NULL";
+}
+
 function selectQuizCards({ theme, language, count, includeMastered, includeBacklog }) {
   // fsrs_due NULL means "never reviewed since the FSRS switch (Stage D)"
   // -- stays immediately reviewable, same as due_date used to default
@@ -29,7 +39,7 @@ function selectQuizCards({ theme, language, count, includeMastered, includeBackl
   const now = new Date().toISOString();
   const { clause, params } = buildFilterClause(theme, language);
   const masteredClause = includeMastered ? '' : 'AND c.mastered_at IS NULL';
-  const statusClause = includeBacklog ? "c.status IN ('active', 'backlog')" : "c.status = 'active'";
+  const pool = poolClause(includeMastered, includeBacklog);
 
   // Cap how much of the quiz comes from "due" cards at half the request.
   // Quizzes never advance FSRS scheduling (only Study's rate() does), so
@@ -51,7 +61,7 @@ function selectQuizCards({ theme, language, count, includeMastered, includeBackl
   const filler = db
     .prepare(
       `SELECT c.* FROM cards c
-       WHERE ${statusClause} ${masteredClause} ${clause} ${excludeClause}
+       WHERE ${pool} ${clause} ${excludeClause}
        ORDER BY RANDOM() LIMIT ?`
     )
     .all(...params, ...excludeIds, count - due.length);
@@ -126,12 +136,10 @@ function buildTypingQuestions(cards, direction) {
 // see cardsRouter POST /:id/master.
 function selectSentenceCards({ theme, language, count, includeMastered, includeBacklog }) {
   const { clause, params } = buildFilterClause(theme, language);
-  const masteredClause = includeMastered ? '' : 'AND c.mastered_at IS NULL';
-  const statusClause = includeBacklog ? "c.status IN ('active', 'backlog')" : "c.status = 'active'";
   return db
     .prepare(
       `SELECT c.* FROM cards c
-       WHERE ${statusClause} ${masteredClause} AND c.example_sentence IS NOT NULL
+       WHERE ${poolClause(includeMastered, includeBacklog)} AND c.example_sentence IS NOT NULL
          AND instr(trim(c.example_sentence), ' ') > 0 ${clause}
        ORDER BY RANDOM() LIMIT ?`
     )
