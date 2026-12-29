@@ -60,7 +60,11 @@ writingRouter.post('/', (req, res) => {
 });
 
 writingRouter.delete('/:id', (req, res) => {
-  const info = db.prepare('DELETE FROM writing_entries WHERE id = ?').run(req.params.id);
+  const info = db.transaction(() => {
+    const deleted = db.prepare('DELETE FROM writing_entries WHERE id = ?').run(req.params.id);
+    if (deleted.changes) db.prepare("DELETE FROM writing_focus WHERE source_type='writing' AND source_id=?").run(req.params.id);
+    return deleted;
+  })();
   if (info.changes === 0) return res.status(404).json({ error: 'Entry not found' });
   unshare(req.authUser, req.params.id);
   res.json({ ok: true });

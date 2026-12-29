@@ -74,6 +74,36 @@ function ContextRound({round,language,onProgress,onEnd}) {
     }} onComplete={()=>finish(false)} onStop={()=>finish(true)}/>
   );
 }
+function WritingFocusRound({round,language,onProgress,onEnd}) {
+  const {recordCard,endNow}=useStudySession('theory_drill',language);
+  const answers=useRef(new Map());
+  const closing=useRef(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [answeredAll,setAnsweredAll]=useState(false);
+  function progress(correct,drill,option) {
+    if(answers.current.has(drill.id))return;
+    answers.current.set(drill.id,option);
+    recordCard(correct);onProgress({kind:'grammar',correct});
+  }
+  async function finish(stop=false) {
+    if(closing.current)return;
+    closing.current=true;setBusy(true);setError('');
+    try {
+      if(!stop){
+        setAnsweredAll(true);
+        await api.submitWritingFocus(round.focus.id,round.focus.stage,[...answers.current].map(([id,answer])=>({id,answer})));
+      }
+      await endNow();onEnd(stop);
+    } catch(e) {setError(e.message);closing.current=false;setBusy(false);}
+  }
+  return <div className="space-y-4">
+    <div><h1 className="text-base font-semibold">{round.focus.stage==='recheck'?'Проверка через неделю':'Грамматика из письма'}</h1><p className="text-sm text-neutral-400">{round.focus.title}</p></div>
+    {!answeredAll?<GrammarMixQuiz drills={round.focus.drills} onProgress={progress} onFinish={()=>finish(false)}/>:<Button className={primary} disabled={busy} onClick={()=>finish(false)}>{busy?'Сохраняю…':'Повторить сохранение'}</Button>}
+    {error&&<p role="alert" className="text-sm text-amber-300">{error}</p>}
+    <button className={'w-full py-2 '+textLink} disabled={busy} onClick={()=>finish(true)}>На сегодня всё</button>
+  </div>;
+}
 function PhraseRound({round,language,onProgress,onEnd}) {
   const word=round.word;
   const {recordCard,endNow}=useStudySession('practice_phrase',language);
@@ -160,7 +190,7 @@ function Summary({events,language}) {
   );
 }
 
-export default function LearningFlow({language,studyEvents=[],initialStop=false,autoStart=false}) {
+export default function LearningFlow({language,studyEvents=[],initialStop=false,autoStart=false,preferWritingFocus=false}) {
   const [events,setEvents]=useState([]);
   const [phase,setPhase]=useState(initialStop?'summary':'checkpoint');
   const [round,setRound]=useState(null);
@@ -168,6 +198,9 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
   const [cursor,setCursor]=useState(0);
   const [contextCount,setContextCount]=useState(0);
   const [contextUsed,setContextUsed]=useState(false);
+  const [writingFocus,setWritingFocus]=useState([]);
+  const [focusLoading,setFocusLoading]=useState(true);
+  const [usedFocus,setUsedFocus]=useState([]);
   const [error,setError]=useState('');
   const seq=useRef(0);
   const first=useRef(false);
@@ -175,6 +208,7 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
   const all=[...studyEvents,...events];
   useEffect(()=>{
     let alive=true;
+    api.getWritingFocus(language).then(r=>{if(alive&&Array.isArray(r))setWritingFocus(r)}).catch(()=>{}).finally(()=>{if(alive)setFocusLoading(false)});
     if(language==='en')api.contextCheckAvailable().then(r=>{if(alive)setContextCount(r.count)}).catch(()=>{});
     // Intentional invalidation of an in-flight request on unmount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,8 +227,12 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
   function stop() {
     seq.current++;pending.current=false;setPhase('summary');
   }
+  const focus=writingFocus.filter(f=>['practice','recheck'].includes(f.stage)&&!usedFocus.includes(f.id)).sort((a,b)=>Number(b.stage==='recheck')-Number(a.stage==='recheck')||a.id-b.id)[0];
+  const focusStep=focus?{type:'writingFocus',title:focus.stage==='recheck'?'Проверка через неделю: '+focus.title:'Из письма: '+focus.title,duration:'2–3 задания'}:null;
   const nextVisible=(()=>{
+    if(preferWritingFocus&&focusStep)return focusStep;
     if(!contextUsed&&contextCount>0)return CONTEXT_STEP;
+    if(focusStep)return focusStep;
     for(let n=0;n<FLOW_STEPS.length;n++){
       const candidate=FLOW_STEPS[(cursor+n)%FLOW_STEPS.length];
       if(candidate.type!=='phrase'||phraseCandidate(all))return candidate;
@@ -211,11 +249,17 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
       setRound({...data,id:version});setPhase('round');
     };
     try {
-      if(!forceChoice&&!contextUsed&&contextCount>0){
+      if(!forceChoice&&!contextUsed&&contextCount>0&&!(preferWritingFocus&&focus)){
         const res=await api.contextCheckNext();
         if(seq.current!==version)return;
         setContextUsed(true);
         if(res.question){open({...CONTEXT_STEP,question:res.question});return;}
+      }
+      if(!forceChoice&&focus){
+        const f=await api.startWritingFocus(focus.id);
+        if(seq.current!==version)return;
+        setUsedFocus(old=>[...old,focus.id]);
+        open({...focusStep,focus:f});return;
       }
       for(let offset=0;offset<FLOW_STEPS.length;offset++){
         const at=((forceChoice?0:cursor)+offset)%FLOW_STEPS.length;
@@ -248,7 +292,7 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
   }
   const s=summarize(all);
   const lastRows=last?events.filter(e=>e.roundId===last.id):[];
-  let lastCaption=lastRows.length ? last.type==='phrase'?'Фраза сохранена':last.type==='context'?`${lastRows.filter(e=>e.outcome==='target').length} целевых слов вспомнил`:`${lastRows.filter(e=>e.correct).length} из ${lastRows.length} ответов` : null;
+  let lastCaption=lastRows.length ? last.type==='phrase'?'Фраза сохранена':last.type==='writingFocus'&&last.focus.stage==='practice'?'Повторим эту тему через неделю':last.type==='context'?`${lastRows.filter(e=>e.outcome==='target').length} целевых слов вспомнил`:`${lastRows.filter(e=>e.correct).length} из ${lastRows.length} ответов` : null;
   return (
     <div className="px-5 pt-7 pb-6 max-w-lg mx-auto space-y-4">
       {phase==='summary'&&<Summary events={all} language={language}/>}
@@ -264,14 +308,15 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
         </div>
         <div className={panel+' space-y-3'}>
           <div className="text-xs text-neutral-500">Дальше · {nextVisible.duration}</div>
-          <h2 className="text-lg font-semibold">{nextVisible.title}</h2>
-          <Button className={primary} onClick={()=>startNext(false)}>Продолжить</Button>
+          <h2 className="text-lg font-semibold">{preferWritingFocus&&focusLoading?'Проверяю темы из письма…':nextVisible.title}</h2>
+          <Button className={primary} disabled={preferWritingFocus&&focusLoading} onClick={()=>startNext(false)}>Продолжить</Button>
         </div>
         {error&&<p role="alert" className="text-sm text-amber-400">{error}</p>}
         <Button variant="secondary" className={primary} onClick={stop}>На сегодня всё</Button>
       </>}
       {phase==='round'&&round&&(
         round.type==='context'?<ContextRound key={round.id} round={round} language={language} onProgress={append} onEnd={endRound}/>
+          :round.type==='writingFocus'?<WritingFocusRound key={round.id} round={round} language={language} onProgress={append} onEnd={endRound}/>
           :round.type==='phrase'?<PhraseRound key={round.id} round={round} language={language} onProgress={append} onEnd={endRound}/>
           :<QuizRound key={round.id} round={round} language={language} onProgress={append} onEnd={endRound}/>
       )}

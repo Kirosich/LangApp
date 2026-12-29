@@ -18,14 +18,15 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
- const errors=[],starts=[],ends=[],phrases=[],quizCalls=[],ratings=[];
+ const errors=[],starts=[],ends=[],phrases=[],quizCalls=[],ratings=[],focusAnswers=[];
+ let focusEnabled=false;
  const stats={due_today:2,by_theme:[{theme:'travel'}],minutes_by_language:{en:{today:6},kz:{today:0}}};
  const quests={daily:[{code:'daily_cards',title:'Карточки',progress:7,goal:15,done:false},{code:'daily_minutes',title:'Минуты',progress:4,goal:15,done:false},{code:'daily_session',title:'Занятие',progress:1,goal:1,done:true},{code:'daily_grammar',title:'Грамматика',progress:0,goal:1,done:false},{code:'daily_writing',title:'Письмо',progress:0,goal:1,done:false}],weekly:[]};
  const first={id:41,language:'en',term:'itinerary',translation_ru:'маршрут',theme:'travel',direction:'recall',recall:{prompt:'маршрут',hint:'i________',sentence:'Send the ___.'}};
  const second={id:42,language:'en',term:'commute',translation_ru:'ездить на работу',theme:'travel',direction:'recognize'};
  let contextAnswered=false,empty=false;
  page.on('pageerror',e=>{ errors.push(e.message); console.error(e.stack); });
- await page.addInitScript(()=>{localStorage.setItem('langapp_credentials',btoa('test:fake'));localStorage.setItem('langapp_language','en');});
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'onLine',{get:()=>true});localStorage.setItem('langapp_credentials',btoa('test:fake'));localStorage.setItem('langapp_language','en');});
  await page.route('**/api/**',async r=>{
   const url=new URL(r.request().url()),p=url.pathname,body=r.request().postDataJSON?.()||null;
   let data=[];
@@ -50,11 +51,14 @@ const server=http.createServer((req,res)=>{
    else if(type==='typing')data={type,questions:[{card_id:42,language:'en',term:'ездить на работу',theme:'travel',expected_answer:'to commute',prompt_language:'ru'}]};
    else if(type==='sentence')data={type,questions:[{...word,sentence:'Send the itinerary.',word_count:3,words:[{id:2,text:'itinerary.'},{id:0,text:'Send'},{id:1,text:'the'}]}]};
    else data={type,questions:[]};
-  }else if(p==='/api/practice-phrases'){phrases.push(body);data={id:10};}
+  }else if(p==='/api/writing-focus')data=focusEnabled?[{id:99,stage:'recheck',title:'Articles'}]:[];
+  else if(p==='/api/writing-focus/99/start')data={id:99,stage:'recheck',title:'Articles',drills:[{id:100,prompt:'I bought ___ book.',options:['a','the'],correct_answer:'a',topic_title:'Articles',topic_slug:'en-articles'}]};
+  else if(p==='/api/writing-focus/99/submit'){focusAnswers.push(body);data={correct:1,total:1};}
+  else if(p==='/api/practice-phrases'){phrases.push(body);data={id:10};}
   await r.fulfill({json:data});
  });
  const base='http://127.0.0.1:'+server.address().port;
- const shot=async name=>{if(out)await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});};
+ const shot=async name=>{if(out){await page.waitForTimeout(850);await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});}};
  await page.goto(base+'/');
  await page.getByRole('link',{name:/Учить слова/}).waitFor();
  assert.equal(await page.getByRole('link',{name:'Тренировка дня',exact:true}).isVisible(),false);
@@ -113,6 +117,15 @@ const server=http.createServer((req,res)=>{
  await page.goto(base+'/study?flow=1');
  await page.getByText('Закрепим слова',{exact:true}).waitFor();
  assert.equal(starts.length,before);
+ assert.deepEqual(errors,[]);
+ focusEnabled=true;
+ await page.goto(base+'/flow?start=focus');
+ await page.getByText('Проверка через неделю: Articles',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Продолжить',exact:true}).click();
+ await page.getByRole('button',{name:'a',exact:true}).click();
+ await page.getByRole('button',{name:'Завершить',exact:true}).click();
+ await page.getByText('1 из 1 ответов',{exact:true}).waitFor();
+ assert.deepEqual(focusAnswers,[{stage:'recheck',answers:[{id:100,answer:'a'}]}]);
  assert.deepEqual(errors,[]);
  console.log('Mobile guided learning: dashboard, study, context, choice, reverse typing, sentence, phrase, exit summary and quick start — PASS');
  }finally{await browser.close();server.close();}

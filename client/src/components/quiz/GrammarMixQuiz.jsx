@@ -17,7 +17,7 @@ export default function GrammarMixQuiz({ drills, onFinish, onProgress }) {
     setSelected(option);
     const correct = option === drill.correct_answer;
     if (correct) setScore((s) => s + 1);
-    onProgress(correct, drill);
+    onProgress(correct, drill, option);
   }
 
   function next() {

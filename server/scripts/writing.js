@@ -5,14 +5,22 @@
 // Primary user's DB by default; DB_PATH=/app/data/users/<name>.db for another.
 import { db } from '../db/index.js';
 
-const [cmd, id] = process.argv.slice(2);
+import { addWritingFocus } from '../writingFocus.js';
+
+const [cmd, id, slug] = process.argv.slice(2);
 
 function show(e) {
   console.log(`\n=== #${e.id} · ${e.created_at} · ${e.language} · ${e.text.split(/\s+/).length} words ===\n${e.text}`);
   if (e.feedback) console.log(`\n--- feedback (${e.feedback_at}) ---\n${e.feedback}`);
 }
 
-if (cmd === 'phrases') {
+if (cmd === 'focus' || cmd === 'phrase-focus') {
+  const result=addWritingFocus(cmd==='focus'?'writing':'phrase',Number(id),slug);
+  if(result.error)throw new Error(result.error);
+  console.log('Writing focus #'+result.id+' assigned.');
+} else if (cmd === 'topics') {
+  for(const row of db.prepare('SELECT language,slug,title FROM theory_topics ORDER BY language,order_index').all())console.log(row.language+' '+row.slug+' '+row.title);
+} else if (cmd === 'phrases') {
   const rows = db.prepare(`SELECT p.*, c.term FROM practice_phrases p JOIN cards c ON c.id=p.card_id
     WHERE p.feedback IS NULL ORDER BY p.id`).all();
   for (const row of rows) console.log(`\n=== Phrase #${row.id} · ${row.language} · target: ${row.term} ===\n${row.text}`);
@@ -38,6 +46,6 @@ if (cmd === 'phrases') {
   if (info.changes === 0) throw new Error(`No entry #${id}`);
   console.log(`Feedback saved for #${id}.`);
 } else {
-  console.log('Usage: node scripts/writing.js pending | all | feedback <id> < file | phrases | phrase-feedback <id> < file');
+  console.log('Usage: node scripts/writing.js pending | all | feedback <id> < file | phrases | phrase-feedback <id> < file | topics | focus <id> <topic_slug> | phrase-focus <id> <topic_slug>');
   process.exit(1);
 }

@@ -324,6 +324,22 @@ const MIGRATIONS = [
     outcome TEXT CHECK (outcome IN ('target','alternate','other','skipped')),
     answered_at TEXT
   )`,
+  // A structured, private link from a reviewed text to two independent drill sets.
+  `CREATE TABLE IF NOT EXISTS writing_focus (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_type TEXT NOT NULL CHECK(source_type IN ('writing','phrase')),
+    source_id INTEGER NOT NULL,
+    language TEXT NOT NULL CHECK(language IN ('en','kz')),
+    topic_slug TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    first_questions TEXT NOT NULL,
+    recheck_questions TEXT NOT NULL,
+    first_result TEXT,
+    first_at TEXT,
+    recheck_result TEXT,
+    recheck_at TEXT,
+    UNIQUE(source_type, source_id, topic_slug)
+  )`,
   // Short private production attempts; never shared or counted as a full letter.
   `CREATE TABLE IF NOT EXISTS practice_phrases (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
