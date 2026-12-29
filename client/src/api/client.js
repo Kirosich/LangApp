@@ -14,6 +14,11 @@ export function clearStoredCredentials() {
   localStorage.removeItem(CREDENTIALS_KEY);
 }
 
+export function newRequestId() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+}
+
 class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -102,7 +107,10 @@ export const api = {
   createCard: (card) => apiFetch('/api/cards', { method: 'POST', body: JSON.stringify(card) }),
   updateCard: (id, card) => apiFetch(`/api/cards/${id}`, { method: 'PUT', body: JSON.stringify(card) }),
   deleteCard: (id) => apiFetch(`/api/cards/${id}`, { method: 'DELETE' }),
-  reviewCard: (id, quality) => apiFetch(`/api/cards/${id}/review`, { method: 'POST', body: JSON.stringify({ quality }) }),
+  // request_id: one per rating press, unchanged on retries -- the server
+  // applies a press once (server/routes/cards.js, review_requests).
+  reviewCard: (id, quality, request_id = newRequestId()) =>
+    apiFetch(`/api/cards/${id}/review`, { method: 'POST', body: JSON.stringify({ quality, request_id }) }),
   getQuiz: (params = {}) => apiFetch(withQuery('/api/quiz', params)),
   startSession: (sessionType, language) =>
     apiFetch('/api/sessions/start', { method: 'POST', body: JSON.stringify({ session_type: sessionType, language }) }),

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, newRequestId } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudySession } from '../hooks/useStudySession';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
@@ -130,11 +130,19 @@ export default function Study() {
     });
   }
 
+  // One idempotency key per card on screen, kept until its rating goes
+  // through: if a response is lost and the button is pressed again, the
+  // server recognises the same press instead of reviewing the card twice.
+  const pressRef = useRef(null);
+
   async function rate(quality) {
     const card = cards[index];
+    const key = `${card.id}:${index}`;
+    if (pressRef.current?.key !== key) pressRef.current = { key, id: newRequestId() };
     setSubmitting(true);
     try {
-      const result = await api.reviewCard(card.id, quality);
+      const result = await api.reviewCard(card.id, quality, pressRef.current.id);
+      pressRef.current = null;
       recordCard();
       if (result.leveled_up) celebrateLevelUp();
       setFlipped(false);

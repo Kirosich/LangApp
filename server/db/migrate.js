@@ -301,6 +301,17 @@ const MIGRATIONS = [
     keys_json TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     used_at TEXT
+  )`,
+
+  // One row per Study rating press (2026-12-29): the client sends a fresh
+  // request_id with every press and the same one when a request is retried
+  // (502/503 during a deploy), so a retry replays the stored response
+  // instead of logging the review, moving FSRS and crediting XP again.
+  `CREATE TABLE IF NOT EXISTS review_requests (
+    request_id TEXT PRIMARY KEY,
+    card_id INTEGER NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`
 ];
 

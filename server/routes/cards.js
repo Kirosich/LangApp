@@ -402,6 +402,12 @@ cardsRouter.delete('/:id', (req, res) => {
 cardsRouter.post('/:id/review', (req, res) => {
   const { id } = req.params;
   const { quality } = req.body;
+  // Idempotency key of this press (see review_requests in migrate.js).
+  const requestId = typeof req.body.request_id === 'string' && req.body.request_id.length <= 64 ? req.body.request_id : null;
+  if (requestId) {
+    const seen = db.prepare('SELECT response_json FROM review_requests WHERE request_id = ?').get(requestId);
+    if (seen) return res.json(JSON.parse(seen.response_json));
+  }
 
   if (!Number.isInteger(quality) || quality < 0 || quality > 5) {
     return res.status(400).json({ error: 'quality must be an integer between 0 and 5' });
@@ -423,6 +429,8 @@ cardsRouter.post('/:id/review', (req, res) => {
   const { progressFields, reviewLog } = nextReview({ existingCard, quality, requestRetention, now });
 
   const result = db.transaction(() => {
+    // A retry of this very press already went through: change nothing.
+    if (requestId && db.prepare('SELECT 1 FROM review_requests WHERE request_id = ?').get(requestId)) return null;
     // Stage D: SM-2's easiness_factor/interval_days/repetitions/due_date/
     // last_reviewed are no longer written -- they stay frozen at whatever
     // value they had when this card's first FSRS review happens, kept in
@@ -471,22 +479,29 @@ cardsRouter.post('/:id/review', (req, res) => {
     const languageXpGained = xpForReview(quality) + (reviewedThisLanguageAlreadyToday ? 0 : STREAK_BONUS_XP);
     creditLanguageXp(db, cardLanguage, languageXpGained);
 
-    return { xpGained, leveledUp, totalXp: newTotalXp, currentLevel: newLevel };
+    const response = {
+      card_id: Number(id),
+      fsrs_due: progressFields.fsrs_due,
+      fsrs_stability: progressFields.fsrs_stability,
+      fsrs_difficulty: progressFields.fsrs_difficulty,
+      fsrs_state: progressFields.fsrs_state,
+      xp_gained: xpGained,
+      leveled_up: leveledUp,
+      total_xp: newTotalXp,
+      current_level: newLevel
+    };
+    if (requestId) {
+      db.prepare('INSERT INTO review_requests (request_id, card_id, response_json) VALUES (?, ?, ?)').run(requestId, Number(id), JSON.stringify(response));
+      // Keys only matter for minutes (a retry window); keep a week.
+      db.prepare(`DELETE FROM review_requests WHERE created_at < datetime('now', '-7 days')`).run();
+    }
+    return { xpGained, leveledUp, totalXp: newTotalXp, currentLevel: newLevel, response };
   })();
+  if (result === null) return res.json(JSON.parse(db.prepare('SELECT response_json FROM review_requests WHERE request_id = ?').get(requestId).response_json));
 
   if (result.leveledUp) notifyLevelUp(result.currentLevel);
 
-  res.json({
-    card_id: Number(id),
-    fsrs_due: progressFields.fsrs_due,
-    fsrs_stability: progressFields.fsrs_stability,
-    fsrs_difficulty: progressFields.fsrs_difficulty,
-    fsrs_state: progressFields.fsrs_state,
-    xp_gained: result.xpGained,
-    leveled_up: result.leveledUp,
-    total_xp: result.totalXp,
-    current_level: result.currentLevel
-  });
+  res.json(result.response);
 });
 
 // Switch which way round Study asks the card (see migrate.js): 'recall'

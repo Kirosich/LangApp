@@ -54,11 +54,17 @@ sessionsRouter.post('/:id/end', (req, res) => {
   const idleSeconds = Number.isInteger(req.body.idle_seconds) && req.body.idle_seconds > 0 ? req.body.idle_seconds : 0;
 
   const updateAndCheck = db.transaction(() => {
-    const info = db
-      .prepare(`UPDATE study_sessions SET ended_at = MAX(started_at, datetime('now', ?)), cards_reviewed = ?, correct_count = ? WHERE id = ?`)
-      .run(`-${idleSeconds} seconds`, cardsReviewed, correctCount, id);
-
-    if (info.changes === 0) return null;
+    const existing = db.prepare('SELECT ended_at FROM study_sessions WHERE id = ?').get(id);
+    if (!existing) return null;
+    // Ended once already (a retried or doubled end call): keep the first
+    // end -- a second one would push ended_at later and inflate the minutes.
+    if (existing.ended_at) return [];
+    db.prepare(`UPDATE study_sessions SET ended_at = MAX(started_at, datetime('now', ?)), cards_reviewed = ?, correct_count = ? WHERE id = ?`).run(
+      `-${idleSeconds} seconds`,
+      cardsReviewed,
+      correctCount,
+      id
+    );
 
     const session = db.prepare('SELECT * FROM study_sessions WHERE id = ?').get(id);
     return onSessionEnd(db, session);
