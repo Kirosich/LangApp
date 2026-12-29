@@ -26,7 +26,9 @@ const VALID_SESSION_TYPES = new Set([
   // client) and their time never counted.
   'leech_drill',
   'daily_challenge',
-  'placement'
+  'placement',
+  'context_check',
+  'practice_phrase'
 ]);
 
 sessionsRouter.post('/start', (req, res) => {

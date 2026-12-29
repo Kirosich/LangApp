@@ -18,7 +18,7 @@ function acceptableAnswers(expected) {
 
 const TARGET_LABEL = { kz: 'Переведите на казахский', en: 'Переведите на английский' };
 
-export default function TypingQuiz({ questions, onFinish, onProgress }) {
+export default function TypingQuiz({ questions, onFinish, onProgress, strictTarget = false }) {
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState('');
   const [checked, setChecked] = useState(null); // null | 'correct' | 'typo' | 'incorrect'
@@ -31,11 +31,17 @@ export default function TypingQuiz({ questions, onFinish, onProgress }) {
   function submit(e) {
     e.preventDefault();
     if (checked || !value.trim()) return;
-    const bestDistance = Math.min(...acceptableAnswers(question.expected_answer).map((alt) => levenshtein(value, alt)));
-    const result = bestDistance === 0 ? 'correct' : bestDistance <= 1 ? 'typo' : 'incorrect';
+    const normalizeTarget = text => text.toLowerCase().trim().replace(/[’`]/g, "'").replace(/[.!?,;:]+$/g, '').replace(/\s+/g, ' ').replace(/^to /, '');
+    const alternatives = acceptableAnswers(question.expected_answer);
+    const input = strictTarget ? normalizeTarget(value) : value;
+    const expected = strictTarget ? alternatives.map(normalizeTarget) : alternatives;
+    const bestDistance = Math.min(...expected.map(alt => levenshtein(input, alt)));
+    const allowTypo = !strictTarget || expected.some(alt => alt.length >= 4 && levenshtein(input, alt) === 1);
+    const result = bestDistance === 0 ? 'correct' : bestDistance === 1 && allowTypo ? 'typo' : 'incorrect';
     setChecked(result);
-    if (result !== 'incorrect') setScore((s) => s + 1);
-    onProgress?.(result !== 'incorrect');
+    const correct = strictTarget ? result === 'correct' : result !== 'incorrect';
+    if (correct) setScore((s) => s + 1);
+    onProgress?.(correct, question);
     // Tapping the "Проверить" button itself moves focus onto the button
     // and closes the on-screen keyboard, same as "Далее" below -- pull
     // focus back to the (now edit-blocked but not readOnly/disabled) input
@@ -112,9 +118,15 @@ export default function TypingQuiz({ questions, onFinish, onProgress }) {
         {checked === 'correct' && <div className="text-sm text-emerald-400">Верно!</div>}
 
         {!checked ? (
-          <Button type="submit" className="py-3 font-medium">
-            Проверить
-          </Button>
+          <>
+            <Button type="submit" className="py-3 font-medium" disabled={!value.trim()}>
+              Проверить
+            </Button>
+            {strictTarget && <button type="button" className="text-sm text-neutral-400" onClick={() => {
+              setChecked('incorrect');
+              onProgress?.(false, question);
+            }}>Не помню</button>}
+          </>
         ) : (
           <Button type="button" onClick={next} className="py-3 font-medium">
             {isLast ? 'Завершить' : 'Далее'}

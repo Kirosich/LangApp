@@ -40,7 +40,7 @@ export default function ListeningQuiz({ questions, onFinish, onProgress }) {
     setSelected(option);
     const correct = option === question.correct_answer;
     if (correct) setScore((s) => s + 1);
-    onProgress?.(correct);
+    onProgress?.(correct, question);
   }
 
   function next() {

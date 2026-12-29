@@ -23,7 +23,7 @@ export default function SentenceQuiz({ questions, onFinish, onProgress }) {
       const correct = next.every((t, i) => t.id === i);
       setAnswered(true);
       if (correct) setScore((s) => s + 1);
-      onProgress?.(correct);
+      onProgress?.(correct, question);
     }
   }
 

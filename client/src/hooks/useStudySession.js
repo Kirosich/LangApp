@@ -19,38 +19,48 @@ export function idleSecondsSince(hiddenAt) {
   return hiddenAt ? Math.max(0, Math.round((Date.now() - hiddenAt) / 1000)) : 0;
 }
 
-export function useStudySession(sessionType, language) {
+export function useStudySession(sessionType, language, { enabled = true } = {}) {
   const sessionIdRef = useRef(null);
   const countRef = useRef(0);
-  const endedRef = useRef(false);
+  const correctRef = useRef(null);
+  const startingRef = useRef(null);
+  const endedRef = useRef(true);
+  const finishedRef = useRef(false);
   const hiddenTimerRef = useRef(null);
   const hiddenAtRef = useRef(null);
 
   useEffect(() => {
+    if (!enabled) return;
+    finishedRef.current = false;
     let cancelled = false;
 
     function startSession() {
       endedRef.current = false;
       countRef.current = 0;
-      api
+      correctRef.current = null;
+      sessionIdRef.current = null;
+      startingRef.current = api
         .startSession(sessionType, language)
         .then((res) => {
           if (cancelled) {
             // Effect was already cleaned up (e.g. React StrictMode's dev double-invoke)
             // before this resolved — close the orphaned session immediately.
-            api.endSession(res.id, countRef.current).catch(() => {});
-          } else {
-            sessionIdRef.current = res.id;
+            api.endSession(res.id, countRef.current, correctRef.current).catch(() => {});
+            return null;
           }
+          sessionIdRef.current = res.id;
+          return res.id;
         })
-        .catch(() => {});
+        .catch(() => null);
     }
 
     function endCurrentSession(idleSeconds = 0) {
-      if (!endedRef.current && sessionIdRef.current) {
-        api.endSession(sessionIdRef.current, countRef.current, null, idleSeconds).catch(() => {});
-        endedRef.current = true;
-      }
+      if (endedRef.current) return;
+      endedRef.current = true;
+      const count = countRef.current, correct = correctRef.current;
+      const finish = id => { if (id) api.endSession(id, count, correct, idleSeconds).catch(() => {}); };
+      if (sessionIdRef.current) finish(sessionIdRef.current);
+      else startingRef.current?.then(finish);
     }
 
     function clearHiddenTimer() {
@@ -80,14 +90,14 @@ export function useStudySession(sessionType, language) {
         // Was away long enough that the previous session got closed out
         // -- pick back up with a fresh one instead of letting the idle
         // gap silently inflate the old session's minutes.
-        if (endedRef.current) startSession();
+        if (endedRef.current && !finishedRef.current) startSession();
       }
     }
 
     function handlePageHide() {
       clearHiddenTimer();
       if (!endedRef.current && sessionIdRef.current) {
-        endSessionOnUnload(sessionIdRef.current, countRef.current, null, idleSecondsSince(hiddenAtRef.current));
+        endSessionOnUnload(sessionIdRef.current, countRef.current, correctRef.current, idleSecondsSince(hiddenAtRef.current));
         endedRef.current = true;
       }
     }
@@ -104,17 +114,26 @@ export function useStudySession(sessionType, language) {
       endCurrentSession();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled]);
 
-  function recordCard() {
+  function recordCard(isCorrect) {
     countRef.current += 1;
+    if (typeof isCorrect === 'boolean') {
+      correctRef.current = (correctRef.current ?? 0) + (isCorrect ? 1 : 0);
+    }
   }
 
   async function endNow() {
-    if (endedRef.current || !sessionIdRef.current) return null;
+    // A completed activity must not be restarted when the user backgrounds the
+    // application while reading a checkpoint or the final summary.
+    finishedRef.current = true;
+    if (endedRef.current) return null;
     endedRef.current = true;
+    const count = countRef.current, correct = correctRef.current;
     try {
-      return await api.endSession(sessionIdRef.current, countRef.current);
+      const id = sessionIdRef.current || await startingRef.current;
+      if (!id) return null;
+      return await api.endSession(id, count, correct);
     } catch {
       return null;
     }

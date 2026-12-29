@@ -113,6 +113,8 @@ export const api = {
     apiFetch(`/api/cards/${id}/review`, { method: 'POST', body: JSON.stringify({ quality, request_id, hint_used, asked_direction }) }),
   contextCheckAvailable: () => apiFetch('/api/context-check/available'),
   contextCheckSummary: () => apiFetch('/api/context-check/summary'),
+  getPracticePhrases: (language) => apiFetch(withQuery('/api/practice-phrases', { language })),
+  savePracticePhrase: (card_id, text, request_id) => apiFetch('/api/practice-phrases', { method: 'POST', body: JSON.stringify({ card_id, text, request_id }) }),
   contextCheckNext: () => apiFetch('/api/context-check/next', { method: 'POST', body: '{}' }),
   contextCheckAnswer: (id, answer) => apiFetch(`/api/context-check/${id}/answer`, { method: 'POST', body: JSON.stringify({ answer }) }),
   getQuiz: (params = {}) => apiFetch(withQuery('/api/quiz', params)),

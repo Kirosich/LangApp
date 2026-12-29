@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { useLanguage } from '../context/LanguageContext';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 import Comments from '../components/Comments';
@@ -21,6 +22,9 @@ function formatDate(sqlDate) {
 const words = (t) => (t.trim() ? t.trim().split(/\s+/).length : 0);
 
 export default function Writing() {
+  const {language:phraseLanguage}=useLanguage();
+  const [phrases,setPhrases]=useState([]);
+  useEffect(()=>{let alive=true;api.getPracticePhrases(phraseLanguage).then(r=>{if(alive)setPhrases(r)}).catch(()=>{});return()=>{alive=false};},[phraseLanguage]);
   const [entries, setEntries] = useState(null);
   const [text, setText] = useState('');
   const [checked, setChecked] = useState([]);
@@ -133,6 +137,21 @@ export default function Writing() {
         </Button>
         {error && <p className="text-sm text-red-400">{error}</p>}
       </div>
+
+      {phrases.length > 0 && (
+        <details className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+          <summary className="cursor-pointer list-none text-sm font-medium flex justify-between gap-2">
+            <span>Короткие фразы из занятий · {phraseLanguage === 'kz' ? 'KZ' : 'EN'}</span><span className="text-neutral-400">{phrases.length}</span>
+          </summary>
+          <div className="mt-3 divide-y divide-neutral-800">
+            {phrases.map(p=><article key={p.id} className="py-3 space-y-1.5">
+              <p className="text-xs text-neutral-400">{p.term} · {formatDate(p.created_at)}</p>
+              <p className="text-sm whitespace-pre-wrap">{p.text}</p>
+              {p.feedback ? <p className="text-sm text-neutral-300 whitespace-pre-wrap">Разбор: {p.feedback}</p> : <p className="text-xs text-neutral-500">Не проверено</p>}
+            </article>)}
+          </div>
+        </details>
+      )}
 
       <div className="space-y-3">
         <h2 className="text-sm font-medium text-neutral-500">Мои тексты</h2>

@@ -14,12 +14,12 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
     setSelected(option);
     const correct = option === question.correct_answer;
     if (correct) setScore((s) => s + 1);
-    onProgress?.(correct);
+    onProgress?.(correct, question);
   }
 
   function next() {
     if (isLast) {
-      onFinish(score + (selected === question.correct_answer ? 0 : 0));
+      onFinish(score);
       return;
     }
     setSelected(null);

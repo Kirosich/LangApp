@@ -15,6 +15,7 @@ import LifeChallenges from './pages/LifeChallenges';
 import LifeChallengeDetail from './pages/LifeChallengeDetail';
 import Placement from './pages/Placement';
 import Study from './pages/Study';
+import LearningFlowPage from './pages/LearningFlowPage';
 import Quiz from './pages/Quiz';
 import Browse from './pages/Browse';
 import AddCard from './pages/AddCard';
@@ -83,6 +84,7 @@ function AppRoutes() {
         <Route path="challenges/:slug" element={<LifeChallengeDetail />} />
         <Route path="placement" element={<Placement />} />
         <Route path="study" element={<Study />} />
+        <Route path="flow" element={<LearningFlowPage />} />
         <Route path="quiz" element={<Quiz />} />
         <Route path="browse" element={<Browse />} />
         <Route path="cards/new" element={<AddCard />} />

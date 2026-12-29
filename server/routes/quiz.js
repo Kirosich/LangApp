@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
 import { shuffle } from '../utils/shuffle.js';
+import { maskedPrompt } from '../utils/recallHint.js';
 
 export const quizRouter = Router();
 
@@ -74,13 +75,50 @@ function selectQuizCards({ theme, language, count, includeMastered, includeBackl
   return shuffle(cards);
 }
 
+// Guided flow: no unintroduced words, no mixed-language distractors, up to
+// five targeted + fresh cards. The normal standalone quiz keeps its own pool.
+function parseIds(value, max = 100) {
+  if (typeof value !== 'string') return [];
+  return [...new Set(value.split(',').map(Number).filter(id => Number.isSafeInteger(id) && id > 0))].slice(0, max);
+}
+
+function selectFlowCards({ type, language, count, focusIds, excludeIds }) {
+  const sentenceClause = type === 'sentence'
+    ? "AND c.example_sentence IS NOT NULL AND instr(trim(c.example_sentence), ' ') > 0 AND length(c.example_sentence) <= 150"
+    : '';
+  const cards = db.prepare(`SELECT c.* FROM cards c WHERE c.language = ?
+    AND (c.status = 'active' OR c.mastered_at IS NOT NULL) ${sentenceClause}`).all(language);
+  const excluded = new Set(excludeIds), seenTerms = new Set();
+  const byId = new Map(cards.map(c => [c.id,c]));
+  const picked = [];
+  const add = (c) => {
+    if (!c || excluded.has(c.id) || seenTerms.has(c.term.trim().toLowerCase()) || picked.length >= count) return;
+    seenTerms.add(c.term.trim().toLowerCase());
+    picked.push(c);
+  };
+  // Keep room for variety even when a learner has a long weakness queue.
+  for (const id of focusIds) {
+    if (picked.length >= Math.ceil(count/2)) break;
+    add(byId.get(id));
+  }
+  for (const c of shuffle(cards)) add(c);
+  return shuffle(picked);
+}
+
 function buildChoiceQuestions(cards) {
   const allCards = db.prepare('SELECT id, language, translation_ru FROM cards').all();
 
   return cards.map((card) => {
     const distractorPool = allCards.filter((c) => c.id !== card.id && c.language === card.language);
-    const pool = distractorPool.length >= 3 ? distractorPool : allCards.filter((c) => c.id !== card.id);
-    const distractors = shuffle(pool).slice(0, 3).map((c) => c.translation_ru);
+    const normalized = new Set([card.translation_ru.trim().toLowerCase()]);
+    const distractors = [];
+    for (const c of shuffle(distractorPool)) {
+      const key = c.translation_ru.trim().toLowerCase();
+      if (!key || normalized.has(key)) continue;
+      normalized.add(key);
+      distractors.push(c.translation_ru);
+      if (distractors.length === 3) break;
+    }
     const options = shuffle([card.translation_ru, ...distractors]);
 
     return {
@@ -91,7 +129,7 @@ function buildChoiceQuestions(cards) {
       options,
       correct_answer: card.translation_ru
     };
-  });
+  }).filter(q => q.options.length >= 2);
 }
 
 // The Russian side of a card sometimes lists multiple accepted answers
@@ -107,12 +145,12 @@ function primaryRuText(translation) {
   return first || translation;
 }
 
-function buildTypingQuestions(cards, direction) {
+function buildTypingQuestions(cards, direction, flow = false) {
   if (direction === 'ru_to_lang') {
     return cards.map((card) => ({
       card_id: card.id,
       language: card.language,
-      term: primaryRuText(card.translation_ru),
+      term: flow ? maskedPrompt(card.translation_ru, card.term) : primaryRuText(card.translation_ru),
       transcription: null,
       theme: card.theme,
       expected_answer: card.term,
@@ -191,6 +229,18 @@ quizRouter.get('/', (req, res) => {
 
   if (!VALID_TYPES.has(type)) {
     return res.status(400).json({ error: `type must be one of: ${[...VALID_TYPES].join(', ')}` });
+  }
+
+  if (req.query.flow === 'true') {
+    if (!['en','kz'].includes(language) || !['choice','typing','sentence','listening'].includes(type)) {
+      return res.status(400).json({error:'Invalid guided exercise type or language'});
+    }
+    const cards = selectFlowCards({type, language, count: Math.min(count,5),
+      focusIds: parseIds(req.query.focusIds, 20), excludeIds: parseIds(req.query.excludeIds)});
+    const questions = type === 'sentence' ? buildSentenceQuestions(cards)
+      : type === 'typing' ? buildTypingQuestions(cards, 'ru_to_lang', true)
+      : buildChoiceQuestions(cards);
+    return res.json({type, questions});
   }
 
   if (type === 'sentence') {

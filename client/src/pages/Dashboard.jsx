@@ -64,7 +64,7 @@ export default function Dashboard() {
       <PlacementBanner placement={placement} prominent />
 
       <Link
-        to="/study"
+        to="/study?flow=1"
         className="flex h-[72px] items-center justify-center gap-3 rounded-[20px] bg-[#5b5ff0] text-xl font-bold text-white transition hover:bg-[#6a6ef3] active:scale-[0.98] motion-reduce:transition-none"
       >
         <BookIcon size={26} strokeWidth={1.9} />
@@ -72,23 +72,31 @@ export default function Dashboard() {
         {stats?.due_today > 0 && <span className="text-base font-semibold text-white/70">· {stats.due_today}</span>}
       </Link>
 
-      <Link
-        to="/daily-challenge"
-        className={`flex h-14 items-center justify-center gap-2.5 text-[17px] font-semibold transition hover:border-neutral-700 active:scale-[0.98] motion-reduce:transition-none ${card}`}
-      >
-        <TargetIcon size={22} className="text-orange-400" />
-        Тренировка дня
+      <Link to="/flow?start=choice" className={`flex items-center justify-between gap-3 px-[18px] py-3.5 hover:border-neutral-700 transition-colors ${card}`}>
+        <span className="font-medium">Квиз · выбор варианта</span>
+        <span className="flex items-center gap-1 text-sm text-neutral-400">5 слов <ChevronRightIcon size={18}/></span>
       </Link>
 
-      <GoalLine goal={goal} className={`mt-1.5 ${card}`} />
-
       <TodayGoals quests={quests} className={card} />
+
+      <GoalLine goal={goal} className={card} />
 
       <PlacementBanner placement={placement} className={card} />
 
       {error && <p className="text-sm text-red-400">{error}</p>}
 
-      <div className="mt-4 flex flex-col gap-3.5">
+      <details className={`group ${card} px-[18px] py-3.5`}>
+        <summary className="flex cursor-pointer list-none justify-between items-center text-sm font-medium">
+          Другие упражнения <ChevronRightIcon size={18} className="text-neutral-400 group-open:rotate-90 transition-transform"/>
+        </summary>
+        <div className="flex flex-col gap-1 mt-3">
+          <Link to="/quiz" className="flex items-center justify-between py-2 text-sm text-neutral-300">Настройки квиза <ChevronRightIcon size={16}/></Link>
+          <Link to="/daily-challenge" className="flex items-center justify-between py-2 text-sm text-neutral-300">Тренировка дня <ChevronRightIcon size={16}/></Link>
+          <Link to="/learn" className="flex items-center justify-between py-2 text-sm text-neutral-300">Все разделы <ChevronRightIcon size={16}/></Link>
+        </div>
+      </details>
+
+      <div className="mt-2 flex flex-col gap-3.5">
         <Link to="/progress" className={`block p-4 transition-colors hover:border-neutral-700 ${card}`}>
           <h2 className="text-sm font-semibold text-neutral-400 mb-2">Словарь</h2>
           <VocabWidget vocab={vocab} compact />
@@ -120,7 +128,9 @@ const GOAL_LABELS = {
 };
 // Where to go to complete a goal; a row that's not done yet is a link.
 const GOAL_LINKS = {
-  daily_cards: '/study',
+  daily_cards: '/study?flow=1',
+  daily_minutes: '/study?flow=1',
+  daily_session: '/study?flow=1',
   daily_grammar: '/theory',
   daily_reading: '/theory?tab=reading',
   daily_dialogue: '/theory?tab=dialogues',
@@ -131,7 +141,10 @@ function TodayGoals({ quests, className }) {
   if (!quests) return null;
   return (
     <div className={`px-[18px] pt-[18px] pb-5 flex flex-col gap-[18px] ${className}`}>
-      <div className="text-[15px] font-semibold text-neutral-400">Цели на сегодня</div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[15px] font-semibold">Сегодняшние цели</div>
+        <span className="text-sm tabular-nums text-neutral-400">{quests.daily.filter(q=>q.done).length} / {quests.daily.length}</span>
+      </div>
       {quests.daily.map((q) => {
         const pct = q.goal > 0 ? Math.min(100, Math.round((q.progress / q.goal) * 100)) : 0;
         const link = !q.done && GOAL_LINKS[q.code];
@@ -164,7 +177,7 @@ function TodayGoals({ quests, className }) {
 // A brand-new user (nothing tested) gets the prominent version above
 // "Учить слова" -- that's how the app works out their level by itself.
 function PlacementBanner({ placement, prominent = false, className = '' }) {
-  const pendingLevel = placement?.levels.find((l) => l.pending > 0);
+  const pendingLevel = placement?.levels?.find((l) => l.pending > 0);
   if (!pendingLevel) return null;
   const nothingTested = placement.levels.every((l) => l.tested === 0);
   // Rendered twice on the page: the prominent slot (above "Учить слова")

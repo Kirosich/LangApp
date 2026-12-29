@@ -9,6 +9,7 @@ import CardFace, { DirectionToggle } from '../components/CardFace';
 import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
 import ContextCheck from '../components/ContextCheck';
+import LearningFlow from '../components/LearningFlow';
 
 const RATINGS = [
   { label: 'Заново', quality: 1, className: 'bg-red-600 hover:bg-red-500' },
@@ -34,8 +35,12 @@ function drawRound(pool, limit) {
 }
 
 export default function Study() {
-  const [searchParams] = useSearchParams();
   const { language } = useLanguage();
+  const [params] = useSearchParams();
+  return <StudyBody key={language + ':' + params.toString()} language={language} />;
+}
+function StudyBody({language}) {
+  const [searchParams] = useSearchParams();
   const cardIds = searchParams.get('cards') || '';
   const themeFilter = searchParams.get('theme') || '';
   const practiceParam = searchParams.get('practice');
@@ -43,6 +48,7 @@ export default function Study() {
   // Direct entry from the dashboard: "Тренировка" drills a random batch of
   // active cards, independent of what's due today — SM-2 schedule untouched.
   const practiceCount = practiceParam ? parseInt(practiceParam, 10) || 100 : null;
+  const guided = searchParams.get('flow') === '1' && !practiceCount;
 
   const [cards, setCards] = useState(null);
   const [index, setIndex] = useState(0);
@@ -53,7 +59,10 @@ export default function Study() {
   const [actionError, setActionError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const { recordCard, endNow } = useStudySession('study', language);
+  const [flowEvents, setFlowEvents] = useState([]);
+  const [flowExit, setFlowExit] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const { recordCard, endNow } = useStudySession('study', language, { enabled: !guided || (cards?.length ?? 0) > 0 });
   const sessionEndedForUiRef = useRef(false);
 
   const [practiceMode, setPracticeMode] = useState(false);
@@ -173,6 +182,8 @@ export default function Study() {
       const result = await api.reviewCard(card.id, press.quality, press.id, press.hintUsed, press.askedDirection);
       pressRef.current = null;
       recordCard();
+      if (guided) setFlowEvents(old=>[...old,{kind:'study',cardId:card.id,term:card.term,translation:card.translation_ru,
+        direction:press.askedDirection,hintUsed:press.hintUsed,quality:press.quality}]);
       if (result.leveled_up) celebrateLevelUp();
       advanceCard(card);
     } catch (e) {
@@ -210,6 +221,7 @@ export default function Study() {
     try {
       const result = await api.masterCard(card.id);
       recordCard();
+      if (guided) setFlowEvents(old=>[...old,{kind:'master',cardId:card.id,term:card.term,translation:card.translation_ru}]);
       if (result.leveled_up) celebrateLevelUp();
       advanceCard(card);
     } catch (e) {
@@ -220,7 +232,16 @@ export default function Study() {
     }
   }
 
-  if (error) return <div className="p-4 text-red-400">{error}</div>;
+  async function leaveCore() {
+    if (ending || submitting) return;
+    setEnding(true);
+    sessionEndedForUiRef.current = true;
+    await endNow();
+    setFlowExit(true);
+  }
+
+  if (guided && flowExit) return <LearningFlow language={language} studyEvents={flowEvents} initialStop />;
+  if (error) return <div className="p-4 space-y-4 text-red-400"><p>{error}</p>{guided&&<Button to="/" variant="secondary" className="block text-center p-3">На сегодня всё</Button>}</div>;
 
   if (practiceCount) {
     if (!practiceMode) return <div className="p-4 text-neutral-400">Загрузка…</div>;
@@ -250,6 +271,7 @@ export default function Study() {
   if (!cards) return <div className="p-4 text-neutral-400">Загрузка…</div>;
 
   if (cards.length === 0) {
+    if (guided) return <LearningFlow language={language} studyEvents={flowEvents} />;
     return (
       <EmptyState
         title="Нет карточек к повторению"
@@ -260,6 +282,7 @@ export default function Study() {
   }
 
   if (index >= cards.length) {
+    if (guided) return <LearningFlow language={language} studyEvents={flowEvents}/>;
     if (practiceMode) {
       return (
         <PracticeCard
@@ -352,6 +375,7 @@ export default function Study() {
           </button>
         </>
       )}
+      {guided && <button type="button" disabled={submitting||ending} onClick={leaveCore} className="py-3 text-sm text-neutral-400 disabled:opacity-50">На сегодня всё</button>}
       {actionError && (
         <div role="alert" className="rounded-xl border border-amber-800 bg-neutral-900 p-3 text-sm text-neutral-300 text-center">
           {pendingReview ? 'Не удалось подтвердить сохранение оценки. Повтори отправку — оценка не задвоится.' : actionError}

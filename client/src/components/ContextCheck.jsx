@@ -10,10 +10,10 @@ const messages = {
 };
 
 // Intentionally embedded at the end of Study instead of a new obligatory tab.
-export default function ContextCheck() {
+export default function ContextCheck({ initialQuestion = null, onAnswer, onComplete, onStop } = {}) {
   const [available, setAvailable] = useState(0);
-  const [started, setStarted] = useState(false);
-  const [question, setQuestion] = useState(null);
+  const [started, setStarted] = useState(Boolean(initialQuestion));
+  const [question, setQuestion] = useState(initialQuestion);
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [results, setResults] = useState([]);
@@ -23,10 +23,11 @@ export default function ContextCheck() {
   const [retryValue, setRetryValue] = useState(null);
   const [stale, setStale] = useState(false);
   useEffect(() => {
+    if (initialQuestion) return;
     let alive = true;
     api.contextCheckAvailable().then(r => { if (alive) setAvailable(r.count); }).catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [initialQuestion]);
   if (!started && !available) return null;
 
   async function next() {
@@ -41,7 +42,7 @@ export default function ContextCheck() {
       setStale(false);
       setFeedback(null);
       setQuestion(r.question);
-      if (!r.question) setDone(true);
+      if (!r.question) { if (onComplete) onComplete(); else setDone(true); }
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -55,6 +56,7 @@ export default function ContextCheck() {
       const r = await api.contextCheckAnswer(question.id, submitted);
       setRetryValue(null);
       setFeedback(r);
+      onAnswer?.(r);
       setResults(old => old.some(item => item.id === r.id) ? old : [...old, r]);
     } catch (e) { setError(e.message); if (e.status === 409) setStale(true); }
     finally { setBusy(false); }
@@ -98,7 +100,7 @@ export default function ContextCheck() {
         <p className={feedback.outcome === 'target' ? 'text-emerald-400 font-medium' : 'text-neutral-300 font-medium'}>{messages[feedback.outcome]}</p>
         <p className="text-lg">{feedback.sentence}</p>
         <p className="text-sm text-neutral-400">{feedback.expected} · {feedback.translation}</p>
-        <button type="button" disabled={busy} className={btn} onClick={()=>results.length>=LIMIT ? setDone(true) : next()}>{results.length>=LIMIT ? 'Посмотреть итог' : 'Продолжить'}</button>
+        <button type="button" disabled={busy} className={btn} onClick={()=>results.length>=LIMIT ? (onComplete ? onComplete() : setDone(true)) : next()}>{results.length>=LIMIT ? 'Посмотреть итог' : 'Продолжить'}</button>
       </div>}
       {error && <div role="alert" className="space-y-2 text-xs text-amber-300">
         <p>{error}</p>
@@ -106,7 +108,7 @@ export default function ContextCheck() {
           {retryValue !== null && !stale ? 'Повторить отправку' : 'Обновить задание'}
         </button>
       </div>}
-      <button type="button" disabled={busy} onClick={()=>setDone(true)} className="text-sm text-neutral-400 disabled:opacity-50">На сегодня всё</button>
+      <button type="button" disabled={busy} onClick={()=>onStop ? onStop() : setDone(true)} className="text-sm text-neutral-400 disabled:opacity-50">На сегодня всё</button>
     </div>
   );
 }

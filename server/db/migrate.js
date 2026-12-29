@@ -323,6 +323,17 @@ const MIGRATIONS = [
     answer TEXT,
     outcome TEXT CHECK (outcome IN ('target','alternate','other','skipped')),
     answered_at TEXT
+  )`,
+  // Short private production attempts; never shared or counted as a full letter.
+  `CREATE TABLE IF NOT EXISTS practice_phrases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+    language TEXT NOT NULL CHECK(language IN ('en','kz')),
+    request_id TEXT NOT NULL UNIQUE,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    feedback TEXT,
+    feedback_at TEXT
   )`
 ];
 
@@ -1000,6 +1011,7 @@ export function runMigrations(db) {
     ensureSessionTypeAllowsLeechDrill(db);
     ensureSessionTypeAllowsDailyChallenge(db);
     ensureSessionTypeAllowsPlacement(db);
+    ensureSessionTypeAllowsGuidedPractice(db);
 
     // "Table" exercises (Stage: full declension/conjugation tables) --
     // independent of theory_topics granularity on purpose: a case-table
@@ -1107,6 +1119,30 @@ function ensureSessionTypeAllowsPlacement(db) {
     CREATE TABLE study_sessions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       session_type TEXT NOT NULL CHECK (session_type IN ('study', 'quiz_choice', 'quiz_typing', 'quiz_matching', 'quiz_sentence', 'theory_drill', 'quiz_listening', 'level_exam', 'reading', 'media_exam', 'proficiency_test', 'theory_read', 'dialogue', 'quiz_typing_reverse', 'leech_drill', 'daily_challenge', 'placement')),
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      ended_at TEXT,
+      cards_reviewed INTEGER NOT NULL DEFAULT 0,
+      correct_count INTEGER,
+      language TEXT
+    );
+    INSERT INTO study_sessions (id, session_type, started_at, ended_at, cards_reviewed, correct_count, language)
+      SELECT id, session_type, started_at, ended_at, cards_reviewed, correct_count, language FROM study_sessions_old;
+    DROP TABLE study_sessions_old;
+    CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON study_sessions(started_at);
+  `);
+}
+
+
+// Preserve every existing session row while extending the allowed practice types.
+function ensureSessionTypeAllowsGuidedPractice(db) {
+  const row = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'study_sessions'`).get();
+  if (!row || row.sql.includes("'context_check'") && row.sql.includes("'practice_phrase'")) return;
+
+  db.exec(`
+    ALTER TABLE study_sessions RENAME TO study_sessions_old;
+    CREATE TABLE study_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_type TEXT NOT NULL CHECK (session_type IN ('study', 'quiz_choice', 'quiz_typing', 'quiz_matching', 'quiz_sentence', 'theory_drill', 'quiz_listening', 'level_exam', 'reading', 'media_exam', 'proficiency_test', 'theory_read', 'dialogue', 'quiz_typing_reverse', 'leech_drill', 'daily_challenge', 'placement', 'context_check', 'practice_phrase')),
       started_at TEXT NOT NULL DEFAULT (datetime('now')),
       ended_at TEXT,
       cards_reviewed INTEGER NOT NULL DEFAULT 0,
