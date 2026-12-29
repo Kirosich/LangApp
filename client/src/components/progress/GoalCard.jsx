@@ -131,7 +131,9 @@ function GoalForm({ language, h2, known, initial, onCancel, onSaved }) {
       </label>
       <label className="block space-y-1.5">
         <span className="text-xs text-neutral-400">К дате</span>
-        <input type="date" className={input} value={deadline} min={addDays(todayIso(), 1)} onChange={(e) => setDeadline(e.target.value)} />
+        {/* iOS Safari gives date inputs an intrinsic min width that ignores
+            w-full -- appearance-none + min-w-0 keep it inside the card. */}
+        <input type="date" className={`${input} block min-w-0 max-w-full appearance-none text-left [&::-webkit-date-and-time-value]:text-left`} value={deadline} min={addDays(todayIso(), 1)} onChange={(e) => setDeadline(e.target.value)} />
         <span className="flex flex-wrap gap-1.5">
           {[
             [30, '1 мес'],

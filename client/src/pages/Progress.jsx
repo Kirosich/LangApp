@@ -89,12 +89,6 @@ export default function Progress() {
       <h1 className="text-3xl font-bold tracking-tight mb-1.5">Прогресс</h1>
       {error && <p className="text-sm text-red-400">{error}</p>}
 
-      {/* The goal is something to aim at, not a statistic -- its own card,
-          above the stats (set or changed right here). */}
-      <div className={card}>
-        <GoalCard key={`goal-${language}`} language={language} h2={h2} known={vocab?.language === language ? vocab.known : undefined} />
-      </div>
-
       {/* Swipe sideways: vocabulary, new words learned, time on the language. */}
       <SwipeCards
         className={card}
@@ -107,6 +101,12 @@ export default function Progress() {
           <RangeChart key="time" title={`Время на ${LANG_NAME[language] || 'язык'}`} h2={h2} load={loadTime} field="minutes" format={formatMinutes} tooltipName="Время" />
         ]}
       />
+
+      {/* The goal is something to aim at, not a statistic -- its own card,
+          right below the stats (set or changed right here). */}
+      <div className={card}>
+        <GoalCard key={`goal-${language}`} language={language} h2={h2} known={vocab?.language === language ? vocab.known : undefined} />
+      </div>
 
       <ActiveRecall placement={placement} className={card} h2={h2} />
 
