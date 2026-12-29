@@ -660,6 +660,11 @@ export function runMigrations(db) {
       db.exec(sql);
     }
     addColumnIfMissing(db, 'study_sessions', 'correct_count', 'INTEGER');
+    // Methodology (2026-12-29): which way round the card was asked and
+    // whether the hint was opened -- "recalled on my own" vs "with a hint"
+    // is the signal the vocabulary count alone can't give. Older rows: NULL.
+    addColumnIfMissing(db, 'review_log', 'direction', 'TEXT');
+    addColumnIfMissing(db, 'review_log', 'hint_used', 'INTEGER');
     // Per-language on/off switch (2026-12-07): a disabled language is hidden
     // from the language selector and gets no new backlog cards or Telegram
     // counts, but none of its cards/progress are touched -- re-enabling it

@@ -7,7 +7,11 @@ import CardUsage from './CardUsage';
 // a gap, and reveals the word -- recognizing a word you see is passive
 // vocabulary, producing it from the meaning is what makes it active.
 // The word is spoken only once revealed, so the 🔊 can't give it away.
-export default function CardFace({ card, flipped }) {
+// Recall hint (2026-12-29): in Study the first letter/length and the gapped
+// example are hidden behind «Подсказка» (onHint), so "recalled on my own"
+// and "with a hint" can be told apart; without onHint (practice runs) the
+// hint shows right away as before.
+export default function CardFace({ card, flipped, hintShown = false, onHint }) {
   const recall = card.direction === 'recall' && card.recall;
 
   if (recall) {
@@ -17,11 +21,23 @@ export default function CardFace({ card, flipped }) {
         {/* Front: the prompt with the answer masked out of any English usage
             note; once revealed, the full translation. */}
         <span className="text-2xl font-semibold">{flipped ? card.translation_ru : card.recall.prompt || card.translation_ru}</span>
-        {!flipped && (
+        {!flipped && (hintShown || !onHint) && (
           <>
             <span className="font-mono text-xl tracking-widest text-neutral-300">{card.recall.hint}</span>
             {card.recall.sentence && <span className="text-sm italic text-neutral-400">{card.recall.sentence}</span>}
           </>
+        )}
+        {!flipped && !hintShown && onHint && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onHint();
+            }}
+            className="rounded-lg bg-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-700"
+          >
+            Подсказка
+          </button>
         )}
         {flipped && (
           <div className="mt-2 space-y-1 text-neutral-300 w-full">

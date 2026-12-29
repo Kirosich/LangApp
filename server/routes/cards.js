@@ -402,6 +402,7 @@ cardsRouter.delete('/:id', (req, res) => {
 cardsRouter.post('/:id/review', (req, res) => {
   const { id } = req.params;
   const { quality } = req.body;
+  const hintUsed = req.body.hint_used === true;
   // Idempotency key of this press (see review_requests in migrate.js).
   const requestId = typeof req.body.request_id === 'string' && req.body.request_id.length <= 64 ? req.body.request_id : null;
   if (requestId) {
@@ -415,7 +416,9 @@ cardsRouter.post('/:id/review', (req, res) => {
 
   const progress = db.prepare('SELECT * FROM progress WHERE card_id = ?').get(id);
   if (!progress) return res.status(404).json({ error: 'Card not found' });
-  const { language: cardLanguage } = db.prepare('SELECT language FROM cards WHERE id = ?').get(id);
+  const { language: cardLanguage, direction: cardDirection } = db.prepare('SELECT language, direction FROM cards WHERE id = ?').get(id);
+  // RU -> EN with the hint opened is not an easy recall: «Легко» counts as «Хорошо».
+  const appliedQuality = hintUsed && cardDirection === 'recall' && quality === 5 ? 4 : quality;
 
   try {
     qualityToGrade(quality); // validates the mapping exists; nextReview() derives it again internally
@@ -426,7 +429,7 @@ cardsRouter.post('/:id/review', (req, res) => {
   const now = new Date();
   const requestRetention = db.prepare('SELECT request_retention FROM fsrs_settings WHERE id = 1').get()?.request_retention ?? 0.9;
   const existingCard = cardFromProgress(progress);
-  const { progressFields, reviewLog } = nextReview({ existingCard, quality, requestRetention, now });
+  const { progressFields, reviewLog } = nextReview({ existingCard, quality: appliedQuality, requestRetention, now });
 
   const result = db.transaction(() => {
     // A retry of this very press already went through: change nothing.
@@ -456,15 +459,11 @@ cardsRouter.post('/:id/review', (req, res) => {
        WHERE card_id = @card_id`
     ).run({ ...progressFields, card_id: id });
 
-    db.prepare(`INSERT INTO review_log (card_id, rating, reviewed_at, elapsed_days, scheduled_days) VALUES (?, ?, ?, ?, ?)`).run(
-      id,
-      reviewLog.rating,
-      now.toISOString(),
-      reviewLog.elapsed_days,
-      reviewLog.scheduled_days
-    );
+    db.prepare(
+      `INSERT INTO review_log (card_id, rating, reviewed_at, elapsed_days, scheduled_days, direction, hint_used) VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(id, reviewLog.rating, now.toISOString(), reviewLog.elapsed_days, reviewLog.scheduled_days, cardDirection, hintUsed ? 1 : 0);
 
-    const xpGained = xpForReview(quality) + (reviewedAlreadyToday ? 0 : STREAK_BONUS_XP);
+    const xpGained = xpForReview(appliedQuality) + (reviewedAlreadyToday ? 0 : STREAK_BONUS_XP);
 
     const stats = db.prepare('SELECT total_xp, current_level FROM user_stats WHERE id = 1').get();
     const newTotalXp = stats.total_xp + xpGained;
@@ -476,7 +475,7 @@ cardsRouter.post('/:id/review', (req, res) => {
 
     // Per-language tracking (additive, see user_stats_by_language in
     // migrate.js).
-    const languageXpGained = xpForReview(quality) + (reviewedThisLanguageAlreadyToday ? 0 : STREAK_BONUS_XP);
+    const languageXpGained = xpForReview(appliedQuality) + (reviewedThisLanguageAlreadyToday ? 0 : STREAK_BONUS_XP);
     creditLanguageXp(db, cardLanguage, languageXpGained);
 
     const response = {

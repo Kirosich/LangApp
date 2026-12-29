@@ -109,8 +109,8 @@ export const api = {
   deleteCard: (id) => apiFetch(`/api/cards/${id}`, { method: 'DELETE' }),
   // request_id: one per rating press, unchanged on retries -- the server
   // applies a press once (server/routes/cards.js, review_requests).
-  reviewCard: (id, quality, request_id = newRequestId()) =>
-    apiFetch(`/api/cards/${id}/review`, { method: 'POST', body: JSON.stringify({ quality, request_id }) }),
+  reviewCard: (id, quality, request_id = newRequestId(), hint_used = false) =>
+    apiFetch(`/api/cards/${id}/review`, { method: 'POST', body: JSON.stringify({ quality, request_id, hint_used }) }),
   getQuiz: (params = {}) => apiFetch(withQuery('/api/quiz', params)),
   startSession: (sessionType, language) =>
     apiFetch('/api/sessions/start', { method: 'POST', body: JSON.stringify({ session_type: sessionType, language }) }),

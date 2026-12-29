@@ -46,6 +46,8 @@ export default function Study() {
   const [cards, setCards] = useState(null);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  // Opened «Подсказка» on the current recall card (logged with the rating).
+  const [hintUsed, setHintUsed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { recordCard, endNow } = useStudySession('study', language);
@@ -141,8 +143,9 @@ export default function Study() {
     if (pressRef.current?.key !== key) pressRef.current = { key, id: newRequestId() };
     setSubmitting(true);
     try {
-      const result = await api.reviewCard(card.id, quality, pressRef.current.id);
+      const result = await api.reviewCard(card.id, quality, pressRef.current.id, hintUsed);
       pressRef.current = null;
+      setHintUsed(false);
       recordCard();
       if (result.leveled_up) celebrateLevelUp();
       setFlipped(false);
@@ -174,6 +177,7 @@ export default function Study() {
       recordCard();
       if (result.leveled_up) celebrateLevelUp();
       setFlipped(false);
+      setHintUsed(false);
       setIndex((i) => i + 1);
     } catch (e) {
       setError(e.message);
@@ -279,7 +283,7 @@ export default function Study() {
           {LANGUAGE_LABEL[card.language]} · {card.theme}
           <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
         </span>
-        <CardFace card={card} flipped={flipped} />
+        <CardFace card={card} flipped={flipped} hintShown={hintUsed} onHint={() => setHintUsed(true)} />
         {!flipped && <span className="text-xs text-neutral-600 mt-4">нажмите или Space, чтобы перевернуть</span>}
       </div>
 
@@ -289,7 +293,8 @@ export default function Study() {
             {RATINGS.map((r) => (
               <button
                 key={r.quality}
-                disabled={submitting}
+                disabled={submitting || (r.quality === 5 && hintUsed && card.direction === 'recall')}
+                title={r.quality === 5 && hintUsed && card.direction === 'recall' ? 'С подсказкой — не «легко»' : undefined}
                 onClick={() => rate(r.quality)}
                 className={`rounded-xl py-3 text-sm font-medium text-white transition-colors disabled:opacity-50 ${r.className}`}
               >
