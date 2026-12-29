@@ -118,7 +118,7 @@ export default function Dashboard() {
 // Today's quests as short goals with a bar each (2026-12-18). Weekly ones
 // live on Прогресс, not here.
 const GOAL_LABELS = {
-  daily_cards: 'Карточки',
+  daily_cards: 'Задания',
   daily_minutes: 'Минуты',
   daily_session: 'Занятие',
   daily_grammar: 'Грамматика',

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, newRequestId } from '../api/client';
 import { useStudySession } from '../hooks/useStudySession';
 import { FLOW_STEPS, CONTEXT_STEP, focusCardIds, excludedCardIds, phraseCandidate, summarize } from '../utils/learningFlow';
@@ -168,6 +167,12 @@ function Summary({events,language}) {
     ['В новом контексте',s.contexts.total?s.contexts.correct+' / '+s.contexts.total:null],
     ['Свои фразы (без оценки)',s.phrases]
   ].filter(([,v])=>v!==null&&v!==0);
+  const primaryRows=[...rows].sort((a,b)=>{
+    const order=['Карточки','Вспомнил сам','В новом контексте','Точный ввод'];
+    const rank=label=>order.includes(label)?order.indexOf(label):order.length;
+    return rank(a[0])-rank(b[0]);
+  }).slice(0,3);
+  const detailRows=rows.filter(row=>!primaryRows.includes(row));
   return (
     <div className="space-y-4">
       <div className={panel+' flow-reveal text-center space-y-3'}>
@@ -179,13 +184,18 @@ function Summary({events,language}) {
         <p className="text-sm text-neutral-400">{s.total ? 'Ты сделал ещё один шаг вперёд.' : 'Можно вернуться, когда захочешь.'}</p>
         {today!==null&&<div className="text-sm text-neutral-300">Сегодня · {today} мин в приложении</div>}
       </div>
-      {rows.length>0&&<div className={panel+' divide-y divide-neutral-800 p-0 overflow-hidden'}>
-        {rows.map(([label,value],index)=><div key={label} className="flow-reveal flex justify-between items-center gap-3 py-3.5 px-5" style={{'--flow-delay':Math.min(index,6)*65+'ms'}}>
-          <span className="text-sm text-neutral-400">{label}</span><span className="text-base font-semibold tabular-nums">{value}</span>
+      {primaryRows.length>0&&<div className="grid gap-2" style={{gridTemplateColumns:'repeat('+primaryRows.length+', minmax(0, 1fr))'}}>
+        {primaryRows.map(([label,value],index)=><div key={label} className="flow-reveal rounded-2xl border border-neutral-800 bg-neutral-900 p-3 text-center space-y-1" style={{'--flow-delay':100+index*90+'ms'}}>
+          <div className="text-xl font-semibold tabular-nums">{value}</div><div className="text-xs leading-tight text-neutral-400">{label}</div>
         </div>)}
       </div>}
       <Button to="/" className={primary+' block text-center'}>Готово</Button>
-      {language==='en'&&<Link to="/writing" className={'block '+textLink}>Если захочешь — письмо дня</Link>}
+      {detailRows.length>0&&<details className="rounded-2xl border border-neutral-800 bg-neutral-900 px-4 text-sm">
+        <summary className="py-3 cursor-pointer text-neutral-400">Подробности занятия</summary>
+        <div className="divide-y divide-neutral-800">{detailRows.map(([label,value])=><div key={label} className="flex justify-between items-center gap-3 py-3">
+          <span className="text-neutral-400">{label}</span><span className="font-medium tabular-nums">{value}</span>
+        </div>)}</div>
+      </details>}
     </div>
   );
 }
