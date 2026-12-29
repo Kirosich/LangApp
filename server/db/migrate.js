@@ -287,6 +287,20 @@ const MIGRATIONS = [
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     quota INTEGER,
     quota_date TEXT
+  )`,
+
+  // Exams (2026-12-29, after an outside review): every question set the
+  // server hands out is remembered here, and an answer sheet is graded only
+  // against exactly that set, once (server/exams/issues.js). Before, any
+  // list of drill ids -- from another language or level, or a single
+  // question -- could be submitted as a passed exam.
+  `CREATE TABLE IF NOT EXISTS question_issues (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    keys_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    used_at TEXT
   )`
 ];
 

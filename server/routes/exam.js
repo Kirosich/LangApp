@@ -7,6 +7,7 @@
 // no artificial minimum beyond "at least one topic with drills exists".
 import { Router } from 'express';
 import { db } from '../db/index.js';
+import { issue, redeem } from '../exams/issues.js';
 import { shuffle } from '../utils/shuffle.js';
 
 export const examRouter = Router();
@@ -73,6 +74,7 @@ examRouter.get('/questions', (req, res) => {
 
   const drawn = shuffle(pool).slice(0, EXAM_SIZE);
   res.json({
+    issue_id: issue(db, 'level_exam', `${language}:${level}`, drawn.map((d) => d.id)),
     language,
     level,
     total: drawn.length,
@@ -85,7 +87,7 @@ examRouter.get('/questions', (req, res) => {
 });
 
 examRouter.post('/attempts', (req, res) => {
-  const { language, level, answers } = req.body;
+  const { language, level, answers, issue_id } = req.body;
   if (language !== 'kz' && language !== 'en') {
     return res.status(400).json({ error: 'language must be kz or en' });
   }
@@ -93,10 +95,15 @@ examRouter.post('/attempts', (req, res) => {
     return res.status(400).json({ error: 'level and a non-empty answers array are required' });
   }
 
+  // Only the exact set this server handed out for this language+level,
+  // every question answered once, graded once (server/exams/issues.js).
+  const ids = answers.map((a) => a.drill_id);
+  const rejected = redeem(db, issue_id, 'level_exam', `${language}:${level}`, ids);
+  if (rejected) return res.status(rejected.status).json({ error: rejected.error });
+
   // Re-check against the DB's own correct_answer rather than trusting a
   // client-reported score -- this is a certification record, not a
   // practice quiz, so it's worth the extra round trip.
-  const ids = answers.map((a) => a.drill_id);
   const placeholders = ids.map(() => '?').join(',');
   const drills = db
     .prepare(`SELECT id, correct_answer FROM theory_drills WHERE id IN (${placeholders})`)

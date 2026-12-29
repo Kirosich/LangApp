@@ -214,8 +214,8 @@ export const api = {
     apiFetch('/api/backlog/boost', { method: 'POST', body: JSON.stringify({ language, count }) }),
   getExamLevels: (language) => apiFetch(withQuery('/api/exam/levels', { language })),
   getExamQuestions: (language, level) => apiFetch(withQuery('/api/exam/questions', { language, level })),
-  submitExamAttempt: (language, level, answers) =>
-    apiFetch('/api/exam/attempts', { method: 'POST', body: JSON.stringify({ language, level, answers }) }),
+  submitExamAttempt: (language, level, answers, issue_id) =>
+    apiFetch('/api/exam/attempts', { method: 'POST', body: JSON.stringify({ language, level, answers, issue_id }) }),
   getCoachingSummary: (language) => apiFetch(withQuery('/api/coaching/summary', { language })),
   getReadingTexts: (language) => apiFetch(withQuery('/api/reading', { language })),
   getReadingText: (slug) => apiFetch(`/api/reading/${slug}`),
@@ -232,15 +232,15 @@ export const api = {
     apiFetch('/api/proficiency-tests', { method: 'POST', body: JSON.stringify({ language, target_level }) }),
   getProficiencyTest: (id) => apiFetch(`/api/proficiency-tests/${id}`),
   getProficiencyVocabQuestions: (id) => apiFetch(`/api/proficiency-tests/${id}/sections/vocabulary/questions`),
-  submitProficiencyVocab: (id, answers) =>
-    apiFetch(`/api/proficiency-tests/${id}/sections/vocabulary`, { method: 'POST', body: JSON.stringify({ answers }) }),
+  submitProficiencyVocab: (id, answers, issue_id) =>
+    apiFetch(`/api/proficiency-tests/${id}/sections/vocabulary`, { method: 'POST', body: JSON.stringify({ answers, issue_id }) }),
   getProficiencyGrammarQuestions: (id) => apiFetch(`/api/proficiency-tests/${id}/sections/grammar/questions`),
-  submitProficiencyGrammar: (id, answers) =>
-    apiFetch(`/api/proficiency-tests/${id}/sections/grammar`, { method: 'POST', body: JSON.stringify({ answers }) }),
+  submitProficiencyGrammar: (id, answers, issue_id) =>
+    apiFetch(`/api/proficiency-tests/${id}/sections/grammar`, { method: 'POST', body: JSON.stringify({ answers, issue_id }) }),
   completeProficiencyTest: (id) => apiFetch(`/api/proficiency-tests/${id}/complete`, { method: 'POST' }),
   getProficiencyListeningQuestions: (id) => apiFetch(`/api/proficiency-tests/${id}/sections/listening/questions`),
-  submitProficiencyListening: (id, answers) =>
-    apiFetch(`/api/proficiency-tests/${id}/sections/listening`, { method: 'POST', body: JSON.stringify({ answers }) }),
+  submitProficiencyListening: (id, answers, issue_id) =>
+    apiFetch(`/api/proficiency-tests/${id}/sections/listening`, { method: 'POST', body: JSON.stringify({ answers, issue_id }) }),
   skipProficiencyListening: (id, reason) =>
     apiFetch(`/api/proficiency-tests/${id}/sections/listening/skip`, { method: 'POST', body: JSON.stringify({ reason }) })
 };

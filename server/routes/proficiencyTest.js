@@ -14,6 +14,7 @@ import { shuffle } from '../utils/shuffle.js';
 import { isCloseEnough } from '../utils/levenshtein.js';
 import { acceptableAnswers } from '../utils/acceptableAnswers.js';
 import { poolFor as grammarPoolFor } from './exam.js';
+import { issue, redeem } from '../exams/issues.js';
 
 export const proficiencyTestRouter = Router();
 
@@ -286,77 +287,78 @@ proficiencyTestRouter.get('/:id', (req, res) => {
   });
 });
 
-proficiencyTestRouter.get('/:id/sections/vocabulary/questions', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
-  if (!test) return res.status(404).json({ error: 'Test not found' });
+const SECTIONS = ['vocabulary', 'grammar', 'listening'];
 
-  const questions = buildVocabQuestions(test.language, test.target_level);
-  if (questions.length === 0) return res.status(404).json({ error: 'No vocabulary pool for this level yet' });
-  res.json({ questions });
-});
+// Answer key of one question, same on the way out (issued set) and back
+// (answer sheet) -- server/exams/issues.js grades only exactly that set.
+const questionKey = {
+  vocabulary: (q) => `${q.card_id}:${q.type}`,
+  grammar: (q) => String(q.drill_id),
+  listening: (q) => (q.subtype === 'choice' || q.subtype === 'dictation' ? `${q.subtype}:${q.card_id}` : `${q.subtype}:${q.ref}`)
+};
+const BUILDERS = { vocabulary: buildVocabQuestions, grammar: buildGrammarQuestions, listening: buildListeningQuestions };
+const SCORERS = { vocabulary: scoreVocabAnswers, grammar: scoreGrammarAnswers, listening: scoreListeningAnswers };
+const EMPTY_MESSAGE = {
+  vocabulary: 'No vocabulary pool for this level yet',
+  grammar: 'No grammar pool for this level yet',
+  listening: 'No listening material for this level yet'
+};
 
-proficiencyTestRouter.post('/:id/sections/vocabulary', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
-  if (!test) return res.status(404).json({ error: 'Test not found' });
+function openTest(id) {
+  return db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(id);
+}
 
-  const { answers } = req.body;
-  if (!Array.isArray(answers) || answers.length === 0) return res.status(400).json({ error: 'answers array is required' });
+function sectionRow(testId, section) {
+  return db.prepare('SELECT * FROM proficiency_test_sections WHERE test_id = ? AND section_type = ?').get(testId, section);
+}
 
-  const { scorePercent, details } = scoreVocabAnswers(answers);
-  db.prepare(
-    `INSERT INTO proficiency_test_sections (test_id, section_type, score_percent, details) VALUES (?, 'vocabulary', ?, ?)`
-  ).run(test.id, scorePercent, JSON.stringify(details));
+// Shared guards: the test exists, isn't finished, and this section hasn't
+// been recorded yet (one result per section, no resubmits).
+function guard(req, res, section) {
+  const test = openTest(req.params.id);
+  if (!test) return res.status(404).json({ error: 'Test not found' }) && null;
+  if (test.completed_at) return res.status(409).json({ error: 'Тест уже завершён' }) && null;
+  if (sectionRow(test.id, section)) return res.status(409).json({ error: 'Эта секция уже пройдена' }) && null;
+  return test;
+}
 
-  res.status(201).json({ score_percent: scorePercent });
-});
+for (const section of SECTIONS) {
+  proficiencyTestRouter.get(`/:id/sections/${section}/questions`, (req, res) => {
+    const test = guard(req, res, section);
+    if (!test) return;
+    const questions = BUILDERS[section](test.language, test.target_level);
+    if (questions.length === 0) {
+      // No material for this level: recorded as skipped, so the result
+      // says why and «complete» knows the section was looked at.
+      db.prepare(`INSERT INTO proficiency_test_sections (test_id, section_type, skipped, skip_reason) VALUES (?, ?, 1, ?)`).run(
+        test.id,
+        section,
+        'Для этого уровня пока нет заданий'
+      );
+      return res.status(404).json({ error: EMPTY_MESSAGE[section] });
+    }
+    const issueId = issue(db, 'proficiency', `${test.id}:${section}`, questions.map(questionKey[section]));
+    res.json({ issue_id: issueId, questions });
+  });
 
-proficiencyTestRouter.get('/:id/sections/grammar/questions', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
-  if (!test) return res.status(404).json({ error: 'Test not found' });
+  proficiencyTestRouter.post(`/:id/sections/${section}`, (req, res) => {
+    const test = guard(req, res, section);
+    if (!test) return;
+    const { answers, issue_id } = req.body;
+    if (!Array.isArray(answers) || answers.length === 0) return res.status(400).json({ error: 'answers array is required' });
+    const rejected = redeem(db, issue_id, 'proficiency', `${test.id}:${section}`, answers.map(questionKey[section]));
+    if (rejected) return res.status(rejected.status).json({ error: rejected.error });
 
-  const questions = buildGrammarQuestions(test.language, test.target_level);
-  if (questions.length === 0) return res.status(404).json({ error: 'No grammar pool for this level yet' });
-  res.json({ questions });
-});
-
-proficiencyTestRouter.post('/:id/sections/grammar', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
-  if (!test) return res.status(404).json({ error: 'Test not found' });
-
-  const { answers } = req.body;
-  if (!Array.isArray(answers) || answers.length === 0) return res.status(400).json({ error: 'answers array is required' });
-
-  const { scorePercent, details } = scoreGrammarAnswers(answers);
-  db.prepare(
-    `INSERT INTO proficiency_test_sections (test_id, section_type, score_percent, details) VALUES (?, 'grammar', ?, ?)`
-  ).run(test.id, scorePercent, JSON.stringify(details));
-
-  res.status(201).json({ score_percent: scorePercent });
-});
-
-proficiencyTestRouter.get('/:id/sections/listening/questions', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
-  if (!test) return res.status(404).json({ error: 'Test not found' });
-
-  const questions = buildListeningQuestions(test.language, test.target_level);
-  if (questions.length === 0) return res.status(404).json({ error: 'No listening material for this level yet' });
-  res.json({ questions });
-});
-
-proficiencyTestRouter.post('/:id/sections/listening', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
-  if (!test) return res.status(404).json({ error: 'Test not found' });
-
-  const { answers } = req.body;
-  if (!Array.isArray(answers) || answers.length === 0) return res.status(400).json({ error: 'answers array is required' });
-
-  const { scorePercent, details } = scoreListeningAnswers(answers);
-  db.prepare(
-    `INSERT INTO proficiency_test_sections (test_id, section_type, score_percent, details) VALUES (?, 'listening', ?, ?)`
-  ).run(test.id, scorePercent, JSON.stringify(details));
-
-  res.status(201).json({ score_percent: scorePercent });
-});
+    const { scorePercent, details } = SCORERS[section](answers);
+    db.prepare(`INSERT INTO proficiency_test_sections (test_id, section_type, score_percent, details) VALUES (?, ?, ?, ?)`).run(
+      test.id,
+      section,
+      scorePercent,
+      JSON.stringify(details)
+    );
+    res.status(201).json({ score_percent: scorePercent });
+  });
+}
 
 // The client feature-detects TTS voice availability BEFORE starting the
 // listening section (not mid-section) and calls this instead of the
@@ -365,8 +367,8 @@ proficiencyTestRouter.post('/:id/sections/listening', (req, res) => {
 // A skipped section is excluded from the verdict automatically, since
 // verdictFor() only looks at non-skipped scores.
 proficiencyTestRouter.post('/:id/sections/listening/skip', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
-  if (!test) return res.status(404).json({ error: 'Test not found' });
+  const test = guard(req, res, 'listening');
+  if (!test) return;
 
   const reason = typeof req.body?.reason === 'string' && req.body.reason ? req.body.reason : 'No TTS voice available on this device';
   db.prepare(
@@ -376,15 +378,22 @@ proficiencyTestRouter.post('/:id/sections/listening/skip', (req, res) => {
   res.status(201).json({ skipped: true, reason });
 });
 
+// A verdict only from a full run: every section recorded (scored or
+// skipped), and vocabulary + grammar actually scored -- listening alone may
+// be skipped (no voice on the device). Otherwise «не оценено» (null).
 proficiencyTestRouter.post('/:id/complete', (req, res) => {
-  const test = db.prepare('SELECT * FROM proficiency_tests WHERE id = ?').get(req.params.id);
+  const test = openTest(req.params.id);
   if (!test) return res.status(404).json({ error: 'Test not found' });
+  if (test.completed_at) return res.status(409).json({ error: 'Тест уже завершён' });
 
   const sections = db
     .prepare('SELECT section_type, score_percent, skipped FROM proficiency_test_sections WHERE test_id = ?')
     .all(test.id);
+  const missing = SECTIONS.filter((name) => !sections.some((s) => s.section_type === name));
+  if (missing.length) return res.status(400).json({ error: `Не пройдены секции: ${missing.join(', ')}` });
+  const scored = (name) => sections.find((s) => s.section_type === name && !s.skipped && s.score_percent !== null);
   const countedScores = sections.filter((s) => !s.skipped && s.score_percent !== null).map((s) => s.score_percent);
-  const verdict = verdictFor(countedScores);
+  const verdict = scored('vocabulary') && scored('grammar') ? verdictFor(countedScores) : null;
 
   db.prepare(`UPDATE proficiency_tests SET completed_at = datetime('now'), overall_verdict = ? WHERE id = ?`).run(verdict, test.id);
 

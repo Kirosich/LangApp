@@ -17,13 +17,17 @@ export default function LevelExamRound({ language, level, onExit }) {
   const [answers, setAnswers] = useState([]);
   const [result, setResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [issueId, setIssueId] = useState(null);
 
   const { recordCard, endNow } = useStudySession('level_exam', language);
 
   useEffect(() => {
     api
       .getExamQuestions(language, level)
-      .then((data) => setQuestions(data.questions))
+      .then((data) => {
+        setQuestions(data.questions);
+        setIssueId(data.issue_id);
+      })
       .catch((e) => setError(e.message));
   }, [language, level]);
 
@@ -41,7 +45,7 @@ export default function LevelExamRound({ language, level, onExit }) {
     if (index + 1 >= questions.length) {
       setSubmitting(true);
       try {
-        const res = await api.submitExamAttempt(language, level, updatedAnswers);
+        const res = await api.submitExamAttempt(language, level, updatedAnswers, issueId);
         const sessionResult = await endNow();
         if (res.passed || sessionResult?.newly_earned_badges?.length) celebrateBadge();
         setResult(res);

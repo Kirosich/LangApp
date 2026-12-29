@@ -46,6 +46,7 @@ function ProficiencyTestBody({ test, onReload }) {
 
   const [sectionState, setSectionState] = useState('loading'); // loading | active | empty
   const [questions, setQuestions] = useState(null);
+  const [issueId, setIssueId] = useState(null);
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState('');
   const [answers, setAnswers] = useState([]);
@@ -98,6 +99,7 @@ function ProficiencyTestBody({ test, onReload }) {
       try {
         const data = await fetcher(test.id);
         setQuestions(data.questions);
+        setIssueId(data.issue_id);
         setSectionState('active');
         setLoadedSection(nextSection);
       } catch {
@@ -133,7 +135,7 @@ function ProficiencyTestBody({ test, onReload }) {
     setValue('');
 
     if (index + 1 >= questions.length) {
-      await api.submitProficiencyVocab(test.id, updated);
+      await api.submitProficiencyVocab(test.id, updated, issueId);
       onReload();
       return;
     }
@@ -146,7 +148,7 @@ function ProficiencyTestBody({ test, onReload }) {
     setAnswers(updated);
 
     if (index + 1 >= questions.length) {
-      await api.submitProficiencyGrammar(test.id, updated);
+      await api.submitProficiencyGrammar(test.id, updated, issueId);
       onReload();
       return;
     }
@@ -163,7 +165,7 @@ function ProficiencyTestBody({ test, onReload }) {
     setValue('');
 
     if (index + 1 >= questions.length) {
-      await api.submitProficiencyListening(test.id, updated);
+      await api.submitProficiencyListening(test.id, updated, issueId);
       onReload();
       return;
     }
@@ -183,8 +185,8 @@ function ProficiencyTestBody({ test, onReload }) {
   }
 
   if (sectionState === 'empty') {
-    // No pool for this section at this level yet -- record nothing,
-    // just move on to whatever's next (or finish).
+    // No pool for this section at this level yet -- the server has
+    // recorded it as skipped; just move on to whatever's next (or finish).
     return (
       <div className="p-4 max-w-lg mx-auto space-y-3">
         <p className="text-sm text-neutral-500">
@@ -379,7 +381,7 @@ function TestSummary({ test, onExit }) {
           {test.language === 'kz' ? 'Казахский' : 'English'} · {test.target_level}
         </div>
         <div className={`text-2xl font-semibold ${VERDICT_STYLE[test.overall_verdict] || ''}`}>
-          {test.overall_verdict || 'Недостаточно данных'}
+          {test.overall_verdict || 'Не оценено'}
         </div>
       </div>
 
