@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { api } from '../../api/client';
 import { useChartColors } from '../../context/ThemeContext';
 
 const RANGES = [
@@ -8,13 +7,6 @@ const RANGES = [
   ['month', 'Месяц'],
   ['year', 'Год']
 ];
-const LANG_NAME = { en: 'английский', kz: 'казахский' };
-
-function formatMinutes(total) {
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return h ? `${h} ч ${m} мин` : `${m} мин`;
-}
 
 function label(key, unit, range) {
   if (unit === 'month') return new Date(`${key}-01T00:00:00Z`).toLocaleDateString('ru-RU', { month: 'short', timeZone: 'UTC' }).replace('.', '');
@@ -28,10 +20,10 @@ function fullLabel(key, unit) {
   return new Date(`${key}T00:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
-// Minutes spent on the active language by day (week, month) or by month
-// (year), from GET /api/stats/time. Sessions without a language aren't
-// counted, same as the time tiles.
-export default function TimeChart({ language, h2 }) {
+// A bar chart with Неделя / Месяц / Год tabs on Прогресс: by day for the
+// week and the last 30 days, by month for the year. `load(range)` returns
+// { range, unit, points: [{ key, [field]: n }], total } (server/utils/rangeBuckets.js).
+export default function RangeChart({ title, h2, load, field, format, tooltipName }) {
   const c = useChartColors();
   const [range, setRange] = useState('week');
   const [data, setData] = useState(null);
@@ -39,8 +31,7 @@ export default function TimeChart({ language, h2 }) {
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .getTimeSeries(language, range)
+    load(range)
       .then((d) => {
         if (cancelled) return;
         setData(d);
@@ -50,15 +41,15 @@ export default function TimeChart({ language, h2 }) {
     return () => {
       cancelled = true;
     };
-  }, [language, range]);
+  }, [load, range]);
 
   const points = data && data.range === range ? data.points : null;
-  const days = points ? points.filter((p) => p.minutes > 0).length : 0;
+  const active = points ? points.filter((p) => p[field] > 0).length : 0;
   const rows = points?.map((p) => ({ ...p, x: label(p.key, data.unit, range), full: fullLabel(p.key, data.unit) }));
 
   return (
     <div className="space-y-3">
-      <h2 className={h2}>Время на {LANG_NAME[language] || 'язык'}</h2>
+      <h2 className={h2}>{title}</h2>
       <div className="flex rounded-xl bg-neutral-800 p-1" role="tablist">
         {RANGES.map(([key, name]) => (
           <button
@@ -78,33 +69,25 @@ export default function TimeChart({ language, h2 }) {
       {points && (
         <>
           <div className="flex items-baseline justify-between gap-3">
-            <div>
-              <span className="text-3xl font-semibold">{formatMinutes(data.total)}</span>
-            </div>
+            <span className="text-3xl font-semibold">{format(data.total)}</span>
             <span className="text-sm text-neutral-400 whitespace-nowrap">
-              {data.unit === 'day' ? `${days} из ${points.length} дн.` : `в среднем ${formatMinutes(Math.round(data.total / 12))}/мес`}
+              {data.unit === 'day' ? `${active} из ${points.length} дн.` : `в среднем ${format(Math.round(data.total / 12))}/мес`}
             </span>
           </div>
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={c.grid} vertical={false} />
-                <XAxis
-                  dataKey="x"
-                  tick={{ fontSize: 10, fill: c.tick }}
-                  tickLine={false}
-                  axisLine={{ stroke: c.axis }}
-                  interval={range === 'month' ? 4 : 0}
-                />
+                <XAxis dataKey="x" tick={{ fontSize: 10, fill: c.tick }} tickLine={false} axisLine={{ stroke: c.axis }} interval={range === 'month' ? 4 : 0} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: c.tick }} tickLine={false} axisLine={false} width={34} />
                 <Tooltip
                   cursor={{ fill: c.grid, opacity: 0.4 }}
                   contentStyle={{ background: c.tooltipBg, border: `1px solid ${c.tooltipBorder}`, borderRadius: 8, fontSize: 12 }}
                   labelStyle={{ color: c.tooltipText }}
                   labelFormatter={(_, p) => p?.[0]?.payload?.full || ''}
-                  formatter={(value) => [formatMinutes(value), 'Время']}
+                  formatter={(value) => [format(value), tooltipName]}
                 />
-                <Bar dataKey="minutes" fill={c.accent} radius={[4, 4, 0, 0]} />
+                <Bar dataKey={field} fill={c.accent} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -1,4 +1,4 @@
-import { GOALS } from '../config/lifeChallenges.js';
+import { GOALS, LIFE_CHALLENGES_ENABLED } from '../config/lifeChallenges.js';
 import { listLifeChallengeStates } from '../lifeChallenges/state.js';
 import { computeVocab } from '../vocab/compute.js';
 import { almatyDateString, almatyDayBoundsUtc } from './almatyTime.js';
@@ -38,6 +38,7 @@ function stepText(step) {
 }
 
 export function getChallengeStates(db, languages) {
+  if (!LIFE_CHALLENGES_ENABLED) return [];
   return languages.flatMap((language) => listLifeChallengeStates(db, language));
 }
 
@@ -124,6 +125,7 @@ export function buildChallengeNudges(states, now = new Date()) {
 
 // /challenge command: what's in progress, or today's suggestion.
 export function buildChallengeStatus(states, date = new Date()) {
+  if (!LIFE_CHALLENGES_ENABLED) return 'Задания из жизни пока отключены.';
   const started = states.filter((c) => c.started_at);
   if (started.length > 0) {
     return started.map((c) => [...inProgressLines(c), challengeLink(c.slug).trim()].filter(Boolean).join('\n')).join('\n\n');
@@ -145,6 +147,7 @@ export function buildGoalsRecapLines(db, languages, labels, now = new Date()) {
     lines.push(`📖 Словарь (${labels[language] ?? language}): ${vocab.known}${delta}`);
   }
 
+  if (!LIFE_CHALLENGES_ENABLED) return lines;
   const weekStart = almatyDayBoundsUtc(new Date(now.getTime() - 6 * 86400000)).start;
   const done = db
     .prepare('SELECT slug FROM life_challenge_completions WHERE completed_at >= ? ORDER BY completed_at')

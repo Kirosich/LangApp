@@ -8,7 +8,6 @@ import { Link } from 'react-router-dom';
 // deep-links here.
 const ITEMS = [
   { to: '/browse', label: 'Карточки', icon: '🗂️' },
-  { to: '/media', label: 'Фильмы', icon: '🎬' },
   { to: '/known', label: 'Знания', icon: '🏅' },
   { to: '/settings', label: 'Настройки', icon: '⚙️' }
 ];

@@ -1,12 +1,12 @@
 import TileGrid from '../components/TileGrid';
-import { GlobeIcon, PenIcon, BookIcon, GrammarIcon, TrophyIcon, MusicIcon } from '../components/icons';
+import { PenIcon, BookIcon, GrammarIcon, TrophyIcon, MusicIcon } from '../components/icons';
 
 // Обучение hub. 2026-12-18 redesign: square tiles -- icon and a short
 // English name, no descriptions -- instead of a list of cards with a line
 // of text each. «Мой план» (the 20-hour plan) hidden 2026-12-19 at the
 // user's request as outdated -- its route and data are left in place.
+// «Real life» (/challenges) hidden the same way on 2026-12-29, «пока».
 const TILES = [
-  { to: '/challenges', label: 'Real life', Icon: GlobeIcon, tone: 'text-sky-400 bg-sky-500/15' },
   { to: '/writing', label: 'Writing', Icon: PenIcon, tone: 'text-violet-400 bg-violet-500/15' },
   { to: '/learn/vocabulary', label: 'Dictionary', Icon: BookIcon, tone: 'text-emerald-400 bg-emerald-500/15' },
   { to: '/theory', label: 'Grammar', Icon: GrammarIcon, tone: 'text-pink-400 bg-pink-500/15' },

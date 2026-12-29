@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import WeeklyRecap from '../components/progress/WeeklyRecap';
 import VocabWidget from '../components/progress/VocabWidget';
-import { BookIcon, TargetIcon, CheckIcon, CircleIcon, ChevronRightIcon, GlobeIcon } from '../components/icons';
+import { BookIcon, TargetIcon, CheckIcon, CircleIcon, ChevronRightIcon } from '../components/icons';
 
 // IA redesign (2026-09-28): Dashboard used to also render 9 analytics
 // widgets (heatmap, cumulative chart, topics donut, badges, records,
@@ -31,7 +31,6 @@ export default function Dashboard() {
   const [weeklyRecap, setWeeklyRecap] = useState(null);
   const [quests, setQuests] = useState(null);
   const [vocab, setVocab] = useState(null);
-  const [lifeChallenges, setLifeChallenges] = useState(null);
   const [placement, setPlacement] = useState(null);
 
   // Everything here is scoped to the one active language -- no more
@@ -40,7 +39,6 @@ export default function Dashboard() {
     api.getStats({ language }).then(setStats).catch((e) => setError(e.message));
     api.getQuests(language).then(setQuests).catch(() => {});
     api.getVocab(language).then(setVocab).catch(() => {});
-    api.getLifeChallenges(language).then((r) => setLifeChallenges(r.challenges)).catch(() => {});
     api.getPlacementSummary(language).then(setPlacement).catch(() => {});
   }, [language]);
 
@@ -53,8 +51,7 @@ export default function Dashboard() {
   // 2026-12-18 redesign: one main action on top ("Учить слова"), a
   // secondary one, today's goals and the placement test -- short labels,
   // line icons, no explanations on screen. The life-challenge invitation
-  // left (Обучение → Real life has it); a challenge already in progress
-  // still shows, as a reminder. Below the fold, the same data blocks as
+  // left (Обучение → Real life has it; both hidden since 2026-12-29). Below the fold, the same data blocks as
   // before (vocabulary, weekly recap; time moved to Прогресс, the backlog to Настройки) -- they're not
   // on Прогресс yet, so they stay here for now. The stat tiles went: due
   // today now sits in the main button, and streaks aren't a goal.
@@ -84,8 +81,6 @@ export default function Dashboard() {
       <TodayGoals quests={quests} className={`mt-1.5 ${card}`} />
 
       <PlacementBanner placement={placement} className={card} />
-
-      <LifeChallengeInProgress challenges={lifeChallenges} className={card} />
 
       {error && <p className="text-sm text-red-400">{error}</p>}
 
@@ -206,26 +201,3 @@ function PlacementBanner({ placement, prominent = false, className = '' }) {
   );
 }
 
-// A real-life challenge in progress, as a reminder (picking a new one is
-// Обучение → Real life).
-function LifeChallengeInProgress({ challenges, className }) {
-  const started = (challenges || []).filter((c) => c.started_at);
-  return started.map((c) => (
-    <Link
-      key={c.slug}
-      to={`/challenges/${c.slug}`}
-      className={`flex items-center gap-3.5 px-[18px] py-4 transition hover:border-neutral-700 ${className}`}
-    >
-      <GlobeIcon size={22} className="shrink-0 text-sky-400" />
-      <div className="min-w-0 flex-1">
-        <div className="font-semibold truncate">{c.title}</div>
-        {c.prep.length > 0 && (
-          <div className="text-sm text-neutral-400">
-            Подготовка {c.prep_done} / {c.prep.length}
-          </div>
-        )}
-      </div>
-      <ChevronRightIcon size={20} className="shrink-0 text-neutral-400" />
-    </Link>
-  ));
-}

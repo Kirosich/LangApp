@@ -135,6 +135,7 @@ export const api = {
   getProblemCards: (language) => apiFetch(withQuery('/api/gamification/problem-cards', { language })),
   getMilestones: () => apiFetch('/api/gamification/milestones'),
   getVocab: (language) => apiFetch(withQuery('/api/vocab', { language })),
+  getLearnedSeries: (language, range) => apiFetch(withQuery('/api/vocab/learned', { language, range })),
   getPlacementSummary: (language) => apiFetch(withQuery('/api/placement', { language })),
   getPlacementBatch: (language, level, size) => apiFetch(withQuery('/api/placement/batch', { language, level, size })),
   answerPlacement: (cardId, known) => apiFetch('/api/placement/answer', { method: 'POST', body: JSON.stringify({ card_id: cardId, known }) }),

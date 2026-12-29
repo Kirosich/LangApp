@@ -15,6 +15,11 @@
 //
 // All texts are original.
 
+// Real-life challenges switched off for now at the user's request
+// (2026-12-29): the tile, the Dashboard reminder and every bot mention are
+// hidden; routes, config and personal state stay so it can come back.
+export const LIFE_CHALLENGES_ENABLED = false;
+
 export const GOALS = [
   { key: 'marketing', label: 'Маркетинг и продажи', icon: '💼' },
   { key: 'music', label: 'Музыкальный рынок США', icon: '🎧' },

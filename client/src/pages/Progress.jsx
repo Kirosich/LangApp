@@ -1,5 +1,5 @@
 import Breadcrumbs from '../components/Breadcrumbs';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
@@ -14,7 +14,7 @@ import ProblemCards from '../components/progress/ProblemCards';
 import Milestones from '../components/progress/Milestones';
 import VocabWidget from '../components/progress/VocabWidget';
 import SwipeCards from '../components/progress/SwipeCards';
-import TimeChart from '../components/progress/TimeChart';
+import RangeChart from '../components/progress/RangeChart';
 import { CheckIcon, CircleIcon, ChevronRightIcon } from '../components/icons';
 
 // Прогресс. 2026-12-18 redesign: on view only what measures real skill --
@@ -24,6 +24,22 @@ import { CheckIcon, CircleIcon, ChevronRightIcon } from '../components/icons';
 // (XP level, records, milestones, heatmap, charts, badges, themes) is kept
 // but folded under «Ещё статистика»: the user wants skill measures, not
 // streak-style numbers (see the user-english-goals memory note).
+const LANG_NAME = { en: 'английский', kz: 'казахский' };
+
+function formatMinutes(total) {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return h ? `${h} ч ${m} мин` : `${m} мин`;
+}
+
+// «12 слов» — the number with the right Russian ending.
+function wordsCount(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const w = mod10 === 1 && mod100 !== 11 ? 'слово' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'слова' : 'слов';
+  return `${n} ${w}`;
+}
+
 export default function Progress() {
   const { language } = useLanguage();
   const [stats, setStats] = useState(null);
@@ -60,6 +76,9 @@ export default function Progress() {
     api.getMilestones().then(setMilestones).catch(() => {});
   }, []);
 
+  const loadLearned = useCallback((range) => api.getLearnedSeries(language, range), [language]);
+  const loadTime = useCallback((range) => api.getTimeSeries(language, range), [language]);
+
   const card = 'rounded-[22px] border border-neutral-800 bg-neutral-900 p-4';
   const h2 = 'text-sm font-semibold text-neutral-400 mb-3';
 
@@ -69,7 +88,7 @@ export default function Progress() {
       <h1 className="text-3xl font-bold tracking-tight mb-1.5">Прогресс</h1>
       {error && <p className="text-sm text-red-400">{error}</p>}
 
-      {/* Swipe sideways: vocabulary, then time on the language by day/month. */}
+      {/* Swipe sideways: vocabulary, new words learned, time on the language. */}
       <SwipeCards
         className={card}
         pages={[
@@ -77,7 +96,8 @@ export default function Progress() {
             <h2 className={h2}>Словарь</h2>
             <VocabWidget vocab={vocab} />
           </div>,
-          <TimeChart key="time" language={language} h2={h2} />
+          <RangeChart key="new" title="Новые слова" h2={h2} load={loadLearned} field="count" format={wordsCount} tooltipName="Выучено" />,
+          <RangeChart key="time" title={`Время на ${LANG_NAME[language] || 'язык'}`} h2={h2} load={loadTime} field="minutes" format={formatMinutes} tooltipName="Время" />
         ]}
       />
 
