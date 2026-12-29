@@ -665,6 +665,9 @@ export function runMigrations(db) {
     // is the signal the vocabulary count alone can't give. Older rows: NULL.
     addColumnIfMissing(db, 'review_log', 'direction', 'TEXT');
     addColumnIfMissing(db, 'review_log', 'hint_used', 'INTEGER');
+    // 1 means the actual displayed prompt and explicit hint choice arrived.
+    // Older rows remain NULL and are excluded from delayed-recall eligibility.
+    addColumnIfMissing(db, 'review_log', 'prompt_version', 'INTEGER');
     // Per-language on/off switch (2026-12-07): a disabled language is hidden
     // from the language selector and gets no new backlog cards or Telegram
     // counts, but none of its cards/progress are touched -- re-enabling it

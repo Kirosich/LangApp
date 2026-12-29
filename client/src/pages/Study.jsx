@@ -48,6 +48,8 @@ export default function Study() {
   const [flipped, setFlipped] = useState(false);
   // Opened «Подсказка» on the current recall card (logged with the rating).
   const [hintUsed, setHintUsed] = useState(false);
+  const [nextDirection, setNextDirection] = useState(null);
+  const [actionError, setActionError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { recordCard, endNow } = useStudySession('study', language);
@@ -136,52 +138,81 @@ export default function Study() {
   // through: if a response is lost and the button is pressed again, the
   // server recognises the same press instead of reviewing the card twice.
   const pressRef = useRef(null);
+  const busyRef = useRef(false);
+
+  function advanceCard(card) {
+    if (nextDirection?.id === card.id) {
+      setCards((cs) => cs.map((c) => c.id === card.id
+        ? { ...c, direction: nextDirection.direction, recall: nextDirection.recall } : c));
+    }
+    setNextDirection(null);
+    setHintUsed(false);
+    setFlipped(false);
+    setIndex((i) => i + 1);
+  }
 
   async function rate(quality) {
+    if (busyRef.current) return;
     const card = cards[index];
     const key = `${card.id}:${index}`;
-    if (pressRef.current?.key !== key) pressRef.current = { key, id: newRequestId() };
+    if (pressRef.current?.key !== key) {
+      if (quality == null) return;
+      pressRef.current = {
+        key, id: newRequestId(), quality, hintUsed,
+        askedDirection: card.direction || 'recognize'
+      };
+    }
+    const press = pressRef.current;
+    busyRef.current = true;
+    setActionError('');
     setSubmitting(true);
     try {
-      const result = await api.reviewCard(card.id, quality, pressRef.current.id, hintUsed);
+      const result = await api.reviewCard(card.id, press.quality, press.id, press.hintUsed, press.askedDirection);
       pressRef.current = null;
-      setHintUsed(false);
       recordCard();
       if (result.leveled_up) celebrateLevelUp();
-      setFlipped(false);
-      setIndex((i) => i + 1);
+      advanceCard(card);
     } catch (e) {
-      setError(e.message);
+      // Keep the exact rating and the card available after a lost response.
+      setActionError(e.message);
     } finally {
+      busyRef.current = false;
       setSubmitting(false);
     }
   }
 
-  // Switch how this card is asked; the change applies from the next time
-  // it comes up, so the card already answered here isn't re-asked.
+  // Save the NEXT preference without altering the prompt already answered.
   async function changeDirection(direction) {
+    if (busyRef.current || pressRef.current) return;
     const card = cards[index];
+    busyRef.current = true;
+    setSubmitting(true);
+    setActionError('');
     try {
       const updated = await api.setCardDirection(card.id, direction);
-      setCards((cs) => cs.map((c) => (c.id === card.id ? { ...c, direction: updated.direction, recall: updated.recall } : c)));
+      setNextDirection({ id: card.id, direction: updated.direction, recall: updated.recall });
     } catch (e) {
-      setError(e.message);
+      setActionError(e.message);
+    } finally {
+      busyRef.current = false;
+      setSubmitting(false);
     }
   }
 
   async function master() {
+    if (busyRef.current || pressRef.current) return;
     const card = cards[index];
+    busyRef.current = true;
     setSubmitting(true);
     try {
       const result = await api.masterCard(card.id);
       recordCard();
       if (result.leveled_up) celebrateLevelUp();
-      setFlipped(false);
-      setHintUsed(false);
-      setIndex((i) => i + 1);
+      advanceCard(card);
     } catch (e) {
-      setError(e.message);
+      setActionError(e.message);
     } finally {
+      busyRef.current = false;
       setSubmitting(false);
     }
   }
@@ -258,6 +289,8 @@ export default function Study() {
   }
 
   const card = cards[index];
+  const pendingReview = pressRef.current?.key === `${card.id}:${index}`;
+  const preferredDirection = nextDirection?.id === card.id ? nextDirection.direction : card.direction;
 
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-4">
@@ -283,7 +316,7 @@ export default function Study() {
           {LANGUAGE_LABEL[card.language]} · {card.theme}
           <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
         </span>
-        <CardFace card={card} flipped={flipped} hintShown={hintUsed} onHint={() => setHintUsed(true)} />
+        <CardFace card={card} flipped={flipped} hintShown={hintUsed} onHint={() => { if (!pendingReview && !submitting) setHintUsed(true); }} />
         {!flipped && <span className="text-xs text-neutral-600 mt-4">нажмите или Space, чтобы перевернуть</span>}
       </div>
 
@@ -293,7 +326,7 @@ export default function Study() {
             {RATINGS.map((r) => (
               <button
                 key={r.quality}
-                disabled={submitting || (r.quality === 5 && hintUsed && card.direction === 'recall')}
+                disabled={submitting || pendingReview || (r.quality === 5 && hintUsed && card.direction === 'recall')}
                 title={r.quality === 5 && hintUsed && card.direction === 'recall' ? 'С подсказкой — не «легко»' : undefined}
                 onClick={() => rate(r.quality)}
                 className={`rounded-xl py-3 text-sm font-medium text-white transition-colors disabled:opacity-50 ${r.className}`}
@@ -302,15 +335,26 @@ export default function Study() {
               </button>
             ))}
           </div>
-          <DirectionToggle card={card} onChange={changeDirection} disabled={submitting} />
+          <DirectionToggle card={{ ...card, direction: preferredDirection }} onChange={changeDirection} disabled={submitting || pendingReview} />
           <button
             onClick={master}
-            disabled={submitting}
+            disabled={submitting || pendingReview}
             className="text-xs text-neutral-600 hover:text-emerald-500 disabled:opacity-50 self-center"
           >
             Знаю досконально, больше не показывать
           </button>
         </>
+      )}
+      {actionError && (
+        <div role="alert" className="rounded-xl border border-amber-800 bg-neutral-900 p-3 text-sm text-neutral-300 text-center">
+          {pendingReview ? 'Не удалось подтвердить сохранение оценки. Повтори отправку — оценка не задвоится.' : actionError}
+          {pendingReview && (
+            <button type="button" disabled={submitting} onClick={() => rate()}
+              className="mt-3 block mx-auto rounded-lg bg-sky-700 px-4 py-2 text-white disabled:opacity-50">
+              Повторить отправку
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

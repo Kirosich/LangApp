@@ -403,11 +403,20 @@ cardsRouter.post('/:id/review', (req, res) => {
   const { id } = req.params;
   const { quality } = req.body;
   const hintUsed = req.body.hint_used === true;
+  const askedDirection = req.body.asked_direction;
+  if (askedDirection !== undefined && !['recall', 'recognize'].includes(askedDirection)) {
+    return res.status(400).json({ error: 'asked_direction must be recall or recognize' });
+  }
+  // Old clients or historical rows cannot certify the presentation.
+  const promptVersion = askedDirection !== undefined && typeof req.body.hint_used === 'boolean' ? 1 : null;
   // Idempotency key of this press (see review_requests in migrate.js).
   const requestId = typeof req.body.request_id === 'string' && req.body.request_id.length <= 64 ? req.body.request_id : null;
   if (requestId) {
-    const seen = db.prepare('SELECT response_json FROM review_requests WHERE request_id = ?').get(requestId);
-    if (seen) return res.json(JSON.parse(seen.response_json));
+    const seen = db.prepare('SELECT card_id, response_json FROM review_requests WHERE request_id = ?').get(requestId);
+    if (seen) {
+      if (seen.card_id !== Number(id)) return res.status(409).json({ error: 'request_id belongs to another card' });
+      return res.json(JSON.parse(seen.response_json));
+    }
   }
 
   if (!Number.isInteger(quality) || quality < 0 || quality > 5) {
@@ -418,7 +427,8 @@ cardsRouter.post('/:id/review', (req, res) => {
   if (!progress) return res.status(404).json({ error: 'Card not found' });
   const { language: cardLanguage, direction: cardDirection } = db.prepare('SELECT language, direction FROM cards WHERE id = ?').get(id);
   // RU -> EN with the hint opened is not an easy recall: «Легко» counts as «Хорошо».
-  const appliedQuality = hintUsed && cardDirection === 'recall' && quality === 5 ? 4 : quality;
+  const reviewedDirection = askedDirection ?? cardDirection;
+  const appliedQuality = hintUsed && reviewedDirection === 'recall' && quality === 5 ? 4 : quality;
 
   try {
     qualityToGrade(quality); // validates the mapping exists; nextReview() derives it again internally
@@ -460,8 +470,9 @@ cardsRouter.post('/:id/review', (req, res) => {
     ).run({ ...progressFields, card_id: id });
 
     db.prepare(
-      `INSERT INTO review_log (card_id, rating, reviewed_at, elapsed_days, scheduled_days, direction, hint_used) VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(id, reviewLog.rating, now.toISOString(), reviewLog.elapsed_days, reviewLog.scheduled_days, cardDirection, hintUsed ? 1 : 0);
+      `INSERT INTO review_log (card_id, rating, reviewed_at, elapsed_days, scheduled_days, direction, hint_used, prompt_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(id, reviewLog.rating, now.toISOString(), reviewLog.elapsed_days, reviewLog.scheduled_days, reviewedDirection,
+      typeof req.body.hint_used === 'boolean' ? (hintUsed ? 1 : 0) : null, promptVersion);
 
     const xpGained = xpForReview(appliedQuality) + (reviewedAlreadyToday ? 0 : STREAK_BONUS_XP);
 
@@ -496,7 +507,11 @@ cardsRouter.post('/:id/review', (req, res) => {
     }
     return { xpGained, leveledUp, totalXp: newTotalXp, currentLevel: newLevel, response };
   })();
-  if (result === null) return res.json(JSON.parse(db.prepare('SELECT response_json FROM review_requests WHERE request_id = ?').get(requestId).response_json));
+  if (result === null) {
+    const seen = db.prepare('SELECT card_id, response_json FROM review_requests WHERE request_id = ?').get(requestId);
+    if (seen.card_id !== Number(id)) return res.status(409).json({ error: 'request_id belongs to another card' });
+    return res.json(JSON.parse(seen.response_json));
+  }
 
   if (result.leveledUp) notifyLevelUp(result.currentLevel);
 
