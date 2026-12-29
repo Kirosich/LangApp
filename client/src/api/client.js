@@ -97,6 +97,8 @@ function withQuery(path, params = {}) {
 }
 
 export const api = {
+  getAnalyticsSettings: () => apiFetch('/api/product-analytics/settings'),
+  setAnalyticsSettings: (enabled) => apiFetch('/api/product-analytics/settings',{method:'PUT',body:JSON.stringify({enabled})}),
   getStats: (params = {}) => apiFetch(withQuery('/api/stats', params)),
   getTimeSeries: (language, range) => apiFetch(withQuery('/api/stats/time', { language, range })),
   getDueCards: (params = {}) => apiFetch(withQuery('/api/cards/due', params)),

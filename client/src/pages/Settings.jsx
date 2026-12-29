@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import {updateAnalyticsPermission} from '../utils/productAnalytics';
 import { api } from '../api/client';
 import BacklogWidget from '../components/progress/BacklogWidget';
 import { useLanguage } from '../context/LanguageContext';
@@ -13,6 +14,16 @@ export default function Settings() {
 
   const [backlogSummary, setBacklogSummary] = useState(null);
   const [telegram, setTelegram] = useState(null);
+  const [analytics,setAnalytics]=useState(null);
+  const [analyticsBusy,setAnalyticsBusy]=useState(false);
+  const [analyticsError,setAnalyticsError]=useState('');
+  useEffect(()=>{api.getAnalyticsSettings().then(setAnalytics).catch(()=>{});},[]);
+  async function changeAnalytics(enabled){
+    setAnalyticsBusy(true);setAnalyticsError('');
+    try{const result=await api.setAnalyticsSettings(enabled);updateAnalyticsPermission(result.enabled);setAnalytics(result);}
+    catch(e){setAnalyticsError(e.message);}
+    finally{setAnalyticsBusy(false);}
+  }
 
   function load() {
     api.getBacklogSettings().then(setSettings).catch((e) => setError(e.message));
@@ -124,6 +135,14 @@ export default function Settings() {
             </div>
           ))}
       </div>
+      {analytics&&<div className="space-y-2">
+        <h2 className="text-sm text-neutral-400">Конфиденциальность</h2>
+        <label className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-900 p-3">
+          <span className="flex items-center justify-between gap-4 text-sm">Помогать улучшать приложение <input type="checkbox" className="h-5 w-5 accent-indigo-500" checked={analytics.enabled} disabled={analyticsBusy} onChange={e=>changeAnalytics(e.target.checked)}/></span>
+          <span className="text-xs text-neutral-500">Собираются только типы упражнений, переходы и результаты в числах. Без текстов, ответов и трекеров сторонних сервисов. Для разработки используются сводные данные. События хранятся в активной базе до 90 дней; отключение удаляет их оттуда и исключает тебя из отчётов. Прогресс обучения сохраняется.</span>
+        </label>
+        {analyticsError&&<p className="text-xs text-amber-300">{analyticsError}</p>}
+      </div>}
       {telegram?.enabled && (
         <div className="space-y-3">
           <h2 className="text-sm text-neutral-400">Telegram</h2>

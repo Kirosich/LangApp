@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import {surfaceFor,trackProduct} from '../utils/productAnalytics';
 import LiveNotifications from './LiveNotifications';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -57,6 +59,14 @@ export default function Layout() {
   const { language, setLanguage, enabledLanguages } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const online = useOnlineStatus();
+  const location=useLocation();
+  const viewed=useRef(null);
+  useEffect(()=>{
+    const key=location.key+':'+language;
+    if(viewed.current===key)return;
+    viewed.current=key;
+    trackProduct('view',language,{surface:surfaceFor(location.pathname,location.search)});
+  },[location.key,location.pathname,location.search,language]);
   // Languages switched off in Settings are hidden; with only one left
   // there's nothing to choose, so the selector isn't shown at all.
   const languageOptions = LANGUAGE_OPTIONS.filter((opt) => enabledLanguages.includes(opt.value));

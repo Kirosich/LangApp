@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {flowTrack} from '../utils/productAnalytics';
 import { api, newRequestId } from '../api/client';
 import { useStudySession } from '../hooks/useStudySession';
 import { FLOW_STEPS, CONTEXT_STEP, focusCardIds, excludedCardIds, phraseCandidate, summarize } from '../utils/learningFlow';
@@ -200,7 +201,12 @@ function Summary({events,language}) {
   );
 }
 
-export default function LearningFlow({language,studyEvents=[],initialStop=false,autoStart=false,preferWritingFocus=false}) {
+export default function LearningFlow({language,studyEvents=[],initialStop=false,autoStart=false,preferWritingFocus=false,flowId:inheritedFlowId}) {
+  const [ownFlowId]=useState(newRequestId);
+  const flowId=inheritedFlowId||ownFlowId;
+  const stopReason=useRef(initialStop?'study':'summary');
+  const progressRef=useRef([]);
+  useEffect(()=>{if(!inheritedFlowId)flowTrack(flowId,language,'flow_start',{surface:autoStart?'quick_quiz':preferWritingFocus?'writing':'direct'},'start');},[inheritedFlowId,flowId,language,autoStart,preferWritingFocus]);
   const [events,setEvents]=useState([]);
   const [phase,setPhase]=useState(initialStop?'summary':'checkpoint');
   const [round,setRound]=useState(null);
@@ -231,10 +237,13 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
     // Mount only; a quick vocabulary quiz is an explicit user action.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
+  useEffect(()=>{if(phase==='summary')flowTrack(flowId,language,'flow_stop',{outcome:stopReason.current},'stop');},[phase,flowId,language]);
   function append(event) {
+    progressRef.current.push(event);
     setEvents(old=>[...old,{...event,roundId:round?.id}]);
   }
   function stop() {
+    stopReason.current=phase==='loading'?'loading':'checkpoint';
     seq.current++;pending.current=false;setPhase('summary');
   }
   const focus=writingFocus.filter(f=>['practice','recheck'].includes(f.stage)&&!usedFocus.includes(f.id)).sort((a,b)=>Number(b.stage==='recheck')-Number(a.stage==='recheck')||a.id-b.id)[0];
@@ -249,13 +258,23 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
     }
     return FLOW_STEPS[0];
   })();
+  useEffect(()=>{
+    if(phase==='checkpoint'&&!(autoStart&&seq.current===0)&&!(preferWritingFocus&&focusLoading)){
+      const index=seq.current+1;
+      flowTrack(flowId,language,'offer',{step:nextVisible.type,step_index:index},'offer_'+index+'_'+nextVisible.type);
+    }
+  },[phase,nextVisible.type,focusLoading,autoStart,preferWritingFocus,flowId,language]);
   async function startNext(forceChoice=false) {
     if(pending.current)return;
     pending.current=true;
     const version=++seq.current;
+    const intended=forceChoice?'choice':nextVisible.type;
+    flowTrack(flowId,language,'continue',{step:intended,step_index:version},'continue_'+version);
     setPhase('loading');setError('');
     const open=data=>{
       if(seq.current!==version)return;
+      progressRef.current=[];
+      flowTrack(flowId,language,'round_start',{step:data.type,step_index:version},'round_start_'+version);
       setRound({...data,id:version});setPhase('round');
     };
     try {
@@ -264,6 +283,7 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
         if(seq.current!==version)return;
         setContextUsed(true);
         if(res.question){open({...CONTEXT_STEP,question:res.question});return;}
+        flowTrack(flowId,language,'unavailable',{step:'context',step_index:version},'unavailable_'+version+'_context');
       }
       if(!forceChoice&&focus){
         const f=await api.startWritingFocus(focus.id);
@@ -289,14 +309,17 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
           data=res.questions;
         }
         if(seq.current!==version)return;
-        if(!data?.length)continue;
+        if(!data?.length){flowTrack(flowId,language,'unavailable',{step:def.type,step_index:version},'unavailable_'+version+'_'+def.type);continue;}
         setCursor((at+1)%FLOW_STEPS.length);open({...def,data});return;
       }
       if(seq.current===version){setError('На сегодня свежих упражнений больше нет. Можно завершить занятие.');setPhase('checkpoint');}
-    } catch(e) {if(seq.current===version){setError('Не удалось загрузить упражнение. '+e.message);setPhase('checkpoint');}}
+    } catch(e) {if(seq.current===version){flowTrack(flowId,language,'error',{step:intended,step_index:version,outcome:'load'},'error_'+version);setError('Не удалось загрузить упражнение. '+e.message);setPhase('checkpoint');}}
     finally {if(seq.current===version)pending.current=false;}
   }
   function endRound(wantsStop) {
+    const rows=progressRef.current.filter(e=>e.outcome!=='skipped');
+    flowTrack(flowId,language,'round_end',{step:round.type,step_index:round.id,outcome:wantsStop?'stop':rows.length?'complete':'skip',answered:rows.length,correct:round.type==='phrase'?null:rows.filter(e=>e.correct||e.outcome==='target').length},'round_end_'+round.id);
+    if(wantsStop)stopReason.current='round';
     setLast(round);setRound(null);
     setPhase(wantsStop?'summary':'checkpoint');
   }

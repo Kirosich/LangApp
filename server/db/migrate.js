@@ -324,6 +324,27 @@ const MIGRATIONS = [
     outcome TEXT CHECK (outcome IN ('target','alternate','other','skipped')),
     answered_at TEXT
   )`,
+  // First-party, optional analytics. Per-user DB, never cloned as shared content.
+  `CREATE TABLE IF NOT EXISTS product_analytics_settings (
+    id INTEGER PRIMARY KEY CHECK(id=1),
+    enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+    consent_at TEXT,
+    last_prune TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS product_events (
+    event_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    language TEXT NOT NULL,
+    surface TEXT,
+    flow_id TEXT,
+    step_index INTEGER,
+    step TEXT,
+    outcome TEXT,
+    answered INTEGER,
+    correct INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_product_events_at ON product_events(created_at)`,
   // A structured, private link from a reviewed text to two independent drill sets.
   `CREATE TABLE IF NOT EXISTS writing_focus (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

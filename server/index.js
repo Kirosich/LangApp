@@ -8,6 +8,8 @@ import { cardsRouter } from './routes/cards.js';
 import { contextCheckRouter } from './routes/contextCheck.js';
 import { practicePhrasesRouter } from './routes/practicePhrases.js';
 import { quizRouter } from './routes/quiz.js';
+import { startProductRetention } from './analytics/prune.js';
+import { productAnalyticsRouter } from './routes/productAnalytics.js';
 import { statsRouter } from './routes/stats.js';
 import { sessionsRouter } from './routes/sessions.js';
 import { theoryRouter } from './routes/theory.js';
@@ -65,6 +67,7 @@ app.use('/api/context-check', contextCheckRouter);
 app.use('/api/practice-phrases', practicePhrasesRouter);
 app.use('/api/quiz', quizRouter);
 app.use('/api/stats', statsRouter);
+app.use('/api/product-analytics', productAnalyticsRouter);
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/theory', theoryRouter);
 app.use('/api/theory', theoryReferenceRouter);
@@ -114,4 +117,5 @@ app.listen(PORT, () => {
   console.log(`langapp server listening on port ${PORT}`);
 });
 
+startProductRetention();
 startTelegramBot();

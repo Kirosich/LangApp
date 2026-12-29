@@ -64,7 +64,7 @@ export default function Dashboard() {
       <PlacementBanner placement={placement} prominent />
 
       <Link
-        to="/study?flow=1"
+        to="/study?flow=1&from=home"
         className="flex h-[72px] items-center justify-center gap-3 rounded-[20px] bg-[#5b5ff0] text-xl font-bold text-white transition hover:bg-[#6a6ef3] active:scale-[0.98] motion-reduce:transition-none"
       >
         <BookIcon size={26} strokeWidth={1.9} />
@@ -128,9 +128,9 @@ const GOAL_LABELS = {
 };
 // Where to go to complete a goal; a row that's not done yet is a link.
 const GOAL_LINKS = {
-  daily_cards: '/study?flow=1',
-  daily_minutes: '/study?flow=1',
-  daily_session: '/study?flow=1',
+  daily_cards: '/study?flow=1&from=quest',
+  daily_minutes: '/study?flow=1&from=quest',
+  daily_session: '/study?flow=1&from=quest',
   daily_grammar: '/theory',
   daily_reading: '/theory?tab=reading',
   daily_dialogue: '/theory?tab=dialogues',

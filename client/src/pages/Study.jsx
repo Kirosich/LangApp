@@ -10,6 +10,7 @@ import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
 import ContextCheck from '../components/ContextCheck';
 import LearningFlow from '../components/LearningFlow';
+import {flowTrack} from '../utils/productAnalytics';
 
 const RATINGS = [
   { label: 'Заново', quality: 1, className: 'bg-red-600 hover:bg-red-500' },
@@ -49,6 +50,9 @@ function StudyBody({language}) {
   // active cards, independent of what's due today — SM-2 schedule untouched.
   const practiceCount = practiceParam ? parseInt(practiceParam, 10) || 100 : null;
   const guided = searchParams.get('flow') === '1' && !practiceCount;
+  const [flowId]=useState(newRequestId);
+  const flowSource=searchParams.get('from')==='quest'?'quest':searchParams.get('from')==='home'?'home_study':'study_direct';
+  useEffect(()=>{if(guided)flowTrack(flowId,language,'flow_start',{surface:flowSource},'start');},[guided,flowId,language,flowSource]);
 
   const [cards, setCards] = useState(null);
   const [index, setIndex] = useState(0);
@@ -103,6 +107,10 @@ function StudyBody({language}) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards, index]);
+
+  useEffect(()=>{
+    if(guided&&cards&&index>=cards.length)flowTrack(flowId,language,'study_done',{outcome:cards.length?'complete':'empty',answered:flowEvents.length},'study_done');
+  },[guided,cards,index,flowEvents.length,flowId,language]);
 
   const flip = useCallback(() => setFlipped((f) => !f), []);
 
@@ -235,12 +243,13 @@ function StudyBody({language}) {
   async function leaveCore() {
     if (ending || submitting) return;
     setEnding(true);
+    if(guided)flowTrack(flowId,language,'study_done',{outcome:'stop',answered:flowEvents.length},'study_done');
     sessionEndedForUiRef.current = true;
     await endNow();
     setFlowExit(true);
   }
 
-  if (guided && flowExit) return <LearningFlow language={language} studyEvents={flowEvents} initialStop />;
+  if (guided && flowExit) return <LearningFlow flowId={flowId} language={language} studyEvents={flowEvents} initialStop />;
   if (error) return <div className="p-4 space-y-4 text-red-400"><p>{error}</p>{guided&&<Button to="/" variant="secondary" className="block text-center p-3">На сегодня всё</Button>}</div>;
 
   if (practiceCount) {
@@ -271,7 +280,7 @@ function StudyBody({language}) {
   if (!cards) return <div className="p-4 text-neutral-400">Загрузка…</div>;
 
   if (cards.length === 0) {
-    if (guided) return <LearningFlow language={language} studyEvents={flowEvents} />;
+    if (guided) return <LearningFlow flowId={flowId} language={language} studyEvents={flowEvents} />;
     return (
       <EmptyState
         title="Нет карточек к повторению"
@@ -282,7 +291,7 @@ function StudyBody({language}) {
   }
 
   if (index >= cards.length) {
-    if (guided) return <LearningFlow language={language} studyEvents={flowEvents}/>;
+    if (guided) return <LearningFlow flowId={flowId} language={language} studyEvents={flowEvents}/>;
     if (practiceMode) {
       return (
         <PracticeCard

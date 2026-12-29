@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
- const errors=[],starts=[],ends=[],phrases=[],quizCalls=[],ratings=[],focusAnswers=[];
+ const errors=[],starts=[],ends=[],phrases=[],quizCalls=[],ratings=[],focusAnswers=[],productEvents=[];
  let focusEnabled=false;
  const stats={due_today:2,by_theme:[{theme:'travel'}],minutes_by_language:{en:{today:6},kz:{today:0}}};
  const quests={daily:[{code:'daily_cards',title:'Карточки',progress:7,goal:15,done:false},{code:'daily_minutes',title:'Минуты',progress:4,goal:15,done:false},{code:'daily_session',title:'Занятие',progress:1,goal:1,done:true},{code:'daily_grammar',title:'Грамматика',progress:0,goal:1,done:false},{code:'daily_writing',title:'Письмо',progress:0,goal:1,done:false}],weekly:[]};
@@ -30,7 +30,9 @@ const server=http.createServer((req,res)=>{
  await page.route('**/api/**',async r=>{
   const url=new URL(r.request().url()),p=url.pathname,body=r.request().postDataJSON?.()||null;
   let data=[];
-  if(p==='/api/stats')data=stats;
+  if(p==='/api/product-analytics/settings')data={enabled:true};
+  else if(p==='/api/product-analytics/event'){productEvents.push(body);return r.fulfill({status:204,body:''});}
+  else if(p==='/api/stats')data=stats;
   else if(p==='/api/quests')data=quests;
   else if(p==='/api/placement')data={levels:[]};
   else if(p.startsWith('/api/vocab'))data=null;
@@ -99,6 +101,17 @@ const server=http.createServer((req,res)=>{
  await page.getByText('На сегодня достаточно',{exact:true}).waitFor();
  await page.getByText('Сегодня · 6 мин в приложении',{exact:true}).waitFor();
  await shot('04-summary');
+ await page.waitForFunction(()=>true);
+ await new Promise(r=>setTimeout(r,150));
+ const flow=productEvents.find(e=>e.event_type==='flow_start'&&e.surface==='home_study');
+ assert.ok(flow,'guided Study entry tracked');
+ const chain=productEvents.filter(e=>e.flow_id===flow.flow_id);
+ assert.ok(chain.some(e=>e.event_type==='study_done'&&e.answered===2&&e.outcome==='complete'));
+ assert.ok(chain.some(e=>e.event_type==='offer'&&e.step==='context'));
+ assert.ok(chain.some(e=>e.event_type==='round_start'&&e.step==='choice'));
+ assert.ok(chain.some(e=>e.event_type==='round_end'&&e.step==='phrase'&&e.correct===null));
+ assert.ok(chain.some(e=>e.event_type==='flow_stop'));
+ assert.ok(productEvents.every(e=>!('text' in e)&&!('answer' in e)&&!('card_id' in e)));
  assert.equal(phrases.length,1);
  assert.deepEqual(starts.map(x=>x.session_type),['study','context_check','quiz_choice','quiz_typing_reverse','quiz_sentence','practice_phrase']);
  assert.equal(ends.length,6);
