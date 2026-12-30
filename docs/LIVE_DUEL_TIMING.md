@@ -1,0 +1,5 @@
+# Live duel timing version 2
+
+New rooms open each question for at most eight seconds; as soon as the second valid immutable answer is recorded at server time, the answer window closes and both clients can see the reveal for 2.5 seconds. A single answer retains the original timeout. The next question starts only after the reveal and gets its own full answer window. The server timeline is deterministic from stored timestamps, so reloads and restarts do not reset it. Existing rooms default to version 1 forever, preserving their original timings and profile outcomes. New rooms and rematches explicitly opt in to version 2. Validate participant, question and option; an exact lost-response retry is safe and cannot change a recorded choice/timestamp. The answering client receives the public state in its response, and other clients poll the same server clock. Client state ignores stale polls. Settling uses actual question start times for elapsed answer time and remains idempotent. No retroactive score migration.
+
+Tests: `server/scripts/duel-timing.check.mjs`, `client/scripts/duel-browser-smoke.py`.

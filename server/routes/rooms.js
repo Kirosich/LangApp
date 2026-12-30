@@ -3,12 +3,12 @@ import { primaryDb } from '../db/index.js';
 import { friendsOf, displayName } from './friends.js';
 import { buildQuestions } from './duels.js';
 import { notifyUser } from '../notifications/service.js';
-import { COUNTDOWN, ROUND, REVEAL, answersOf, score, settleRoom } from '../duels/live.js';
+import { COUNTDOWN, TIMING_VERSION, roomPhase, answersOf, score, settleRoom } from '../duels/live.js';
 
 // Live duel rooms ("как в комнате"): a friend is invited into a room; once
 // both are in and both pressed «Готов», after a 3-2-1 countdown both see the same question at the
-// same moment. The server clock is the referee -- question i is open from
-// start + i*(ROUND+REVEAL) for ROUND ms, then REVEAL ms show the answer.
+// same moment. The server clock opens each question for up to 8 seconds;
+// both accepted answers immediately begin a shared 2.5-second reveal.
 // A correct answer is 1 point; the faster of two correct answers gets +1.
 // Clients poll GET /:id (~every 0.7 s) -- no websockets needed.
 export const roomsRouter = Router();
@@ -42,8 +42,8 @@ roomsRouter.post('/', (req, res) => {
   const guest = String(req.body?.guest || '');
   if (!friendsOf(me).includes(guest)) return res.status(400).json({ error: 'Позвать можно только друга' });
   const { lastInsertRowid } = primaryDb
-    .prepare('INSERT INTO live_rooms (host, guest, questions_json) VALUES (?, ?, ?)')
-    .run(me, guest, JSON.stringify(buildQuestions(me, guest)));
+    .prepare('INSERT INTO live_rooms (host, guest, questions_json, timing_version) VALUES (?, ?, ?, ?)')
+    .run(me, guest, JSON.stringify(buildQuestions(me, guest)),TIMING_VERSION);
   notifyUser(guest, `⚔️ ${displayName(me)} зовёт тебя на дуэль — заходи и жми «Готов»!`, `/room/${lastInsertRowid}`, {kind:'duel'});
   res.json({ id: lastInsertRowid });
 });
@@ -78,53 +78,34 @@ roomsRouter.get('/:id', (req, res) => {
       their_ready: Boolean(r[`${otherSide}_ready`]),
     });
   }
-  if (now < r.start_ms) return res.json({ ...base, phase: 'countdown', ms_left: r.start_ms - now });
-
-  const slot = ROUND + REVEAL;
-  const elapsed = now - r.start_ms;
-  const q = Math.floor(elapsed / slot);
-  const answers = answersOf(r.id);
-  if (q >= questions.length) {
-    settleRoom(r); // the result goes to duel_outcomes once; later calls are no-ops
-    const { pts, perQ } = score(r, questions, answers, questions.length);
-    const next = r.rematch_id ? room(r.rematch_id, me) : null;
-    const nextSide = next && (next.host === me ? 'host' : 'guest');
-    return res.json({
-      ...base,
-      phase: 'done',
-      rematch: next ? { id: next.id, they_ready: Boolean(next[`${nextSide === 'host' ? 'guest' : 'host'}_ready`]), started: next.start_ms !== null } : null,
-      my_points: pts[me],
-      their_points: pts[other],
-      review: questions.map((x, i) => ({
-        prompt: x.prompt,
-        correct: x.options[x.answer],
-        mine: x.options[perQ[i].choices[me]] ?? null,
-        theirs: x.options[perQ[i].choices[other]] ?? null,
-        fastest_me: perQ[i].fastest === me,
-      })),
-    });
-  }
-  const inQ = elapsed - q * slot;
-  const { pts } = score(r, questions, answers, inQ < ROUND ? q : q + 1);
-  const mine = answers.find((a) => a.username === me && a.q === q);
-  const theirs = answers.find((a) => a.username === other && a.q === q);
-  const question = { prompt: questions[q].prompt, options: questions[q].options };
-  if (inQ < ROUND) {
-    return res.json({ ...base, phase: 'question', q, question, ms_left: ROUND - inQ, my_choice: mine?.choice ?? null, they_answered: Boolean(theirs), my_points: pts[me], their_points: pts[other] });
-  }
-  return res.json({
-    ...base,
-    phase: 'reveal',
-    q,
-    question,
-    ms_left: slot - inQ,
-    correct: questions[q].answer,
-    my_choice: mine?.choice ?? null,
-    their_choice: theirs?.choice ?? null,
-    my_points: pts[me],
-    their_points: pts[other],
-  });
+  return res.json(startedRoomState(r,me,now));
 });
+
+function startedRoomState(r,me,now,answers=answersOf(r.id)) {
+  const other=r.host===me?r.guest:r.host;
+  const questions=JSON.parse(r.questions_json);
+  const base={id:r.id,me,other,other_name:displayName(other),total:questions.length,server_now:now};
+  const state=roomPhase(r,questions,answers,now);
+  if(state.phase==='countdown')return {...base,...state};
+  const q=state.q;
+  if(state.phase==='done'){
+    settleRoom(r);
+    const {pts,perQ}=score(r,questions,answers,questions.length);
+    const next=r.rematch_id?room(r.rematch_id,me):null;
+    const nextSide=next&&(next.host===me?'host':'guest');
+    return {...base,phase:'done',rematch:next?{id:next.id,they_ready:Boolean(next[`${nextSide==='host'?'guest':'host'}_ready`]),started:next.start_ms!==null}:null,
+      my_points:pts[me],their_points:pts[other],review:questions.map((x,i)=>({
+        prompt:x.prompt,correct:x.options[x.answer],mine:x.options[perQ[i].choices[me]]??null,
+        theirs:x.options[perQ[i].choices[other]]??null,fastest_me:perQ[i].fastest===me
+      }))};
+  }
+  const reveal=state.phase==='reveal';
+  const {pts}=score(r,questions,answers,reveal?q+1:q);
+  const mine=answers.find(a=>a.username===me&&a.q===q),theirs=answers.find(a=>a.username===other&&a.q===q);
+  const question={prompt:questions[q].prompt,options:questions[q].options};
+  const publicState={...base,...state,question,my_choice:mine?.choice??null,my_points:pts[me],their_points:pts[other]};
+  return reveal?{...publicState,correct:questions[q].answer,their_choice:theirs?.choice??null}:{...publicState,they_answered:Boolean(theirs)};
+}
 
 function setReady(r, me, ready) {
   if (r.start_ms !== null) return;
@@ -164,8 +145,8 @@ roomsRouter.post('/:id/rematch', (req, res) => {
         return;
       }
       nextId = primaryDb
-        .prepare('INSERT INTO live_rooms (host, guest, questions_json) VALUES (?, ?, ?)')
-        .run(me, other, JSON.stringify(buildQuestions(me, other))).lastInsertRowid;
+        .prepare('INSERT INTO live_rooms (host, guest, questions_json, timing_version) VALUES (?, ?, ?, ?)')
+        .run(me, other, JSON.stringify(buildQuestions(me, other)),TIMING_VERSION).lastInsertRowid;
       primaryDb.prepare('UPDATE live_rooms SET rematch_id = ? WHERE id = ?').run(nextId, r.id);
     })();
   }
@@ -173,18 +154,31 @@ roomsRouter.post('/:id/rematch', (req, res) => {
   res.json({ id: Number(nextId) });
 });
 
-roomsRouter.post('/:id/answer', (req, res) => {
-  const me = req.authUser;
-  const r = room(req.params.id, me);
-  if (!r || r.start_ms === null) return res.status(404).json({ error: 'Игра не идёт' });
-  const now = Date.now();
-  const slot = ROUND + REVEAL;
-  const q = Math.floor((now - r.start_ms) / slot);
-  const questions = JSON.parse(r.questions_json);
-  if (q < 0 || q >= questions.length || now - r.start_ms - q * slot >= ROUND || Number(req.body?.q) !== q) {
-    return res.status(409).json({ error: 'Время на этот вопрос вышло' });
+roomsRouter.post('/:id/answer',(req,res)=>{
+  const me=req.authUser;
+  const r=room(req.params.id,me);
+  if(!r||r.start_ms===null)return res.status(404).json({error:'Игра не идёт'});
+  const questions=JSON.parse(r.questions_json);
+  const requested=req.body?.q,choice=req.body?.choice;
+  if(!Number.isInteger(requested)||requested<0||requested>=questions.length||!Number.isInteger(choice)||choice<0||choice>=questions[requested].options.length){
+    return res.status(400).json({error:'Некорректный ответ'});
   }
-  const choice = Number.isInteger(req.body?.choice) ? req.body.choice : -1;
-  primaryDb.prepare('INSERT OR IGNORE INTO live_answers (room_id, username, q, choice, at_ms) VALUES (?, ?, ?, ?, ?)').run(r.id, me, q, choice, now);
-  res.json({ ok: true });
+  const result=primaryDb.transaction(()=>{
+    const now=Date.now();
+    const answers=answersOf(r.id);
+    const existing=answers.find(a=>a.username===me&&a.q===requested);
+    if(existing){
+      if(existing.choice!==choice)return {conflict:true};
+      // Safe lost-response retry: no new answer or timestamp is created.
+      return {state:startedRoomState(r,me,now,answers)};
+    }
+    const phase=roomPhase(r,questions,answers,now);
+    if(phase.phase!=='question'||phase.q!==requested)return {late:true};
+    primaryDb.prepare('INSERT INTO live_answers (room_id,username,q,choice,at_ms) VALUES (?,?,?,?,?)').run(r.id,me,requested,choice,now);
+    // The second answer immediately changes both players' authoritative phase.
+    return {state:startedRoomState(r,me,Date.now())};
+  })();
+  if(result.conflict)return res.status(409).json({error:'Ответ уже принят'});
+  if(result.late)return res.status(409).json({error:'Время на этот вопрос вышло'});
+  res.json({ok:true,state:result.state});
 });

@@ -109,3 +109,34 @@ body {
 :root[data-theme='light'][data-accent='mint']{--color-indigo-300:#115e59;--color-indigo-400:#0f766e;--color-neutral-950:#f0faf7;--color-neutral-900:#fff;--color-neutral-800:#d6eee8;}
 :root[data-theme='light'][data-accent='amber']{--color-indigo-300:#92400e;--color-indigo-400:#b45309;--color-neutral-950:#fff9ef;--color-neutral-900:#fff;--color-neutral-800:#f2e5cc;}
 :root[data-accent]:not([data-accent='indigo']) body {background-color:var(--color-neutral-950);}
+
+
+/* Full personal themes, not merely button tints. Rose is deliberately a
+   visibly rosy/plum canvas in dark mode and a soft pink canvas in light.
+   Semantic green/red status colors remain clear in every design. */
+:root[data-accent='rose'] {
+  --color-neutral-950:#251022;--color-neutral-900:#371a30;--color-neutral-800:#5b2949;
+  --color-neutral-700:#7b3f64;--color-neutral-600:#a16887;--color-neutral-500:#bc87a5;
+  --color-neutral-400:#deb0cb;--color-neutral-300:#f2cce3;--color-neutral-200:#ffe1f1;
+  --color-neutral-100:#fff0f8;--color-neutral-50:#fff8fc;
+  --color-indigo-300:#ffc1e1;--color-indigo-400:#ff8fc7;--color-indigo-500:#d81b7d;
+  --theme-glow:rgba(236,72,153,.17);--theme-glow-secondary:rgba(132,54,116,.19);
+  --theme-header:#39182f;--theme-nav:#39182f;
+}
+:root[data-theme='light'][data-accent='rose'] {
+  --color-neutral-950:#ffe4f0;--color-neutral-900:#fff2f8;--color-neutral-800:#efb8d5;
+  --color-neutral-700:#d89bbd;--color-neutral-600:#91516f;--color-neutral-500:#8a4067;
+  --color-neutral-400:#783456;--color-neutral-300:#5e2545;--color-neutral-200:#461b35;
+  --color-neutral-100:#351225;--color-neutral-50:#200918;
+  --color-indigo-300:#9d174d;--color-indigo-400:#be185d;--color-indigo-500:#c2185b;
+  --theme-glow:rgba(244,114,182,.23);--theme-glow-secondary:rgba(251,207,232,.52);
+  --theme-header:#ffe0ee;--theme-nav:#ffe0ee;
+}
+:root[data-accent='ocean']{--theme-glow:rgba(59,130,246,.14);--theme-glow-secondary:rgba(37,99,235,.1);--theme-header:var(--color-neutral-900);--theme-nav:var(--color-neutral-900);}
+:root[data-accent='mint']{--theme-glow:rgba(20,184,166,.13);--theme-glow-secondary:rgba(13,148,136,.1);--theme-header:var(--color-neutral-900);--theme-nav:var(--color-neutral-900);}
+:root[data-accent='amber']{--theme-glow:rgba(245,158,11,.13);--theme-glow-secondary:rgba(217,119,6,.08);--theme-header:var(--color-neutral-900);--theme-nav:var(--color-neutral-900);}
+:root[data-accent]:not([data-accent='indigo']) .langapp-header{background-color:var(--theme-header);}
+:root[data-accent]:not([data-accent='indigo']) .langapp-nav{background-color:var(--theme-nav);}
+:root[data-accent]:not([data-accent='indigo']) .langapp-main{background-image:radial-gradient(ellipse 125% 300px at 8% 0%,var(--theme-glow),transparent 86%),radial-gradient(ellipse 90% 300px at 97% 20%,var(--theme-glow-secondary),transparent 90%);}
+:root[data-accent]:not([data-accent='indigo']) .langapp-nav [aria-current='page']{background:color-mix(in srgb,var(--color-indigo-500) 14%, transparent);border-radius:14px;}
+:root[data-theme='light'][data-accent='rose'] body{color:var(--color-neutral-100);}

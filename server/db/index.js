@@ -142,6 +142,12 @@ primaryDb.exec(`
 // In-app inbox: shared storage, access always scoped by authenticated username.
 ensureNotificationSchema(primaryDb);
 
+// Preserve the fixed schedule of all historical/in-progress rooms; new rooms
+// opt into version 2 explicitly when inserted after this upgrade.
+if (!primaryDb.prepare('PRAGMA table_info(live_rooms)').all().some(c=>c.name==='timing_version')) {
+  primaryDb.exec('ALTER TABLE live_rooms ADD COLUMN timing_version INTEGER NOT NULL DEFAULT 1');
+}
+
 // Room ready-check: the game starts only when both are in and both pressed
 // «Готов»; *_seen_ms is the last poll of each side (who's in the room now).
 for (const column of ['host_ready', 'guest_ready', 'host_seen_ms', 'guest_seen_ms', 'rematch_id']) {
