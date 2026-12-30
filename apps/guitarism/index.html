@@ -955,24 +955,42 @@ function techPlay(kind){var c=M.ctx,t=c.currentTime+0.1,s,i;function R(x){return
    время AudioContext — точное). Темп читается на лету, его можно менять во время игры. */
 var MMODES=[['all','Каждая доля'],['24','Щелчок на 2 и 4'],['swing','Свинг-восьмые'],['eighth','Ровные восьмые']];
 var metroMode=lsGet('gitarism-metro')||'all',metroBpm={};
-var M={ctx:null,on:false,next:0,beat:0,timer:null,bpm:70,wake:null};
+var M={ctx:null,on:false,next:0,beat:0,timer:null,bpm:70,wake:null,wakePending:null,run:0,clicks:new Set(),flashes:new Set()};
 function actx(){if(!M.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;M.ctx=new C();M.out=M.ctx.createDynamicsCompressor();M.out.connect(M.ctx.destination);}if(M.ctx.state==='suspended')M.ctx.resume();return M.ctx;}
 function click(t,acc,soft){var c=M.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:soft?880:1320;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(soft?0.3:acc?1:0.7,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.06);return o;}
-function flash(b,t){setTimeout(function(){var el=document.getElementById('beats');if(!el||!M.on)return;
- Array.prototype.forEach.call(el.children,function(x,i){x.className=i===b?(b===0?'on acc':'on'):'';});},Math.max(0,(t-M.ctx.currentTime)*1000));}
-function tick(){var c=M.ctx;while(M.next<c.currentTime+0.12){var spb=60/M.bpm,b=M.beat%4,t=M.next;
-  if(metroMode==='24'){if(b%2===1)click(t,false);}
-  else{click(t,b===0);if(metroMode==='swing')click(t+spb*2/3,false,true);else if(metroMode==='eighth')click(t+spb/2,false,true);}
+/* Only metronome-owned sounds and timers are cancelled here; lesson audio
+   uses the same click() helper but belongs to its own playback lifecycle. */
+function metroClick(t,acc,soft){var o=click(t,acc,soft);M.clicks.add(o);o.addEventListener('ended',function(){M.clicks.delete(o);},{once:true});}
+function flash(b,t){var run=M.run,id=setTimeout(function(){M.flashes.delete(id);var el=document.getElementById('beats');if(!el||!M.on||run!==M.run)return;
+ Array.prototype.forEach.call(el.children,function(x,i){x.className=i===b?(b===0?'on acc':'on'):'';});},Math.max(0,(t-M.ctx.currentTime)*1000));M.flashes.add(id);}
+function tick(){if(!M.on)return;var c=M.ctx,now=c.currentTime,spb=60/M.bpm;
+ /* A mobile browser can suspend JS while the audio clock keeps moving.
+    Skip expired beats (including their subdivisions), not a burst of clicks. */
+ if(M.next<now){var missed=Math.ceil((now-M.next)/spb);M.next+=missed*spb;M.beat+=missed;}
+ while(M.next<now+0.12){var b=M.beat%4,t=M.next;
+  if(metroMode==='24'){if(b%2===1)metroClick(t,false);}
+  else{metroClick(t,b===0);if(metroMode==='swing')metroClick(t+spb*2/3,false,true);else if(metroMode==='eighth')metroClick(t+spb/2,false,true);}
   flash(b,t);M.beat++;M.next+=spb;}}
-function wake(on){try{if(on&&navigator.wakeLock&&!M.wake)navigator.wakeLock.request('screen').then(function(w){M.wake=w;w.addEventListener('release',function(){M.wake=null;});}).catch(function(){});
- else if(!on&&M.wake){M.wake.release();M.wake=null;}}catch(e){}}
-function metro(on){if(on){if(!actx())return setSave('Браузер не поддерживает звук');var v=parseInt((document.getElementById('bpmin')||{}).value,10);if(v>=30&&v<=260)M.bpm=v;
-  M.on=true;M.beat=0;M.next=M.ctx.currentTime+0.06;clearInterval(M.timer);M.timer=setInterval(tick,25);tick();wake(true);}
- else{M.on=false;clearInterval(M.timer);wake(false);var el=document.getElementById('beats');if(el)Array.prototype.forEach.call(el.children,function(x){x.className='';});}
+function releaseWake(w){if(w)try{Promise.resolve(w.release()).catch(function(){});}catch(e){}}
+function wake(on){try{
+ if(!on){M.wakePending=null;var old=M.wake;M.wake=null;releaseWake(old);return;}
+ if(!navigator.wakeLock||M.wake||M.wakePending)return;
+ var request={},run=M.run;M.wakePending=request;
+ navigator.wakeLock.request('screen').then(function(w){
+  if(M.wakePending===request)M.wakePending=null;
+  if(!M.on||run!==M.run||document.visibilityState!=='visible'){releaseWake(w);return;}
+  M.wake=w;w.addEventListener('release',function(){if(M.wake===w)M.wake=null;});
+ }).catch(function(){if(M.wakePending===request)M.wakePending=null;});
+ }catch(e){M.wakePending=null;}}
+function metro(on){if(on){if(!actx())return setSave('Браузер не поддерживает звук');if(M.on)metro(false);var v=parseInt((document.getElementById('bpmin')||{}).value,10);if(v>=30&&v<=260)M.bpm=v;
+  M.run++;M.on=true;M.beat=0;M.next=M.ctx.currentTime+0.06;M.timer=setInterval(tick,25);tick();wake(true);}
+ else{M.run++;M.on=false;clearInterval(M.timer);M.timer=null;M.flashes.forEach(clearTimeout);M.flashes.clear();M.clicks.forEach(function(o){try{o.stop();}catch(e){}});M.clicks.clear();wake(false);var el=document.getElementById('beats');if(el)Array.prototype.forEach.call(el.children,function(x){x.className='';});}
  var bt=document.getElementById('mbtn');if(bt)bt.textContent=M.on?'■ Стоп':'▶ Старт';}
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&M.on)wake(true);});
+/* Stop rather than unexpectedly resume an audible practice aid on return. */
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'&&M.on)metro(false);});
+window.addEventListener('pagehide',function(){if(M.on)metro(false);});
 /* ---------- звук нот ---------- */
 /* Щипок струны синтезом Карплуса — Стронга: шум в кольцевом буфере длиной в период
    ноты, на каждом проходе усредняется соседними отсчётами и затухает. */
