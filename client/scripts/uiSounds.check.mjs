@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderCue, CUE_NAMES, SOUND_KEY, createSoundEngine } from '../src/utils/uiSounds.mjs';
 
-test('all five cues are short, soft, deterministic, finite and click-free at boundaries', () => {
-  assert.equal(CUE_NAMES.length, 5);
+test('all thirteen cues are short, soft, deterministic, finite and click-free at boundaries', () => {
+  assert.equal(CUE_NAMES.length, 13);
   for (const cue of CUE_NAMES) {
     const samples = renderCue(cue);
-    assert.ok(samples.length > 2400 && samples.length <= 28800);
+    assert.ok(samples.length >= 2400 && samples.length <= 38400);
     assert.ok(samples.every(Number.isFinite));
     assert.ok(Math.max(...samples.map(Math.abs)) > 0.02 && Math.max(...samples.map(Math.abs)) < 0.18);
     assert.equal(samples[0], 0);

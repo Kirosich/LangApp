@@ -1,0 +1,5 @@
+# Interface sound and reward design
+
+The client synthesizes 13 original short UI effects with Web Audio. Interactive controls have a quiet tap fallback; a semantic cue on the same click takes precedence. Card flip, hint, next, four self-rating choices, graded answers, completed round, newly completed daily quest, and nonempty session summary have distinct cues. Ratings are self-assessment, not objective correctness. A lost-response retry uses the same review request ID and does not repeat its rating cue. No audio files, external service, or music assets are required. The preference is local to the device; muting UI sounds does not mute pronunciation. Speech, hidden tabs, and disabled controls do not play UI feedback. The decorative original spark and brief confetti celebrate completed learning only, with reduced-motion support. No changes to database, XP, FSRS, or analytics.
+
+Tests: `cd client && node --test scripts/uiSounds.check.mjs scripts/learning-flow.check.mjs`; build and run `scripts/guided-browser-smoke.cjs` and `scripts/sound-browser-smoke.py` using an isolated Chromium and synthetic API responses.

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudySession } from '../hooks/useStudySession';
-import { celebrateBadge } from '../utils/confetti';
+import { celebrateBadge, celebrateSession } from '../utils/confetti';
+import SparkReward from '../components/ui/SparkReward';
 import { playAnswerSound, uiSounds } from '../utils/uiSounds.mjs';
 import { useSessionSound } from '../hooks/useSessionSound';
 import Button from '../components/ui/Button';
@@ -89,6 +90,7 @@ export default function DailyChallenge() {
     if (index + 1 >= sections.length) {
       const ended = endNow();
       sounds.finish(ended, 'summary');
+      celebrateSession();
       ended.then((result) => {
         if (result?.newly_earned_badges?.length) celebrateBadge();
       });
@@ -127,7 +129,8 @@ export default function DailyChallenge() {
     return (
       <div className="p-4 max-w-lg mx-auto flex flex-col items-center gap-3 mt-12">
         {breadcrumb}
-        <div className="text-2xl font-semibold mt-8">Результат</div>
+        <SparkReward />
+        <div className="text-2xl font-semibold">Результат</div>
         <div className="text-4xl font-bold text-indigo-400">
           {correct} / {totalQuestions}
         </div>

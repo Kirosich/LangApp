@@ -15,7 +15,7 @@ export default function SoundSettings() {
             if (value) uiSounds.play('correct', { gesture: true });
           }} />
         </label>
-        <p className="text-xs text-neutral-500">Тихие сигналы ответов и завершения. Не влияет на озвучку слов. Настройка для этого устройства.</p>
+        <p className="text-xs text-neutral-500">Отклик на кнопки, карточки и завершение занятия. Не влияет на озвучку слов. Настройка для этого устройства.</p>
       </div>
     </div>
   );

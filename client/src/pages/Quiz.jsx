@@ -12,7 +12,8 @@ import ParadigmTable from '../components/quiz/ParadigmTable';
 import GrammarMixQuiz from '../components/quiz/GrammarMixQuiz';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
-import { celebrateBadge } from '../utils/confetti';
+import { celebrateBadge, celebrateSession } from '../utils/confetti';
+import SparkReward from '../components/ui/SparkReward';
 import { playAnswerSound } from '../utils/uiSounds.mjs';
 import { useSessionSound } from '../hooks/useSessionSound';
 
@@ -221,7 +222,7 @@ export default function Quiz() {
 
   function finish(score, total) {
     const ended = endActiveSession();
-    if (cardsReviewedRef.current > 0) sounds.finish(ended);
+    if (cardsReviewedRef.current > 0) { sounds.finish(ended); celebrateSession(); }
     ended?.then((result) => {
       if (result?.newly_earned_badges?.length) celebrateBadge();
     });
@@ -242,6 +243,7 @@ export default function Quiz() {
       <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
         <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
         <div className="flex flex-col items-center gap-3 mt-12">
+          {cardsReviewedRef.current > 0 && <SparkReward />}
           <div className="text-2xl font-semibold">Результат</div>
         <div className="text-4xl font-bold text-indigo-400">
           {result.score} / {total}

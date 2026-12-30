@@ -65,3 +65,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .flow-reveal, .flow-ring { animation: none !important; }
 }
+
+@keyframes spark-reward-pop {
+  0% { opacity: 0; transform: translateY(10px) scale(.65) rotate(-10deg); }
+  65% { opacity: 1; transform: translateY(-2px) scale(1.13) rotate(5deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes spark-reward-burst {
+  0% { opacity: 0; transform: scale(.65); }
+  45% { opacity: 1; }
+  100% { opacity: .75; transform: scale(1); }
+}
+.spark-reward-body { transform-origin: 52px 52px; animation: spark-reward-pop .48s cubic-bezier(.2,.8,.25,1) both; }
+.spark-reward-rays, .spark-reward-flecks { transform-origin: 52px 52px; animation: spark-reward-burst .55s .1s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .spark-reward-body, .spark-reward-rays, .spark-reward-flecks { animation: none; }
+}

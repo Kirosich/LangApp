@@ -34,7 +34,7 @@ export default function CardFace({ card, flipped, hintShown = false, onHint }) {
               e.stopPropagation();
               onHint();
             }}
-            className="rounded-lg bg-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-700"
+            className="rounded-lg bg-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-700 motion-safe:transition-transform motion-safe:active:scale-95"
           >
             Подсказка
           </button>

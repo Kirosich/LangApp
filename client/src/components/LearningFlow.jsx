@@ -12,6 +12,8 @@ import ListeningQuiz from './quiz/ListeningQuiz';
 import GrammarMixQuiz from './quiz/GrammarMixQuiz';
 import ContextCheck from './ContextCheck';
 import Button from './ui/Button';
+import SparkReward from './ui/SparkReward';
+import { celebrateSession } from '../utils/confetti';
 
 function eventFor(type, correct, q) {
   if (type === 'grammar') return {kind:type, correct};
@@ -179,10 +181,7 @@ function Summary({events,language}) {
   return (
     <div className="space-y-4">
       <div className={panel+' flow-reveal text-center space-y-3'}>
-        <div className="mx-auto relative size-20 grid place-items-center" aria-hidden="true">
-          <svg className="absolute inset-0 size-20 -rotate-90" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" className="text-neutral-800" strokeWidth="4"/><circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" className="text-emerald-400 flow-ring" strokeWidth="4" strokeLinecap="round" pathLength="100"/></svg>
-          <span className="text-3xl text-emerald-400">✓</span>
-        </div>
+        {s.total>0 ? <SparkReward /> : <div className="mx-auto size-20 grid place-items-center text-3xl text-neutral-500" aria-hidden="true">✓</div>}
         <h1 className="text-2xl font-bold tracking-tight">На сегодня достаточно</h1>
         <p className="text-sm text-neutral-400">{s.total ? 'Ты сделал ещё один шаг вперёд.' : 'Можно вернуться, когда захочешь.'}</p>
         {today!==null&&<div className="text-sm text-neutral-300">Сегодня · {today} мин в приложении</div>}
@@ -232,6 +231,7 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
       summaryPlayed.current=true;
       sounds.cancel();
       uiSounds.play('summary');
+      celebrateSession();
     }
     // The cue belongs to the transition into a non-empty summary, not to renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -354,7 +354,10 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
       </div>}
       {phase==='checkpoint'&&<>
         <div className={panel+' flow-reveal space-y-3'}>
-          <div className="text-xs font-semibold text-emerald-400">{last?'Ещё один шаг готов':studyEvents.length?'Повторение завершено':'Продолжай в своём темпе'}</div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-emerald-400">{lastRows.length?'Ещё один шаг готов':studyEvents.length&&!last?'Повторение завершено':'Продолжай в своём темпе'}</div>
+            {(lastRows.some(e=>e.outcome!=='skipped') || (studyEvents.length>0&&!last)) && <SparkReward key={last?.id||'study'} small />}
+          </div>
           <h1 className="text-2xl font-bold tracking-tight">{lastCaption|| (s.reviewed ? `Карточек: ${s.reviewed}` : 'Закрепим слова')}</h1>
           <p className="text-sm text-neutral-400">Следующий шаг по желанию. Можно закончить прямо сейчас.</p>
         </div>

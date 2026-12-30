@@ -10,6 +10,7 @@ export default function SpeakButton({ text, language, className = '' }) {
 
   return (
     <button
+      data-ui-silent
       type="button"
       onClick={(e) => {
         e.stopPropagation();

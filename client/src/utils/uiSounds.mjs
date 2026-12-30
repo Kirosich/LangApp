@@ -1,16 +1,24 @@
 // Original, synthesized micro-feedback. No external sound assets or music.
 // Keep this separate from pronunciation (Web Speech). Nothing plays on load.
 const CUES = Object.freeze({
+  tap: { length: 0.055, notes: [[0, 720, 0.055, 0.28]] },
+  flip: { length: 0.09, notes: [[0, 392, 0.07, 0.38], [0.02, 587.33, 0.07, 0.32]] },
+  hint: { length: 0.15, notes: [[0, 784, 0.12, 0.43], [0.045, 1046.5, 0.105, 0.3]] },
+  next: { length: 0.075, notes: [[0, 659.25, 0.065, 0.38], [0.024, 880, 0.051, 0.22]] },
+  rateAgain: { length: 0.13, notes: [[0, 440, 0.13, 0.45]] },
+  rateHard: { length: 0.16, notes: [[0, 523.25, 0.12, 0.48], [0.045, 587.33, 0.115, 0.3]] },
+  rateGood: { length: 0.19, notes: [[0, 659.25, 0.15, 0.55], [0.05, 987.77, 0.14, 0.38]] },
+  rateEasy: { length: 0.26, notes: [[0, 783.99, 0.15, 0.56], [0.055, 1174.66, 0.18, 0.43], [0.115, 1567.98, 0.145, 0.24]] },
   correct: { length: 0.115, notes: [[0, 880, 0.085, 0.62], [0.035, 1174.66, 0.075, 0.25]] },
   retry: { length: 0.125, notes: [[0, 493.88, 0.115, 0.45], [0.025, 440, 0.09, 0.18]] },
-  complete: { length: 0.27, notes: [[0, 587.33, 0.19, 0.5], [0.075, 880, 0.19, 0.4]] },
-  goal: { length: 0.40, notes: [[0, 659.25, 0.21, 0.43], [0.080, 880, 0.24, 0.36], [0.16, 1174.66, 0.24, 0.3]] },
-  summary: { length: 0.58, notes: [[0, 587.33, 0.28, 0.44], [0.10, 880, 0.34, 0.38], [0.22, 1318.51, 0.36, 0.24]] },
+  complete: { length: 0.34, notes: [[0, 587.33, 0.20, 0.56], [0.07, 880, 0.23, 0.46], [0.15, 1174.66, 0.19, 0.26]] },
+  goal: { length: 0.54, notes: [[0, 659.25, 0.25, 0.56], [0.085, 987.77, 0.29, 0.48], [0.18, 1318.51, 0.36, 0.36]] },
+  summary: { length: 0.76, notes: [[0, 587.33, 0.29, 0.56], [0.09, 880, 0.36, 0.52], [0.20, 1174.66, 0.42, 0.40], [0.29, 1567.98, 0.47, 0.24], [0.29, 587.33, 0.40, 0.18]] },
 });
 export const CUE_NAMES = Object.freeze(Object.keys(CUES));
 export const SOUND_KEY = 'langapp.ui-sounds.v1';
 const TAU = 2 * Math.PI;
-const LEVEL = 0.15;
+const LEVEL = 0.24;
 const COOLDOWN = 80;
 
 // Rounded transient and a light glass overtone. Same samples in preview and app.
@@ -39,7 +47,10 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
   let enabled;
   let lastTime = -Infinity;
   let intent = 0;
+  let interaction = 0;
   let summaryUntil = -Infinity;
+  let lastCue = null;
+  let lastCueUntil = -Infinity;
   const cache = new Map();
   const w = () => getWindow();
   const d = () => getDocument();
@@ -50,6 +61,7 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
   }
   function stop() {
     intent += 1;
+    interaction += 1;
     if (!source) return;
     const previous = source;
     source = undefined;
@@ -80,6 +92,7 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
     } catch { return Promise.resolve(false); }
   }
   function play(name, { gesture = false } = {}) {
+    interaction += 1;
     if (!Object.hasOwn(CUES, name) || !isEnabled() || d()?.hidden) return false;
     if (w()?.speechSynthesis?.speaking || w()?.speechSynthesis?.pending) return false;
     // An already unlocked context remains reusable for asynchronous result callbacks.
@@ -94,7 +107,13 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
     try {
       const now = ctx.currentTime * 1000;
       if (name !== 'summary' && now < summaryUntil) return false;
-      if (now - lastTime < COOLDOWN && (name === 'correct' || name === 'retry')) return false;
+      if (name === 'tap' && lastCue !== 'tap' && now < lastCueUntil) return false;
+      if ((name === 'complete' || name === 'goal') && lastCue?.startsWith('rate') && now < lastCueUntil) {
+        const revision = interaction;
+        setTimeout(() => { if (revision === interaction) play(name); }, Math.ceil(lastCueUntil - now) + 5);
+        return false;
+      }
+      if (now - lastTime < COOLDOWN && ['correct', 'retry'].includes(lastCue) && ['correct', 'retry'].includes(name)) return false;
       let buffer = cache.get(name);
       if (!buffer) {
         const sound = renderCue(name, ctx.sampleRate);
@@ -110,6 +129,8 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
       source = next;
       next.start();
       lastTime = now;
+      lastCue = name;
+      lastCueUntil = now + CUES[name].length * 1000;
       if (name === 'summary') summaryUntil = now + CUES.summary.length * 1000;
       return true;
     } catch { return false; }
@@ -119,12 +140,27 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
     if (!doc?.addEventListener) return () => {};
     const gesture = (e) => { if (e.isTrusted !== false) void unlock(); };
     const visibility = () => { if (doc.hidden) stop(); };
+    // A graceful tap for every usable control. A semantic cue requested by
+    // its click handler replaces this fallback, never plays twice. Delaying
+    // one task also lets a pronunciation handler start before we decide.
+    const click = (e) => {
+      if (e.isTrusted === false || !isEnabled()) return;
+      const target = e.target?.closest?.('button, a[href], [role=button], [role=tab], input[type=checkbox], input[type=radio], select, summary');
+      if (!target || target.disabled || target.closest('[aria-disabled=true], [inert], [data-ui-silent]')) return;
+      const revision = interaction;
+      void unlock();
+      setTimeout(() => {
+        if (interaction === revision) play('tap', { gesture: true });
+      }, 0);
+    };
     // pointerup supports touch; keydown covers keyboards. No autoplay cue.
     doc.addEventListener('pointerup', gesture, true);
+    doc.addEventListener('click', click, true);
     doc.addEventListener('keydown', gesture, true);
     doc.addEventListener('visibilitychange', visibility);
     return () => {
       doc.removeEventListener('pointerup', gesture, true);
+      doc.removeEventListener('click', click, true);
       doc.removeEventListener('keydown', gesture, true);
       doc.removeEventListener('visibilitychange', visibility);
       stop();
@@ -134,3 +170,6 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
 }
 export const uiSounds = createSoundEngine();
 export const playAnswerSound = (correct) => typeof correct === 'boolean' && uiSounds.play(correct ? 'correct' : 'retry', { gesture: true });
+
+export const playUiCue = (name) => uiSounds.play(name, { gesture: true });
+export const playRatingSound = (quality) => playUiCue(({ 1: 'rateAgain', 3: 'rateHard', 4: 'rateGood', 5: 'rateEasy' })[quality] || 'tap');

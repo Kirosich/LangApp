@@ -4,8 +4,10 @@ import { api, newRequestId } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudySession } from '../hooks/useStudySession';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
-import { celebrateLevelUp, celebrateBadge } from '../utils/confetti';
+import { celebrateLevelUp, celebrateBadge, celebrateSession } from '../utils/confetti';
 import { useSessionSound } from '../hooks/useSessionSound';
+import { playUiCue, playRatingSound } from '../utils/uiSounds.mjs';
+import SparkReward from '../components/ui/SparkReward';
 import CardFace, { DirectionToggle } from '../components/CardFace';
 import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
@@ -107,6 +109,7 @@ function StudyBody({language}) {
     sessionEndedForUiRef.current = true;
     const ended = endNow();
     sounds.finish(ended);
+    celebrateSession();
     ended.then((result) => {
       if (result?.newly_earned_badges?.length) celebrateBadge();
     });
@@ -117,7 +120,8 @@ function StudyBody({language}) {
     if(guided&&cards&&index>=cards.length)flowTrack(flowId,language,'study_done',{outcome:cards.length?'complete':'empty',answered:flowEvents.length},'study_done');
   },[guided,cards,index,flowEvents.length,flowId,language]);
 
-  const flip = useCallback(() => setFlipped((f) => !f), []);
+  const flip = useCallback(() => { playUiCue('flip'); setFlipped((f) => !f); }, []);
+  const practiceFlip = useCallback(() => { playUiCue('flip'); setPracticeFlipped((f) => !f); }, []);
 
   useEffect(() => {
     function onKey(e) {
@@ -125,7 +129,7 @@ function StudyBody({language}) {
       if (e.code === 'Space') {
         e.preventDefault();
         if (practiceMode) {
-          setPracticeFlipped((f) => !f);
+          practiceFlip();
         } else {
           flip();
         }
@@ -133,9 +137,10 @@ function StudyBody({language}) {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [flip, practiceMode]);
+  }, [flip, practiceFlip, practiceMode]);
 
   function startPractice() {
+    playUiCue('next');
     setPracticePool(cards);
     setPracticeLimit(null);
     setPracticeCards(drawRound(cards, null));
@@ -145,6 +150,7 @@ function StudyBody({language}) {
   }
 
   function nextPractice() {
+    playUiCue('next');
     recordCard();
     setPracticeFlipped(false);
     setPracticeIndex((i) => {
@@ -182,12 +188,14 @@ function StudyBody({language}) {
     const key = `${card.id}:${index}`;
     if (pressRef.current?.key !== key) {
       if (quality == null) return;
+      playRatingSound(quality);
       pressRef.current = {
         key, id: newRequestId(), quality, hintUsed,
         askedDirection: card.direction || 'recognize'
       };
     }
     const press = pressRef.current;
+    if (quality == null) playUiCue('tap');
     busyRef.current = true;
     setActionError('');
     setSubmitting(true);
@@ -212,6 +220,7 @@ function StudyBody({language}) {
   async function changeDirection(direction) {
     if (busyRef.current || pressRef.current) return;
     const card = cards[index];
+    playUiCue('next');
     busyRef.current = true;
     setSubmitting(true);
     setActionError('');
@@ -229,6 +238,7 @@ function StudyBody({language}) {
   async function master() {
     if (busyRef.current || pressRef.current) return;
     const card = cards[index];
+    playRatingSound(5);
     busyRef.current = true;
     setSubmitting(true);
     try {
@@ -274,7 +284,7 @@ function StudyBody({language}) {
         index={practiceIndex}
         total={practiceCards.length}
         flipped={practiceFlipped}
-        onFlip={() => setPracticeFlipped((f) => !f)}
+        onFlip={practiceFlip}
         onNext={nextPractice}
         exitTo="/"
         exitLabel="Закончить тренировку"
@@ -305,7 +315,7 @@ function StudyBody({language}) {
           index={practiceIndex}
           total={practiceCards.length}
           flipped={practiceFlipped}
-          onFlip={() => setPracticeFlipped((f) => !f)}
+          onFlip={practiceFlip}
           onNext={nextPractice}
           onExit={() => setPracticeMode(false)}
           exitLabel="Закончить тренировку"
@@ -316,7 +326,8 @@ function StudyBody({language}) {
 
     return (
       <EmptyState
-        title="Сессия завершена 🎉"
+        title="Сессия завершена"
+        celebrate
         subtitle={`Повторено карточек: ${cards.length}`}
         actions={
           <div className="flex flex-col gap-4 items-center">
@@ -350,7 +361,7 @@ function StudyBody({language}) {
         tabIndex={0}
         onClick={flip}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && e.target === e.currentTarget) {
             e.preventDefault();
             flip();
           }
@@ -361,7 +372,7 @@ function StudyBody({language}) {
           {LANGUAGE_LABEL[card.language]} · {card.theme}
           <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
         </span>
-        <CardFace card={card} flipped={flipped} hintShown={hintUsed} onHint={() => { if (!pendingReview && !submitting) setHintUsed(true); }} />
+        <CardFace card={card} flipped={flipped} hintShown={hintUsed} onHint={() => { if (!pendingReview && !submitting && !hintUsed) { playUiCue('hint'); setHintUsed(true); } }} />
         {!flipped && <span className="text-xs text-neutral-600 mt-4">нажмите или Space, чтобы перевернуть</span>}
       </div>
 
@@ -374,7 +385,7 @@ function StudyBody({language}) {
                 disabled={submitting || pendingReview || (r.quality === 5 && hintUsed && card.direction === 'recall')}
                 title={r.quality === 5 && hintUsed && card.direction === 'recall' ? 'С подсказкой — не «легко»' : undefined}
                 onClick={() => rate(r.quality)}
-                className={`rounded-xl py-3 text-sm font-medium text-white transition-colors disabled:opacity-50 ${r.className}`}
+                className={`rounded-xl py-3 text-sm font-medium text-white transition-[background-color,transform] motion-safe:active:scale-95 disabled:opacity-50 ${r.className}`}
               >
                 {r.label}
               </button>
@@ -420,7 +431,7 @@ function PracticeCard({ card, index, total, flipped, onFlip, onNext, onExit, exi
         tabIndex={0}
         onClick={onFlip}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && e.target === e.currentTarget) {
             e.preventDefault();
             onFlip();
           }
@@ -467,11 +478,12 @@ function TheoryLink({ link }) {
   );
 }
 
-function EmptyState({ title, subtitle, actions }) {
+function EmptyState({ title, subtitle, actions, celebrate = false }) {
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
       <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
       <div className="text-center flex flex-col items-center gap-3 mt-12">
+      {celebrate && <SparkReward />}
       <div className="text-xl font-semibold">{title}</div>
       <div className="text-neutral-400">{subtitle}</div>
       {actions && <div className="mt-4">{actions}</div>}

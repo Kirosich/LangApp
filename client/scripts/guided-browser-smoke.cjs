@@ -102,8 +102,8 @@ const server=http.createServer((req,res)=>{
  await page.getByText('На сегодня достаточно',{exact:true}).waitFor();
  await page.getByText('Сегодня · 6 мин в приложении',{exact:true}).waitFor();
  await shot('04-summary');
- await page.waitForFunction(()=>window.__cueDurations.includes(0.58));
- assert.equal(await page.evaluate(()=>window.__cueDurations.filter(x=>x===0.58).length),1);
+ await page.waitForFunction(()=>window.__cueDurations.includes(0.76));
+ assert.equal(await page.evaluate(()=>window.__cueDurations.filter(x=>x===0.76).length),1);
  await page.waitForFunction(()=>true);
  await new Promise(r=>setTimeout(r,150));
  const flow=productEvents.find(e=>e.event_type==='flow_start'&&e.surface==='home_study');
@@ -126,11 +126,11 @@ const server=http.createServer((req,res)=>{
  // Quick start skips settings, and exiting an empty Study must not make a fake session.
  await page.getByRole('link',{name:'Готово',exact:true}).click();
  await page.getByRole('link',{name:/Квиз · выбор варианта/}).click();
- const cuesBeforeEmpty=await page.evaluate(()=>window.__cueDurations.length);
+ const cuesBeforeEmpty=await page.evaluate(()=>window.__cueDurations.filter(x=>[0.34,0.54,0.76].includes(x)).length);
  await page.getByText('Как переводится?',{exact:true}).waitFor();
  await page.getByRole('button',{name:'На сегодня всё',exact:true}).click();
  await page.getByText('На сегодня достаточно',{exact:true}).waitFor();
- assert.equal(await page.evaluate(()=>window.__cueDurations.length),cuesBeforeEmpty);
+ assert.equal(await page.evaluate(()=>window.__cueDurations.filter(x=>[0.34,0.54,0.76].includes(x)).length),cuesBeforeEmpty);
  const before=starts.length;empty=true;
  await page.goto(base+'/study?flow=1');
  await page.getByText('Закрепим слова',{exact:true}).waitFor();
