@@ -76,6 +76,7 @@ export default function TypingQuiz({ questions, onFinish, onProgress, strictTarg
             if (checked) return;
             setValue(e.target.value);
           }}
+          aria-label="Ваш ответ"
           placeholder="Ваш ответ…"
           className={`w-full rounded-xl border px-4 py-3 bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
             checked === 'correct' || checked === 'alternate'
@@ -88,14 +89,16 @@ export default function TypingQuiz({ questions, onFinish, onProgress, strictTarg
           }`}
         />
 
-        {checked === 'incorrect' && (
-          <div className="text-sm text-red-400">Правильный ответ: {question.expected_answer}</div>
-        )}
-        {checked === 'typo' && (
-          <div className="text-sm text-amber-400">Почти! Небольшая опечатка. Правильный ответ: {question.expected_answer}</div>
-        )}
-        {checked === 'correct' && <div className="text-sm text-emerald-400">Верно!</div>}
-        {checked === 'alternate' && <div className="text-sm text-emerald-400">Верно, подходит и этот вариант. Ещё: {question.expected_answer}</div>}
+        <div role="status" aria-atomic="true" className={!checked ? 'sr-only' : ''}>
+          {checked === 'incorrect' && (
+            <div className="text-sm text-red-400">Правильный ответ: {question.expected_answer}</div>
+          )}
+          {checked === 'typo' && (
+            <div className="text-sm text-amber-400">Почти! Небольшая опечатка. Правильный ответ: {question.expected_answer}</div>
+          )}
+          {checked === 'correct' && <div className="text-sm text-emerald-400">Верно!</div>}
+          {checked === 'alternate' && <div className="text-sm text-emerald-400">Верно, подходит и этот вариант. Ещё: {question.expected_answer}</div>}
+        </div>
 
         {!checked ? (
           <>
