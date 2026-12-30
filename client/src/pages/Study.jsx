@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useStudySession } from '../hooks/useStudySession';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
 import { celebrateLevelUp, celebrateBadge } from '../utils/confetti';
+import { useSessionSound } from '../hooks/useSessionSound';
 import CardFace, { DirectionToggle } from '../components/CardFace';
 import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
@@ -41,6 +42,7 @@ export default function Study() {
   return <StudyBody key={language + ':' + params.toString()} language={language} />;
 }
 function StudyBody({language}) {
+  const sounds = useSessionSound(language);
   const [searchParams] = useSearchParams();
   const cardIds = searchParams.get('cards') || '';
   const themeFilter = searchParams.get('theme') || '';
@@ -78,6 +80,7 @@ function StudyBody({language}) {
 
   useEffect(() => {
     if (practiceCount) return;
+    sounds.begin();
     const request = cardIds ? api.getCards({ ids: cardIds }) : api.getDueCards({ language, theme: themeFilter });
     request.then(setCards).catch((e) => setError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,7 +105,9 @@ function StudyBody({language}) {
   useEffect(() => {
     if (!cards || cards.length === 0 || index < cards.length || sessionEndedForUiRef.current) return;
     sessionEndedForUiRef.current = true;
-    endNow().then((result) => {
+    const ended = endNow();
+    sounds.finish(ended);
+    ended.then((result) => {
       if (result?.newly_earned_badges?.length) celebrateBadge();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -245,6 +250,7 @@ function StudyBody({language}) {
     setEnding(true);
     if(guided)flowTrack(flowId,language,'study_done',{outcome:'stop',answered:flowEvents.length},'study_done');
     sessionEndedForUiRef.current = true;
+    sounds.cancel();
     await endNow();
     setFlowExit(true);
   }

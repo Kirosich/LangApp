@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { playAnswerSound } from '../utils/uiSounds.mjs';
 
 const LIMIT = 5;
 const messages = {
@@ -56,6 +57,7 @@ export default function ContextCheck({ initialQuestion = null, onAnswer, onCompl
       const r = await api.contextCheckAnswer(question.id, submitted);
       setRetryValue(null);
       setFeedback(r);
+      if (r.outcome === 'target' || r.outcome === 'other') playAnswerSound(r.outcome === 'target');
       onAnswer?.(r);
       setResults(old => old.some(item => item.id === r.id) ? old : [...old, r]);
     } catch (e) { setError(e.message); if (e.status === 409) setStale(true); }

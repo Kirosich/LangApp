@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { findVoice, isSupported, langCode } from '../utils/tts';
+import { uiSounds } from '../utils/uiSounds.mjs';
 
 // Resolves the best available voice for `language` once (on mount), then
 // exposes a synchronous speak() -- calling speechSynthesis.speak() must
@@ -32,6 +33,7 @@ export function useSpeech(language) {
 
   function speak(text) {
     if (!isSupported()) return;
+    uiSounds.stop();
     window.speechSynthesis.cancel(); // don't queue up repeated taps
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = voice?.lang || langCode(language);

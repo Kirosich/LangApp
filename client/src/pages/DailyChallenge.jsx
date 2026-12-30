@@ -3,6 +3,8 @@ import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { useStudySession } from '../hooks/useStudySession';
 import { celebrateBadge } from '../utils/confetti';
+import { playAnswerSound, uiSounds } from '../utils/uiSounds.mjs';
+import { useSessionSound } from '../hooks/useSessionSound';
 import Button from '../components/ui/Button';
 import Breadcrumbs from '../components/Breadcrumbs';
 import ChoiceQuiz from '../components/quiz/ChoiceQuiz';
@@ -39,6 +41,7 @@ const SECTION_DEFS = [
 
 export default function DailyChallenge() {
   const { language } = useLanguage();
+  const sounds = useSessionSound(language);
   const [sections, setSections] = useState(null);
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -47,6 +50,7 @@ export default function DailyChallenge() {
   const { recordCard, endNow } = useStudySession('daily_challenge', language);
 
   useEffect(() => {
+    sounds.begin();
     setSections(null);
     setIndex(0);
     setCorrect(0);
@@ -76,18 +80,22 @@ export default function DailyChallenge() {
   }, [language]);
 
   function progress(isCorrect) {
+    playAnswerSound(isCorrect);
     recordCard();
     if (isCorrect) setCorrect((c) => c + 1);
   }
 
   function finishSection() {
     if (index + 1 >= sections.length) {
-      endNow().then((result) => {
+      const ended = endNow();
+      sounds.finish(ended, 'summary');
+      ended.then((result) => {
         if (result?.newly_earned_badges?.length) celebrateBadge();
       });
       setDone(true);
       return;
     }
+    uiSounds.play('complete', { gesture: true });
     setIndex((i) => i + 1);
   }
 

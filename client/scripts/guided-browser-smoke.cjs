@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
  const errors=[],starts=[],ends=[],phrases=[],quizCalls=[],ratings=[],focusAnswers=[],productEvents=[];
@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
  const second={id:42,language:'en',term:'commute',translation_ru:'ездить на работу',theme:'travel',direction:'recognize'};
  let contextAnswered=false,empty=false;
  page.on('pageerror',e=>{ errors.push(e.message); console.error(e.stack); });
- await page.addInitScript(()=>{Object.defineProperty(navigator,'onLine',{get:()=>true});localStorage.setItem('langapp_credentials',btoa('test:fake'));localStorage.setItem('langapp_language','en');});
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'onLine',{get:()=>true});localStorage.setItem('langapp_credentials',btoa('test:fake'));localStorage.setItem('langapp_language','en');window.__cueDurations=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.__cueDurations.push(Number(this.buffer.duration.toFixed(3)));return start.apply(this,args);};});
  await page.route('**/api/**',async r=>{
   const url=new URL(r.request().url()),p=url.pathname,body=r.request().postDataJSON?.()||null;
   let data=[];
@@ -65,6 +65,7 @@ const server=http.createServer((req,res)=>{
  await page.getByRole('link',{name:/Учить слова/}).waitFor();
  assert.equal(await page.getByRole('link',{name:'Тренировка дня',exact:true}).isVisible(),false);
  await shot('01-home');
+ assert.deepEqual(await page.evaluate(()=>window.__cueDurations),[]);
  await page.getByRole('link',{name:/Учить слова/}).click();
  await page.getByText('маршрут',{exact:true}).click();
  await page.getByRole('button',{name:'Хорошо',exact:true}).click();
@@ -101,6 +102,8 @@ const server=http.createServer((req,res)=>{
  await page.getByText('На сегодня достаточно',{exact:true}).waitFor();
  await page.getByText('Сегодня · 6 мин в приложении',{exact:true}).waitFor();
  await shot('04-summary');
+ await page.waitForFunction(()=>window.__cueDurations.includes(0.58));
+ assert.equal(await page.evaluate(()=>window.__cueDurations.filter(x=>x===0.58).length),1);
  await page.waitForFunction(()=>true);
  await new Promise(r=>setTimeout(r,150));
  const flow=productEvents.find(e=>e.event_type==='flow_start'&&e.surface==='home_study');
@@ -123,9 +126,11 @@ const server=http.createServer((req,res)=>{
  // Quick start skips settings, and exiting an empty Study must not make a fake session.
  await page.getByRole('link',{name:'Готово',exact:true}).click();
  await page.getByRole('link',{name:/Квиз · выбор варианта/}).click();
+ const cuesBeforeEmpty=await page.evaluate(()=>window.__cueDurations.length);
  await page.getByText('Как переводится?',{exact:true}).waitFor();
  await page.getByRole('button',{name:'На сегодня всё',exact:true}).click();
  await page.getByText('На сегодня достаточно',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.__cueDurations.length),cuesBeforeEmpty);
  const before=starts.length;empty=true;
  await page.goto(base+'/study?flow=1');
  await page.getByText('Закрепим слова',{exact:true}).waitFor();

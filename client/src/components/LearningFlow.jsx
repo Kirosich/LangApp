@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {flowTrack} from '../utils/productAnalytics';
 import { api, newRequestId } from '../api/client';
 import { useStudySession } from '../hooks/useStudySession';
+import { useSessionSound } from '../hooks/useSessionSound';
+import { uiSounds, playAnswerSound } from '../utils/uiSounds.mjs';
 import { FLOW_STEPS, CONTEXT_STEP, focusCardIds, excludedCardIds, phraseCandidate, summarize } from '../utils/learningFlow';
 import ChoiceQuiz from './quiz/ChoiceQuiz';
 import TypingQuiz from './quiz/TypingQuiz';
@@ -40,8 +42,8 @@ function QuizRound({round,language,onProgress,onEnd}) {
   async function finish(stop=false) {
     if(closing.current) return;
     closing.current=true;setBusy(true);
-    await endNow();
-    onEnd(stop);
+    const result = await endNow();
+    onEnd(stop,result);
   }
   const props={questions:round.data,onProgress:progress,onFinish:()=>finish(false)};
   return (
@@ -63,7 +65,7 @@ function ContextRound({round,language,onProgress,onEnd}) {
   async function finish(stop) {
     if(closing.current)return;
     closing.current=true;
-    await endNow();onEnd(stop);
+    const result = await endNow();onEnd(stop,result);
   }
   return (
     <ContextCheck initialQuestion={round.question} onAnswer={r=>{
@@ -94,7 +96,7 @@ function WritingFocusRound({round,language,onProgress,onEnd}) {
         setAnsweredAll(true);
         await api.submitWritingFocus(round.focus.id,round.focus.stage,[...answers.current].map(([id,answer])=>({id,answer})));
       }
-      await endNow();onEnd(stop);
+      const result = await endNow();onEnd(stop,result);
     } catch(e) {setError(e.message);closing.current=false;setBusy(false);}
   }
   return <div className="space-y-4">
@@ -124,14 +126,14 @@ function PhraseRound({round,language,onProgress,onEnd}) {
       recordCard();
       onProgress({kind:'phrase',cardId:word.cardId,term:word.term,translation:word.translation});
       closed.current=true;
-      await endNow();onEnd(false);
+      const result = await endNow();onEnd(false,result);
     } catch(err) {setError(err.message);}
     finally {inFlight.current=false;setBusy(false);}
   }
   async function finish(stop) {
     if(inFlight.current||closed.current)return;
     closed.current=true;
-    await endNow();onEnd(stop);
+    const result = await endNow();onEnd(stop,result);
   }
   return (
     <div className="space-y-4">
@@ -206,6 +208,8 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
   const flowId=inheritedFlowId||ownFlowId;
   const stopReason=useRef(initialStop?'study':'summary');
   const progressRef=useRef([]);
+  const sounds=useSessionSound(language);
+  const summaryPlayed=useRef(false);
   useEffect(()=>{if(!inheritedFlowId)flowTrack(flowId,language,'flow_start',{surface:autoStart?'quick_quiz':preferWritingFocus?'writing':'direct'},'start');},[inheritedFlowId,flowId,language,autoStart,preferWritingFocus]);
   const [events,setEvents]=useState([]);
   const [phase,setPhase]=useState(initialStop?'summary':'checkpoint');
@@ -222,6 +226,16 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
   const first=useRef(false);
   const pending=useRef(false);
   const all=[...studyEvents,...events];
+  const totalActions=summarize(all).total;
+  useEffect(()=>{
+    if(phase==='summary'&&totalActions>0&&!summaryPlayed.current){
+      summaryPlayed.current=true;
+      sounds.cancel();
+      uiSounds.play('summary');
+    }
+    // The cue belongs to the transition into a non-empty summary, not to renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[phase,totalActions]);
   useEffect(()=>{
     let alive=true;
     api.getWritingFocus(language).then(r=>{if(alive&&Array.isArray(r))setWritingFocus(r)}).catch(()=>{}).finally(()=>{if(alive)setFocusLoading(false)});
@@ -240,10 +254,12 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
   useEffect(()=>{if(phase==='summary')flowTrack(flowId,language,'flow_stop',{outcome:stopReason.current},'stop');},[phase,flowId,language]);
   function append(event) {
     progressRef.current.push(event);
+    if(typeof event.correct==='boolean')playAnswerSound(event.correct);
     setEvents(old=>[...old,{...event,roundId:round?.id}]);
   }
   function stop() {
     stopReason.current=phase==='loading'?'loading':'checkpoint';
+    sounds.cancel();
     seq.current++;pending.current=false;setPhase('summary');
   }
   const focus=writingFocus.filter(f=>['practice','recheck'].includes(f.stage)&&!usedFocus.includes(f.id)).sort((a,b)=>Number(b.stage==='recheck')-Number(a.stage==='recheck')||a.id-b.id)[0];
@@ -274,6 +290,7 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
     const open=data=>{
       if(seq.current!==version)return;
       progressRef.current=[];
+      sounds.begin();
       flowTrack(flowId,language,'round_start',{step:data.type,step_index:version},'round_start_'+version);
       setRound({...data,id:version});setPhase('round');
     };
@@ -316,10 +333,12 @@ export default function LearningFlow({language,studyEvents=[],initialStop=false,
     } catch(e) {if(seq.current===version){flowTrack(flowId,language,'error',{step:intended,step_index:version,outcome:'load'},'error_'+version);setError('Не удалось загрузить упражнение. '+e.message);setPhase('checkpoint');}}
     finally {if(seq.current===version)pending.current=false;}
   }
-  function endRound(wantsStop) {
+  function endRound(wantsStop,result) {
     const rows=progressRef.current.filter(e=>e.outcome!=='skipped');
     flowTrack(flowId,language,'round_end',{step:round.type,step_index:round.id,outcome:wantsStop?'stop':rows.length?'complete':'skip',answered:rows.length,correct:round.type==='phrase'?null:rows.filter(e=>e.correct||e.outcome==='target').length},'round_end_'+round.id);
-    if(wantsStop)stopReason.current='round';
+    if(wantsStop){sounds.cancel();stopReason.current='round';}
+    else if(rows.length)sounds.finish(result);
+    else sounds.cancel();
     setLast(round);setRound(null);
     setPhase(wantsStop?'summary':'checkpoint');
   }

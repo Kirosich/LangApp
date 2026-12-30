@@ -13,6 +13,8 @@ import GrammarMixQuiz from '../components/quiz/GrammarMixQuiz';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 import { celebrateBadge } from '../utils/confetti';
+import { playAnswerSound } from '../utils/uiSounds.mjs';
+import { useSessionSound } from '../hooks/useSessionSound';
 
 const TYPE_OPTIONS = [
   { value: 'choice', label: 'Выбор варианта' },
@@ -40,6 +42,7 @@ const LANG_LABEL_GEN = { kz: 'казахского', en: 'английского
 export default function Quiz() {
   const [searchParams] = useSearchParams();
   const { language } = useLanguage();
+  const sounds = useSessionSound(language);
 
   const [stage, setStage] = useState('settings'); // settings | playing | result
   const [themes, setThemes] = useState([]);
@@ -191,6 +194,7 @@ export default function Quiz() {
               includeBacklog: includeBacklog ? 'true' : '',
               direction: type === 'typing' ? typingDirection : ''
             });
+      sounds.begin();
       setQuizData(data);
       setStage('playing');
 
@@ -210,12 +214,15 @@ export default function Quiz() {
   }
 
   function progress(isCorrect) {
+    playAnswerSound(isCorrect);
     cardsReviewedRef.current += 1;
     if (isCorrect) correctCountRef.current += 1;
   }
 
   function finish(score, total) {
-    endActiveSession()?.then((result) => {
+    const ended = endActiveSession();
+    if (cardsReviewedRef.current > 0) sounds.finish(ended);
+    ended?.then((result) => {
       if (result?.newly_earned_badges?.length) celebrateBadge();
     });
     sessionTypeRef.current = null;
