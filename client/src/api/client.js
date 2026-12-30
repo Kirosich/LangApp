@@ -170,6 +170,8 @@ export const api = {
   getFriends: () => apiFetch('/api/friends'),
   setMyName: (name) => apiFetch('/api/friends/me', { method: 'PUT', body: JSON.stringify({ name }) }),
   updateMyProfile: (patch) => apiFetch('/api/friends/me', { method: 'PUT', body: JSON.stringify(patch) }),
+  getAppearance: () => apiFetch('/api/appearance'),
+  setAppearance: (accent) => apiFetch('/api/appearance', {method:'PUT',body:JSON.stringify({accent})}),
   getNotifications: () => apiFetch('/api/notifications'),
   getNotificationInbox: (full=true) => apiFetch('/api/notifications/inbox?limit='+(full?'50':'0')),
   readNotification: (id) => apiFetch('/api/notifications/read', {method:'POST',body:JSON.stringify({id})}),

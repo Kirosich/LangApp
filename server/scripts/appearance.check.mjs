@@ -1,0 +1,27 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import Database from 'better-sqlite3';
+import express from 'express';
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'appearance-'));
+process.env.DB_PATH=path.join(dir,'test.db');process.env.TELEGRAM_BOT_TOKEN='';
+const {primaryDb,runWithDb}=await import('../db/index.js');
+const {appearanceRouter}=await import('../routes/appearance.js');
+const a=new Database(':memory:'),b=new Database(':memory:');
+for(const d of [a,b])d.exec(`CREATE TABLE app_progress(app TEXT,doc TEXT,data_json TEXT,rev INTEGER DEFAULT 0,updated_at TEXT DEFAULT (datetime('now')),PRIMARY KEY(app,doc));`);
+const app=express();app.use(express.json());app.use((req,res,next)=>runWithDb(req.headers['x-user']==='b'?b:a,next));app.use('/appearance',appearanceRouter);
+let server,base;
+before(async()=>{await new Promise(r=>{server=app.listen(0,'127.0.0.1',r)});base='http://127.0.0.1:'+server.address().port+'/appearance';});
+after(async()=>{await new Promise(r=>server.close(r));a.close();b.close();primaryDb.close();fs.rmSync(dir,{recursive:true,force:true});});
+const call=async(user,body)=>{const r=await fetch(base,{headers:{'x-user':user,'content-type':'application/json'},...(body?{method:'PUT',body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
+test('appearance is allowlisted, private per account, independent of Guitarism data',async()=>{
+ a.prepare('INSERT INTO app_progress(app,doc,data_json) VALUES(?,?,?)').run('guitarism','main','{"example":1}');
+ assert.deepEqual((await call('a')).data,{accent:'indigo'});assert.deepEqual((await call('b')).data,{accent:'indigo'});
+ assert.deepEqual((await call('a',{accent:'rose',username:'b'})).data,{accent:'rose'});
+ assert.deepEqual((await call('a')).data,{accent:'rose'});assert.deepEqual((await call('b')).data,{accent:'indigo'});
+ assert.equal((await call('a',{accent:'url(evil)'})).status,400);assert.deepEqual((await call('a')).data,{accent:'rose'});
+ assert.deepEqual((await call('b',{accent:'mint'})).data,{accent:'mint'});assert.deepEqual((await call('a')).data,{accent:'rose'});
+ assert.equal(a.prepare("SELECT data_json FROM app_progress WHERE app='guitarism'").get().data_json,'{"example":1}');
+});

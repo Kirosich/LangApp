@@ -1,7 +1,17 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useAuth } from './AuthContext';
+import { api } from '../api/client';
 
 const ThemeContext = createContext(null);
 export const THEME_STORAGE_KEY = 'langapp_theme';
+export const ACCENT_PALETTES = {
+  indigo: {label:'Индиго',swatch:'#6366f1',dark:'#818cf8',light:'#4f46e5',primary:'#4f46e5'},
+  rose: {label:'Розовый',swatch:'#ec4899',dark:'#f472b6',light:'#be185d',primary:'#be185d'},
+  ocean: {label:'Океан',swatch:'#3b82f6',dark:'#60a5fa',light:'#1d4ed8',primary:'#1d4ed8'},
+  mint: {label:'Мята',swatch:'#14b8a6',dark:'#5eead4',light:'#0f766e',primary:'#0f766e'},
+  amber: {label:'Янтарный',swatch:'#f59e0b',dark:'#fbbf24',light:'#b45309',primary:'#b45309'},
+};
+const validAccent=value=>Object.hasOwn(ACCENT_PALETTES,value)?value:'indigo';
 
 // Dark stays the default (the app was dark-only until this was added).
 // The actual palette swap lives in index.css: light mode just overrides
@@ -9,6 +19,12 @@ export const THEME_STORAGE_KEY = 'langapp_theme';
 // existing neutral-* / accent classes don't need a dark: variant each.
 // index.html sets data-theme before first paint to avoid a dark flash.
 export function ThemeProvider({ children }) {
+  const {authed,authRevision}=useAuth();
+  const [accentState,setAccentState]=useState({value:'indigo',revision:-1});
+  const [accentBusy,setAccentBusy]=useState(false);
+  const [accentError,setAccentError]=useState('');
+  const generation=useRef(0);
+  const accent=authed&&accentState.revision===authRevision?accentState.value:'indigo';
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
@@ -26,11 +42,41 @@ export function ThemeProvider({ children }) {
     }
   }, [theme]);
 
+  // Account-scoped accent: never read/write an origin-wide accent cache.
+  // Ignore stale requests when a different account logs in during a fetch.
+  useEffect(()=>{
+    const request=++generation.current;
+    setAccentError('');
+    if(!authed){setAccentBusy(false);return;}
+    setAccentBusy(true);
+    api.getAppearance().then(result=>{
+      if(generation.current===request)setAccentState({value:validAccent(result?.accent),revision:authRevision});
+    }).catch(()=>{
+      if(generation.current===request)setAccentError('Не удалось загрузить оформление');
+    }).finally(()=>{if(generation.current===request)setAccentBusy(false);});
+    return()=>{generation.current++;};
+  },[authed,authRevision]);
+  useEffect(()=>{
+    document.documentElement.dataset.accent=accent;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',ACCENT_PALETTES[accent].primary);
+  },[accent]);
+  async function changeAccent(next){
+    if(!authed||accentBusy||!Object.hasOwn(ACCENT_PALETTES,next)||next===accent)return;
+    const request=++generation.current;
+    const previous=accent;
+    setAccentState({value:next,revision:authRevision});setAccentBusy(true);setAccentError('');
+    try{
+      const result=await api.setAppearance(next);
+      if(generation.current===request)setAccentState({value:validAccent(result?.accent),revision:authRevision});
+    }catch{
+      if(generation.current===request){setAccentState({value:previous,revision:authRevision});setAccentError('Не удалось сохранить оформление');}
+    }finally{if(generation.current===request)setAccentBusy(false);}
+  }
   function toggleTheme() {
     setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
   }
 
-  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ theme, toggleTheme, accent, changeAccent, accentBusy, accentError }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
@@ -65,5 +111,6 @@ export const CHART_COLORS = {
 };
 
 export function useChartColors() {
-  return CHART_COLORS[useTheme().theme];
+  const {theme,accent}=useTheme();
+  return {...CHART_COLORS[theme],accent:ACCENT_PALETTES[accent][theme]};
 }

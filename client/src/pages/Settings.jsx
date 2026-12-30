@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import BacklogWidget from '../components/progress/BacklogWidget';
 import { useLanguage } from '../context/LanguageContext';
 import SoundSettings from '../components/ui/SoundSettings';
+import AppearanceSettings from '../components/ui/AppearanceSettings';
 
 const LANGUAGE_LABEL = { kz: 'Казахский', en: 'English' };
 
@@ -80,6 +81,7 @@ export default function Settings() {
   return (
     <div className="px-5 pt-7 pb-6 max-w-lg mx-auto space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Настройки</h1>
+      <AppearanceSettings />
       <SoundSettings />
 
       <div className="space-y-3">

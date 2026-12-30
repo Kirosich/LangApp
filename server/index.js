@@ -35,6 +35,7 @@ import { roomsRouter } from './routes/rooms.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { placementRouter } from './routes/placement.js';
 import { appProgressRouter } from './routes/appProgress.js';
+import { appearanceRouter } from './routes/appearance.js';
 import { startTelegramBot } from './telegram/bot.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,6 +93,7 @@ app.use('/api/rooms', roomsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/placement', placementRouter);
 app.use('/api/apps', appProgressRouter);
+app.use('/api/appearance', appearanceRouter);
 
 // Separate self-contained learning apps the user built elsewhere, served as
 // plain static pages next to LangApp (no login, no shared data): e.g.

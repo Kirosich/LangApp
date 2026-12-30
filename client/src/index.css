@@ -81,3 +81,31 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .spark-reward-body, .spark-reward-rays, .spark-reward-flecks { animation: none; }
 }
+
+/* Account accent: re-map only the neutral canvas and indigo brand tokens.
+   Correct/incorrect/status colors stay semantic and unchanged. */
+:root[data-accent='rose'] {
+  --color-indigo-100:#fce7f3;--color-indigo-200:#fbcfe8;--color-indigo-300:#f9a8d4;--color-indigo-400:#f472b6;
+  --color-indigo-500:#db2777;--color-indigo-600:#be185d;--color-indigo-700:#9d174d;--color-indigo-800:#831843;--color-indigo-900:#500724;
+  --color-neutral-950:#171016;--color-neutral-900:#251b24;--color-neutral-800:#382834;
+}
+:root[data-accent='ocean'] {
+  --color-indigo-100:#dbeafe;--color-indigo-200:#bfdbfe;--color-indigo-300:#93c5fd;--color-indigo-400:#60a5fa;
+  --color-indigo-500:#2563eb;--color-indigo-600:#1d4ed8;--color-indigo-700:#1e40af;--color-indigo-800:#1e3a8a;--color-indigo-900:#172554;
+  --color-neutral-950:#101620;--color-neutral-900:#1a2331;--color-neutral-800:#29364a;
+}
+:root[data-accent='mint'] {
+  --color-indigo-100:#ccfbf1;--color-indigo-200:#99f6e4;--color-indigo-300:#5eead4;--color-indigo-400:#2dd4bf;
+  --color-indigo-500:#0f766e;--color-indigo-600:#115e59;--color-indigo-700:#134e4a;--color-indigo-800:#134e4a;--color-indigo-900:#042f2e;
+  --color-neutral-950:#101a19;--color-neutral-900:#1b2825;--color-neutral-800:#2b3b37;
+}
+:root[data-accent='amber'] {
+  --color-indigo-100:#fef3c7;--color-indigo-200:#fde68a;--color-indigo-300:#fcd34d;--color-indigo-400:#fbbf24;
+  --color-indigo-500:#b45309;--color-indigo-600:#92400e;--color-indigo-700:#78350f;--color-indigo-800:#78350f;--color-indigo-900:#451a03;
+  --color-neutral-950:#1b1610;--color-neutral-900:#282117;--color-neutral-800:#3a3020;
+}
+:root[data-theme='light'][data-accent='rose']{--color-indigo-300:#9d174d;--color-indigo-400:#be185d;--color-neutral-950:#fff5f9;--color-neutral-900:#fff;--color-neutral-800:#f4dbe6;}
+:root[data-theme='light'][data-accent='ocean']{--color-indigo-300:#1e40af;--color-indigo-400:#1d4ed8;--color-neutral-950:#f2f7ff;--color-neutral-900:#fff;--color-neutral-800:#dce8f8;}
+:root[data-theme='light'][data-accent='mint']{--color-indigo-300:#115e59;--color-indigo-400:#0f766e;--color-neutral-950:#f0faf7;--color-neutral-900:#fff;--color-neutral-800:#d6eee8;}
+:root[data-theme='light'][data-accent='amber']{--color-indigo-300:#92400e;--color-indigo-400:#b45309;--color-neutral-950:#fff9ef;--color-neutral-900:#fff;--color-neutral-800:#f2e5cc;}
+:root[data-accent]:not([data-accent='indigo']) body {background-color:var(--color-neutral-950);}
