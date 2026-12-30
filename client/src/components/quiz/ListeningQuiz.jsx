@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSpeech } from '../../hooks/useSpeech';
 import Button from '../ui/Button';
+import AnswerFeedback from './AnswerFeedback';
 
 // Same question shape as ChoiceQuiz (term + options), but the term is
 // heard, not read: it stays hidden until the question is answered, and
@@ -36,7 +37,7 @@ export default function ListeningQuiz({ questions, onFinish, onProgress }) {
   }
 
   function choose(option) {
-    if (selected) return;
+    if (selected !== null) return;
     setSelected(option);
     const correct = option === question.correct_answer;
     if (correct) setScore((s) => s + 1);
@@ -76,7 +77,7 @@ export default function ListeningQuiz({ questions, onFinish, onProgress }) {
         >
           🔊
         </button>
-        {selected && <div className="text-2xl font-semibold mt-1">{question.term}</div>}
+        {selected !== null && <div className="text-2xl font-semibold mt-1">{question.term}</div>}
       </div>
 
       <div className="grid grid-cols-1 gap-2">
@@ -84,19 +85,20 @@ export default function ListeningQuiz({ questions, onFinish, onProgress }) {
           const isCorrect = option === question.correct_answer;
           const isSelected = option === selected;
           let cls = 'border-neutral-800 bg-neutral-900 hover:bg-neutral-800';
-          if (selected) {
+          if (selected !== null) {
             if (isCorrect) cls = 'border-emerald-500 bg-emerald-500/20';
             else if (isSelected) cls = 'border-red-500 bg-red-500/20';
           }
           return (
-            <button key={option} onClick={() => choose(option)} className={`rounded-xl border px-4 py-3 text-left transition-colors ${cls}`}>
+            <button key={option} onClick={() => choose(option)} disabled={selected !== null} className={`rounded-xl border px-4 py-3 text-left transition-colors ${cls}`}>
               {option}
             </button>
           );
         })}
       </div>
 
-      {selected && (
+      <AnswerFeedback selected={selected} correctAnswer={question.correct_answer} />
+      {selected !== null && (
         <Button onClick={next} className="py-3 font-medium">
           {isLast ? 'Завершить' : 'Далее'}
         </Button>

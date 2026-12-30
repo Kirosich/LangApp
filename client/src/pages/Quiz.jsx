@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api, endSessionOnUnload } from '../api/client';
-import { HIDDEN_TIMEOUT_MS, idleSecondsSince } from '../hooks/useStudySession';
+import { api } from '../api/client';
+import { useStudySession } from '../hooks/useStudySession';
 import { useLanguage } from '../context/LanguageContext';
 import ChoiceQuiz from '../components/quiz/ChoiceQuiz';
 import TypingQuiz from '../components/quiz/TypingQuiz';
@@ -43,11 +43,23 @@ const LANG_LABEL_GEN = { kz: 'казахского', en: 'английского
 export default function Quiz() {
   const [searchParams] = useSearchParams();
   const { language } = useLanguage();
+  return <QuizBody key={language + ':' + searchParams.toString()} language={language} initialType={searchParams.get('type') || 'choice'} />;
+}
+
+function hasQuizContent(data) {
+  if (!data) return false;
+  if (data.type === 'table') return Boolean(data.paradigmType);
+  if (data.type === 'matching') return Boolean(data.rounds?.length);
+  if (data.type === 'grammar') return Boolean(data.drills?.length);
+  return Boolean(data.questions?.length);
+}
+
+function QuizBody({ language, initialType }) {
   const sounds = useSessionSound(language);
 
   const [stage, setStage] = useState('settings'); // settings | playing | result
   const [themes, setThemes] = useState([]);
-  const [type, setType] = useState(searchParams.get('type') || 'choice');
+  const [type, setType] = useState(initialType);
   const [theme, setTheme] = useState('');
   const [count, setCount] = useState(10);
   const [includeMastered, setIncludeMastered] = useState(false);
@@ -59,18 +71,22 @@ export default function Quiz() {
   const [grammarCategory, setGrammarCategory] = useState('');
   const [grammarOnlyRead, setGrammarOnlyRead] = useState(false);
   const [quizData, setQuizData] = useState(null);
+  const [roundSessionType, setRoundSessionType] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const sessionIdRef = useRef(null);
   const cardsReviewedRef = useRef(0);
-  const correctCountRef = useRef(0);
-  const sessionEndedRef = useRef(true);
-  const sessionTypeRef = useRef(null);
-  const sessionLanguageRef = useRef(null);
-  const hiddenTimerRef = useRef(null);
-  const hiddenAtRef = useRef(null);
+  const roundFinished = useRef(false);
+  const requestVersion = useRef(0);
+  const requestPending = useRef(false);
+  const { recordCard, endNow } = useStudySession(roundSessionType, language, {
+    enabled: stage === 'playing' && Boolean(roundSessionType) && hasQuizContent(quizData)
+  });
+
+  // A changed language or navigation unmounts this round. Ignore late quiz
+  // payloads rather than starting a session for a screen that no longer exists.
+  useEffect(() => () => { requestVersion.current += 1; }, []);
 
   useEffect(() => {
     setTheme('');
@@ -95,81 +111,11 @@ export default function Quiz() {
       .catch(() => {});
   }, [language]);
 
-  function endActiveSession(idleSeconds = 0) {
-    if (sessionEndedRef.current || !sessionIdRef.current) return null;
-    sessionEndedRef.current = true;
-    return api
-      .endSession(sessionIdRef.current, cardsReviewedRef.current, correctCountRef.current, idleSeconds)
-      .catch(() => null);
-  }
-
-  useEffect(() => {
-    function handlePageHide() {
-      clearHiddenTimer();
-      if (!sessionEndedRef.current && sessionIdRef.current) {
-        endSessionOnUnload(
-          sessionIdRef.current,
-          cardsReviewedRef.current,
-          correctCountRef.current,
-          idleSecondsSince(hiddenAtRef.current)
-        );
-        sessionEndedRef.current = true;
-      }
-    }
-
-    function clearHiddenTimer() {
-      if (hiddenTimerRef.current) {
-        clearTimeout(hiddenTimerRef.current);
-        hiddenTimerRef.current = null;
-      }
-    }
-
-    // Same fix as useStudySession: a session left running while the tab
-    // is hidden (phone locked, app backgrounded) otherwise counts that
-    // idle gap as quiz time, since minutes are a plain started_at/
-    // ended_at diff with no activity tracking on the server.
-    function handleVisibilityChange() {
-      if (document.hidden) {
-        clearHiddenTimer();
-        hiddenAtRef.current = Date.now();
-        hiddenTimerRef.current = setTimeout(
-          () => endActiveSession(idleSecondsSince(hiddenAtRef.current)),
-          HIDDEN_TIMEOUT_MS
-        );
-      } else {
-        clearHiddenTimer();
-        const hiddenAt = hiddenAtRef.current;
-        hiddenAtRef.current = null;
-        // Timer may never have fired (mobile freezes it in background).
-        if (hiddenAt && Date.now() - hiddenAt >= HIDDEN_TIMEOUT_MS) {
-          endActiveSession(idleSecondsSince(hiddenAt));
-        }
-        if (sessionEndedRef.current && sessionTypeRef.current) {
-          // Was away long enough to auto-close -- pick back up with a
-          // fresh session if the quiz is still in progress.
-          sessionEndedRef.current = false;
-          api
-            .startSession(sessionTypeRef.current, sessionLanguageRef.current)
-            .then((session) => {
-              sessionIdRef.current = session.id;
-            })
-            .catch(() => {});
-        }
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', handlePageHide);
-    return () => {
-      clearHiddenTimer();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', handlePageHide);
-      endActiveSession();
-    };
-  }, []);
-
   async function start(e) {
     e.preventDefault();
+    if (requestPending.current) return;
+    requestPending.current = true;
+    const version = ++requestVersion.current;
     setLoading(true);
     setError('');
     try {
@@ -195,39 +141,40 @@ export default function Quiz() {
               includeBacklog: includeBacklog ? 'true' : '',
               direction: type === 'typing' ? typingDirection : ''
             });
-      sounds.begin();
+      if (version !== requestVersion.current) return;
+      cardsReviewedRef.current = 0;
+      roundFinished.current = false;
+      if (hasQuizContent(data)) sounds.begin();
+      setRoundSessionType(type === 'typing' && typingDirection === 'ru_to_lang' ? 'quiz_typing_reverse' : SESSION_TYPE_FOR_QUIZ[type]);
       setQuizData(data);
       setStage('playing');
-
-      cardsReviewedRef.current = 0;
-      correctCountRef.current = 0;
-      sessionEndedRef.current = false;
-      sessionTypeRef.current =
-        type === 'typing' && typingDirection === 'ru_to_lang' ? 'quiz_typing_reverse' : SESSION_TYPE_FOR_QUIZ[type];
-      sessionLanguageRef.current = language;
-      const session = await api.startSession(sessionTypeRef.current, sessionLanguageRef.current);
-      sessionIdRef.current = session.id;
     } catch (e) {
-      setError(e.message);
+      if (version === requestVersion.current) setError(e.message);
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) {
+        requestPending.current = false;
+        setLoading(false);
+      }
     }
   }
 
   function progress(isCorrect) {
+    if (roundFinished.current) return;
     playAnswerSound(isCorrect);
     cardsReviewedRef.current += 1;
-    if (isCorrect) correctCountRef.current += 1;
+    recordCard(isCorrect);
   }
 
   function finish(score, total) {
-    const ended = endActiveSession();
-    if (cardsReviewedRef.current > 0) { sounds.finish(ended); celebrateSession(); }
-    ended?.then((result) => {
+    if (roundFinished.current) return;
+    roundFinished.current = true;
+    const ended = endNow();
+    const answered = cardsReviewedRef.current;
+    if (answered > 0) { sounds.finish(ended); celebrateSession(); }
+    ended.then((result) => {
       if (result?.newly_earned_badges?.length) celebrateBadge();
     });
-    sessionTypeRef.current = null;
-    setResult({ score, total });
+    setResult({ score, total, answered });
     setStage('result');
   }
 
@@ -243,7 +190,7 @@ export default function Quiz() {
       <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
         <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
         <div className="flex flex-col items-center gap-3 mt-12">
-          {cardsReviewedRef.current > 0 && <SparkReward />}
+          {result.answered > 0 && <SparkReward />}
           <div className="text-2xl font-semibold">Результат</div>
         <div className="text-4xl font-bold text-indigo-400">
           {result.score} / {total}

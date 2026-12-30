@@ -27,8 +27,11 @@ with sync_playwright() as pw:
  ctx.route(base+'/**',route);page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(base+'/settings');pink=page.get_by_role('button',name='Розовый',exact=True);pink.click();page.wait_for_function("document.documentElement.dataset.accent==='rose'");page.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--color-indigo-600').trim()==='#be185d'")
  assert preferences['alpha']=='rose';page.reload();page.wait_for_function("document.documentElement.dataset.accent==='rose'")
- if os.environ.get('APPEARANCE_SHOT'):page.screenshot(path=os.environ['APPEARANCE_SHOT'])
- page.get_by_role('button',name='Светлая тема').click();page.wait_for_function("document.documentElement.dataset.theme==='light'");assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--color-neutral-950').trim()")=='#fff5f9'
+ if os.environ.get('APPEARANCE_SHOT'):
+  page.wait_for_timeout(300);page.screenshot(path=os.environ['APPEARANCE_SHOT'])
+ page.get_by_role('button',name='Светлая тема').click();page.wait_for_function("document.documentElement.dataset.theme==='light'");assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--color-neutral-950').trim()")=='#ffe4f0'
+ if os.environ.get('APPEARANCE_LIGHT_SHOT'):
+  page.wait_for_timeout(300);page.screenshot(path=os.environ['APPEARANCE_LIGHT_SHOT'])
  page.get_by_role('button',name='Выйти',exact=True).click();page.wait_for_function("document.documentElement.dataset.accent==='indigo'")
  page.locator('input[autocomplete=username]').fill('beta');page.locator('input[type=password]').fill('demo');page.get_by_role('button',name='Войти',exact=True).click();page.wait_for_url(base+'/settings');page.goto(base+'/settings');page.get_by_role('button',name='Индиго',exact=True).wait_for();assert page.evaluate("document.documentElement.dataset.accent")=='indigo'
  page.get_by_role('button',name='Мята',exact=True).click();page.wait_for_function("document.documentElement.dataset.accent==='mint'");assert preferences=={'alpha':'rose','beta':'mint'}

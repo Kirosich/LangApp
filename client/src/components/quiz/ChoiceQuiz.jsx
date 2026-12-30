@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Button from '../ui/Button';
+import AnswerFeedback from './AnswerFeedback';
 
 export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
   const [index, setIndex] = useState(0);
@@ -10,7 +11,7 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
   const isLast = index === questions.length - 1;
 
   function choose(option) {
-    if (selected) return;
+    if (selected !== null) return;
     setSelected(option);
     const correct = option === question.correct_answer;
     if (correct) setScore((s) => s + 1);
@@ -42,7 +43,7 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
           const isCorrect = option === question.correct_answer;
           const isSelected = option === selected;
           let cls = 'border-neutral-800 bg-neutral-900 hover:bg-neutral-800';
-          if (selected) {
+          if (selected !== null) {
             if (isCorrect) cls = 'border-emerald-500 bg-emerald-500/20';
             else if (isSelected) cls = 'border-red-500 bg-red-500/20';
           }
@@ -50,6 +51,7 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
             <button
               key={option}
               onClick={() => choose(option)}
+              disabled={selected !== null}
               className={`rounded-xl border px-4 py-3 text-left transition-colors ${cls}`}
             >
               {option}
@@ -58,7 +60,8 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
         })}
       </div>
 
-      {selected && (
+      <AnswerFeedback selected={selected} correctAnswer={question.correct_answer} />
+      {selected !== null && (
         <Button onClick={next} className="py-3 font-medium">
           {isLast ? 'Завершить' : 'Далее'}
         </Button>

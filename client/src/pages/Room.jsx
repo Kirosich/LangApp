@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api, isTransientError } from '../api/client';
 import Breadcrumbs from '../components/Breadcrumbs';
 
 // Live duel room: both players see the same question at the same moment
-// (the server's clock runs the game, the page just polls it). 8 s per
-// question, then the answer is shown; 1 point for a correct answer, +1 for
+// (the server's clock runs the game, the page just polls it). up to 8 s per
+// question, then reveal immediately when both answered (or time ran out); 1 point for a correct answer, +1 for
 // the faster of two correct ones.
 export default function Room() {
   const { id } = useParams();
@@ -14,21 +14,35 @@ export default function Room() {
   const [reconnecting, setReconnecting] = useState(false);
   const [picked, setPicked] = useState({}); // q -> choice, shown instantly before the poll confirms
   const [shared, setShared] = useState(false);
-  const skew = useRef(0);
+  const activeRoom=useRef(id);
   const navigate = useNavigate();
   const [, tick] = useState(0);
 
+  const applyServerState=useCallback((s)=>{
+    if(!s||String(s.id)!==String(activeRoom.current))return;
+    const received=Date.now();
+    setState(previous=>{
+      if(previous&&String(previous.id)===String(s.id)){
+        if(s.server_now<previous.server_now)return previous;
+        const rank=x=>x.phase==='done'?Infinity:x.phase==='waiting'?-2:x.phase==='countdown'?-1:(x.q??0)*2+Number(x.phase==='reveal');
+        if(s.server_now===previous.server_now&&rank(s)<rank(previous))return previous;
+      }
+      return {...s,received};
+    });
+  },[]);
+
   useEffect(() => {
-    let stop = false;
+    activeRoom.current=id;
+    let stop = false,polling=false;
     setState(null);
     setPicked({});
     async function poll() {
+      if(stop||polling)return;
+      polling=true;
       try {
         const s = await api.getRoom(id);
-        skew.current = s.server_now - Date.now();
-        s.received = Date.now();
         if (!stop) {
-          setState(s);
+          applyServerState(s);
           setReconnecting(false);
         }
       } catch (e) {
@@ -37,25 +51,31 @@ export default function Room() {
         if (stop) return;
         if (isTransientError(e)) setReconnecting(true);
         else setError(e.message);
-      }
+      }finally{polling=false;}
     }
     poll();
     const t = setInterval(poll, 700);
     const r = setInterval(() => tick((x) => x + 1), 100); // smooth countdown between polls
     return () => {
       stop = true;
+      if(activeRoom.current===id)activeRoom.current=null;
       clearInterval(t);
       clearInterval(r);
     };
-  }, [id]);
+  }, [id,applyServerState]);
 
   async function answer(q, choice) {
     if (picked[q] !== undefined || state?.my_choice !== null) return;
     setPicked((p) => ({ ...p, [q]: choice }));
     // One more try if the answer didn't get through (the server refuses it
     // anyway once the question has closed).
-    api.answerRoom(id, q, choice).catch((e) => {
-      if (isTransientError(e)) setTimeout(() => api.answerRoom(id, q, choice).catch(() => {}), 400);
+    const submit=()=>api.answerRoom(id,q,choice).then(result=>{
+      // The second answer returns the reveal immediately, without waiting
+      // for the next poll. Older in-flight polls cannot roll it back.
+      if(activeRoom.current===id&&result?.state)applyServerState(result.state);
+    });
+    submit().catch(e=>{
+      if(isTransientError(e))setTimeout(()=>{if(activeRoom.current===id)submit().catch(()=>{});},400);
     });
   }
 

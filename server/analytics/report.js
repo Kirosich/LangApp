@@ -35,7 +35,7 @@ export function collectReportData(db,consent,from,to){
  return {sessions,writing,reviews,context,phrases,focus,events,consentFrom:consent.consent_at};
 }
 function learningBlank(){return {review_attempts:0,unclassified_legacy:0,recognize:{attempts:0,good_or_easy:0},recall_without_hint:{attempts:0,good_or_easy:0},recall_with_hint:{attempts:0,good_or_easy:0},context:{target:0,alternate:0,other:0,skipped:0},phrases_written_ungraded:0,writing_entries:0,grammar_first:focusBlank(),grammar_recheck:focusBlank()};}
-function flowBlank(){return {entries:0,study_entries:0,study_completed_nonempty:0,study_empty:0,study_stopped:0,continued_after_study:0,any_round_started:0,any_round_answered:0,explicit_exit:0,no_exit_observed:0,recent_open:0,source:{},stop_reasons:{},steps:{}};}
+function flowBlank(){return {entries:0,study_entries:0,study_completed_nonempty:0,study_empty:0,study_stopped:0,continued_after_study:0,answered_after_nonempty_study:0,any_round_started:0,any_round_answered:0,explicit_exit:0,no_exit_observed:0,recent_open:0,source:{},stop_reasons:{},steps:{}};}
 function stepBlank(){return {offers:0,continues:0,starts:0,completed:0,stopped:0,skipped:0,started_without_end_observed:0,exit_at_offer:0,decision_samples:0,decision_seconds_sum:0,unavailable:0,errors:0,answered:0,graded:0,correct:0};}
 function focusResult(dst,value){if(!value)return;try{const parsed=JSON.parse(value);if(Number.isInteger(parsed.correct)&&Number.isInteger(parsed.total)&&parsed.total>=parsed.correct&&parsed.correct>=0){dst.rounds++;dst.correct+=parsed.correct;dst.total+=parsed.total;}}catch{}}
 export function summarizeCohort(data,from,to,now=new Date().toISOString().slice(0,19).replace('T',' ')){
@@ -86,11 +86,15 @@ export function summarizeCohort(data,from,to,now=new Date().toISOString().slice(
    const exit=resultRows.find(r=>r.event_type==='flow_stop');
    const starts=resultRows.filter(r=>r.event_type==='round_start');
    const ends=resultRows.filter(r=>r.event_type==='round_end');
+   // Match round identity, not event arrival order (analytics is best effort).
+   // A start without its result is not evidence that a learner answered.
+   const answeredRound=ends.some(r=>r.answered>0&&r.language===entry.language&&
+    starts.some(x=>x.language===r.language&&x.step===r.step&&x.step_index===r.step_index));
    const mature=Date.parse(now.replace(' ','T')+'Z')-Date.parse(entry.created_at.replace(' ','T')+'Z')>=1800000;
    for(const f of [out.flow,out.languages[entry.language]?.flow].filter(Boolean)){
     f.entries++;bump(f.source,entry.surface);
     if(studyEntry)f.study_entries++;
-    if(core?.outcome==='complete'&&core.answered>0){f.study_completed_nonempty++;if(starts.length)f.continued_after_study++;}
+    if(studyEntry&&core?.language===entry.language&&core.outcome==='complete'&&core.answered>0){f.study_completed_nonempty++;if(starts.length)f.continued_after_study++;if(answeredRound)f.answered_after_nonempty_study++;}
     if(core?.outcome==='empty')f.study_empty++;
     if(core?.outcome==='stop')f.study_stopped++;
     if(starts.length)f.any_round_started++;
@@ -121,6 +125,7 @@ export function summarizeCohort(data,from,to,now=new Date().toISOString().slice(
  const roundMinutes=b=>{b.minutes=Math.round(b.minutes*10)/10;};roundMinutes(out.sessions);Object.values(out.session_types).forEach(roundMinutes);Object.values(out.languages).forEach(x=>roundMinutes(x.sessions));
  for(const f of [out.flow,...Object.values(out.languages).map(x=>x.flow)]){
   f.continuation_after_nonempty_study=ratio(f.continued_after_study,f.study_completed_nonempty);
+  f.answered_continuation_after_nonempty_study=ratio(f.answered_after_nonempty_study,f.study_completed_nonempty);
   for(const b of Object.values(f.steps))b.mean_decision_seconds=b.decision_samples?Math.round(b.decision_seconds_sum/b.decision_samples*10)/10:null;
  }
  return out;

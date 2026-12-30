@@ -1,12 +1,10 @@
 import { primaryDb } from '../db/index.js';
+import { ROUND, roomTimeline } from './timing.js';
+export { COUNTDOWN,ROUND,REVEAL,TIMING_VERSION,roomPhase } from './timing.js';
 
 // Live duel timing and scoring, shared by the room itself
 // (server/routes/rooms.js) and by settling finished rooms into
 // duel_outcomes for profiles (server/routes/friends.js).
-export const COUNTDOWN = 3500;
-export const ROUND = 8000;
-export const REVEAL = 2500;
-const SLOT = ROUND + REVEAL;
 
 export function answersOf(roomId) {
   return primaryDb.prepare('SELECT username, q, choice, at_ms FROM live_answers WHERE room_id = ?').all(roomId);
@@ -27,8 +25,9 @@ export function score(r, questions, answers, upTo) {
   return { pts, perQ };
 }
 
-export function roomEndMs(r) {
-  return r.start_ms + JSON.parse(r.questions_json).length * SLOT;
+export function roomEndMs(r,answers=answersOf(r.id)) {
+  const timeline=roomTimeline(r,JSON.parse(r.questions_json),answers);
+  return timeline.at(-1)?.end??r.start_ms;
 }
 
 const insert = primaryDb.prepare(
@@ -40,9 +39,11 @@ const insert = primaryDb.prepare(
 // long a player took to answer, summed over questions; an unanswered
 // question counts the full ROUND. More points wins, then less time.
 export function settleRoom(r) {
-  if (r.start_ms === null || Date.now() < roomEndMs(r)) return;
+  if (r.start_ms === null || Date.now()<r.start_ms) return;
   const questions = JSON.parse(r.questions_json);
   const answers = answersOf(r.id);
+  const timeline=roomTimeline(r,questions,answers);
+  if(Date.now()<(timeline.at(-1)?.end??r.start_ms))return;
   // Started but nobody answered anything: both walked away, not a game.
   if (answers.length === 0) return;
   const { pts } = score(r, questions, answers, questions.length);
@@ -52,7 +53,7 @@ export function settleRoom(r) {
     let ms = 0;
     for (let q = 0; q < questions.length; q++) {
       const a = mine.find((x) => x.q === q);
-      ms += a ? Math.min(ROUND, Math.max(0, a.at_ms - (r.start_ms + q * SLOT))) : ROUND;
+      ms += a ? Math.min(ROUND, Math.max(0, a.at_ms - timeline[q].start)) : ROUND;
     }
     return { points: pts[u], correct, ms };
   };

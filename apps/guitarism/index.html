@@ -568,14 +568,24 @@ var ACH=[
  {id:'a14',i:'⚡',t:'Скорость 100',d:'Выполнить «Хроматика на 100»',f:function(s){return st('t-sp1')==='done';}}
 ];
 /* ---------- состояние ---------- */
-var LS='gitarism-v1',DIRTY=LS+'-dirty';
-/* Логин LangApp, сохранённый этим же сайтом: с ним прогресс синхронизируется
-   через /api/apps/guitarism/progress, без него живёт только в localStorage. */
-var CREDS=null;try{CREDS=localStorage.getItem('langapp_credentials');}catch(e){}
-/* dirty — есть локальные правки, которых сервер ещё не подтвердил. Нет флага
-   вовсе (данные до синхронизации) — тоже считаем неотправленными: при первой
-   загрузке они сольются с серверной копией, а не затрутся ею. */
-var dirty=false,seq=0;try{dirty=localStorage.getItem(LS+'-dirty')!=='0';}catch(e){}
+/* Локальный прогресс принадлежит конкретному логину, а не всему браузеру.
+   Старый ключ не имеет владельца и никогда не переносится автоматически. */
+var LEGACY_LS='gitarism-v1';
+function currentCredentials(){try{return localStorage.getItem('langapp_credentials');}catch(e){return null;}}
+var CREDS=currentCredentials();
+function accountScope(credentials){
+ if(!credentials)return 'guest';
+ try{var username=atob(credentials).split(':')[0];return username?'account:'+encodeURIComponent(username):'invalid';}catch(e){return 'invalid';}
+}
+var LS='gitarism-v2:'+accountScope(CREDS),DIRTY=LS+'-dirty';
+var accountChanged=false,legacyOffered=false;
+function sameAccount(){
+ if(currentCredentials()===CREDS)return true;
+ if(!accountChanged){accountChanged=true;clearTimeout(saveTimer);location.reload();}
+ return false;
+}
+/* An empty account cache is clean: fetch its own server state first. */
+var dirty=false,seq=0;try{dirty=!!localStorage.getItem(LS)&&localStorage.getItem(DIRTY)!=='0';}catch(e){}
 /* ts — время последнего изменения по ключам ('s:<id>' статус, 'n:<id>' заметка,
    'daily'), чтобы при слиянии копий с двух устройств побеждала более свежая. */
 function norm(o){o=o&&typeof o==='object'?o:{};var d=o.daily&&typeof o.daily==='object'?o.daily:{};
@@ -586,7 +596,7 @@ var state=norm(null);
 try{var raw=lsGet(LS);if(raw)state=norm(JSON.parse(raw));}catch(e){}
 var saveTimer=null,saveInfo='';
 function touch(k){state.ts[k]=Date.now();}
-function save(){seq++;dirty=true;lsSet(LS,JSON.stringify(state));lsSet(DIRTY,'1');
+function save(){if(!sameAccount())return;seq++;dirty=true;lsSet(LS,JSON.stringify(state));lsSet(DIRTY,'1');
  if(!CREDS){setSave('Сохранено только в этом браузере');return;}
  clearTimeout(saveTimer);saveTimer=setTimeout(function(){sync(false);},600);}
 function setSave(t){saveInfo=t;var el=document.getElementById('saveinfo');if(el)el.textContent=t;}
@@ -945,24 +955,42 @@ function techPlay(kind){var c=M.ctx,t=c.currentTime+0.1,s,i;function R(x){return
    время AudioContext — точное). Темп читается на лету, его можно менять во время игры. */
 var MMODES=[['all','Каждая доля'],['24','Щелчок на 2 и 4'],['swing','Свинг-восьмые'],['eighth','Ровные восьмые']];
 var metroMode=lsGet('gitarism-metro')||'all',metroBpm={};
-var M={ctx:null,on:false,next:0,beat:0,timer:null,bpm:70,wake:null};
+var M={ctx:null,on:false,next:0,beat:0,timer:null,bpm:70,wake:null,wakePending:null,run:0,clicks:new Set(),flashes:new Set()};
 function actx(){if(!M.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;M.ctx=new C();M.out=M.ctx.createDynamicsCompressor();M.out.connect(M.ctx.destination);}if(M.ctx.state==='suspended')M.ctx.resume();return M.ctx;}
 function click(t,acc,soft){var c=M.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:soft?880:1320;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(soft?0.3:acc?1:0.7,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.06);return o;}
-function flash(b,t){setTimeout(function(){var el=document.getElementById('beats');if(!el||!M.on)return;
- Array.prototype.forEach.call(el.children,function(x,i){x.className=i===b?(b===0?'on acc':'on'):'';});},Math.max(0,(t-M.ctx.currentTime)*1000));}
-function tick(){var c=M.ctx;while(M.next<c.currentTime+0.12){var spb=60/M.bpm,b=M.beat%4,t=M.next;
-  if(metroMode==='24'){if(b%2===1)click(t,false);}
-  else{click(t,b===0);if(metroMode==='swing')click(t+spb*2/3,false,true);else if(metroMode==='eighth')click(t+spb/2,false,true);}
+/* Only metronome-owned sounds and timers are cancelled here; lesson audio
+   uses the same click() helper but belongs to its own playback lifecycle. */
+function metroClick(t,acc,soft){var o=click(t,acc,soft);M.clicks.add(o);o.addEventListener('ended',function(){M.clicks.delete(o);},{once:true});}
+function flash(b,t){var run=M.run,id=setTimeout(function(){M.flashes.delete(id);var el=document.getElementById('beats');if(!el||!M.on||run!==M.run)return;
+ Array.prototype.forEach.call(el.children,function(x,i){x.className=i===b?(b===0?'on acc':'on'):'';});},Math.max(0,(t-M.ctx.currentTime)*1000));M.flashes.add(id);}
+function tick(){if(!M.on)return;var c=M.ctx,now=c.currentTime,spb=60/M.bpm;
+ /* A mobile browser can suspend JS while the audio clock keeps moving.
+    Skip expired beats (including their subdivisions), not a burst of clicks. */
+ if(M.next<now){var missed=Math.ceil((now-M.next)/spb);M.next+=missed*spb;M.beat+=missed;}
+ while(M.next<now+0.12){var b=M.beat%4,t=M.next;
+  if(metroMode==='24'){if(b%2===1)metroClick(t,false);}
+  else{metroClick(t,b===0);if(metroMode==='swing')metroClick(t+spb*2/3,false,true);else if(metroMode==='eighth')metroClick(t+spb/2,false,true);}
   flash(b,t);M.beat++;M.next+=spb;}}
-function wake(on){try{if(on&&navigator.wakeLock&&!M.wake)navigator.wakeLock.request('screen').then(function(w){M.wake=w;w.addEventListener('release',function(){M.wake=null;});}).catch(function(){});
- else if(!on&&M.wake){M.wake.release();M.wake=null;}}catch(e){}}
-function metro(on){if(on){if(!actx())return setSave('Браузер не поддерживает звук');var v=parseInt((document.getElementById('bpmin')||{}).value,10);if(v>=30&&v<=260)M.bpm=v;
-  M.on=true;M.beat=0;M.next=M.ctx.currentTime+0.06;clearInterval(M.timer);M.timer=setInterval(tick,25);tick();wake(true);}
- else{M.on=false;clearInterval(M.timer);wake(false);var el=document.getElementById('beats');if(el)Array.prototype.forEach.call(el.children,function(x){x.className='';});}
+function releaseWake(w){if(w)try{Promise.resolve(w.release()).catch(function(){});}catch(e){}}
+function wake(on){try{
+ if(!on){M.wakePending=null;var old=M.wake;M.wake=null;releaseWake(old);return;}
+ if(!navigator.wakeLock||M.wake||M.wakePending)return;
+ var request={},run=M.run;M.wakePending=request;
+ navigator.wakeLock.request('screen').then(function(w){
+  if(M.wakePending===request)M.wakePending=null;
+  if(!M.on||run!==M.run||document.visibilityState!=='visible'){releaseWake(w);return;}
+  M.wake=w;w.addEventListener('release',function(){if(M.wake===w)M.wake=null;});
+ }).catch(function(){if(M.wakePending===request)M.wakePending=null;});
+ }catch(e){M.wakePending=null;}}
+function metro(on){if(on){if(!actx())return setSave('Браузер не поддерживает звук');if(M.on)metro(false);var v=parseInt((document.getElementById('bpmin')||{}).value,10);if(v>=30&&v<=260)M.bpm=v;
+  M.run++;M.on=true;M.beat=0;M.next=M.ctx.currentTime+0.06;M.timer=setInterval(tick,25);tick();wake(true);}
+ else{M.run++;M.on=false;clearInterval(M.timer);M.timer=null;M.flashes.forEach(clearTimeout);M.flashes.clear();M.clicks.forEach(function(o){try{o.stop();}catch(e){}});M.clicks.clear();wake(false);var el=document.getElementById('beats');if(el)Array.prototype.forEach.call(el.children,function(x){x.className='';});}
  var bt=document.getElementById('mbtn');if(bt)bt.textContent=M.on?'■ Стоп':'▶ Старт';}
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&M.on)wake(true);});
+/* Stop rather than unexpectedly resume an audible practice aid on return. */
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'&&M.on)metro(false);});
+window.addEventListener('pagehide',function(){if(M.on)metro(false);});
 /* ---------- звук нот ---------- */
 /* Щипок струны синтезом Карплуса — Стронга: шум в кольцевом буфере длиной в период
    ноты, на каждом проходе усредняется соседними отсчётами и затухает. */
@@ -1192,12 +1220,13 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawEdges);
 var SYNC='/api/apps/guitarism/progress/main';
 var rev=null,busy=false,again=false,againPull=false;
 function api(method,body,keep){
+ if(!sameAccount())return Promise.reject({status:401});
  var h={'Authorization':'Basic '+CREDS};var payload=body?JSON.stringify(body):undefined;if(body)h['Content-Type']='application/json';
  return fetch(SYNC,{method:method,headers:h,body:payload,cache:'no-store',keepalive:!!keep&&payload.length<60000})
-  .then(function(r){return r.json().catch(function(){return{};}).then(function(j){j.status=r.status;return j;});});}
+  .then(function(r){if(!sameAccount())throw {status:401};return r.json().catch(function(){return{};}).then(function(j){if(!sameAccount())throw {status:401};j.status=r.status;return j;});});}
 /* Серверная копия: без локальных правок просто берём её, с правками — сливаем. */
 function adopt(j){rev=j.rev||0;
- if(!j.data){dirty=true;return;}
+ if(!j.data){dirty=true;offerLegacy(true);return;}
  var next=dirty?mergeStates(j.data,state):norm(j.data);
  if(JSON.stringify(next)!==JSON.stringify(state)){state=next;lsSet(LS,JSON.stringify(state));render();}}
 function push(n,keep){if(!dirty)return;var mine=seq;
@@ -1205,7 +1234,7 @@ function push(n,keep){if(!dirty)return;var mine=seq;
   if(j.status===200){rev=j.rev;if(seq===mine){dirty=false;lsSet(DIRTY,'0');}return;}
   if(j.status===409&&n>0){adopt(j);return push(n-1,keep);}
   throw j;});}
-function sync(pull,keep){if(!CREDS)return;
+function sync(pull,keep){if(!sameAccount()||!CREDS)return;
  if(busy){again=true;againPull=againPull||pull;return;}
  busy=true;clearTimeout(saveTimer);
  var p=(pull||rev===null)?api('GET').then(function(j){if(j.status===200||j.status===404)adopt(j);else throw j;}):Promise.resolve();
@@ -1213,10 +1242,26 @@ function sync(pull,keep){if(!CREDS)return;
   .then(function(){setSave(dirty?'Сохранено в этом браузере, отправлю на сервер позже':'Сохранено');},
    function(j){setSave(j&&j.status===401?'Не синхронизировано: войди в LangApp заново':'Нет связи с сервером — сохранено в этом браузере');})
   .then(function(){busy=false;if(again){var pp=againPull;again=againPull=false;sync(pp);}});}
-if(CREDS){setSave('Синхронизация…');sync(true);
+function offerLegacy(serverEmpty){
+ if(!CREDS||legacyOffered||lsGet(LS+'-legacy-imported')==='1'||!lsGet(LEGACY_LS))return;
+ if(!serverEmpty&&lsGet(LEGACY_LS+'-dirty')==='0')return;
+ legacyOffered=true;
+ var bar=document.createElement('div');bar.className='nosyncbar';bar.setAttribute('role','status');
+ var msg=document.createElement('p');msg.textContent='В браузере есть прежние локальные данные Guitarism. Импортируй их только если они принадлежат тебе.';bar.appendChild(msg);
+ var accept=document.createElement('button');accept.type='button';accept.className='btn mini';accept.textContent='Импортировать мой прогресс';
+ var later=document.createElement('button');later.type='button';later.className='btn ghost mini';later.textContent='Не сейчас';later.style.marginLeft='8px';
+ accept.addEventListener('click',function(){
+  if(!sameAccount()||!confirm('Подтверждаешь, что прежние локальные заметки и прогресс принадлежат твоему аккаунту?'))return;
+  try{var old=norm(JSON.parse(lsGet(LEGACY_LS)));state=mergeStates(state,old);lsSet(LS+'-legacy-imported','1');bar.remove();save();render();}
+  catch(e){msg.textContent='Старые данные не удалось прочитать. Они оставлены без изменений.';}
+ });
+ later.addEventListener('click',function(){bar.remove();});bar.appendChild(accept);bar.appendChild(later);document.body.appendChild(bar);
+}
+window.addEventListener('storage',function(e){if(e.key==='langapp_credentials'||e.key===null)sameAccount();});
+if(CREDS){setSave('Синхронизация…');offerLegacy(false);sync(true);
  /* Вкладку снова открыли (или телефон достал её из фона) — сначала свежая копия с сервера. */
- document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')sync(true);else if(dirty)sync(false,true);});
- window.addEventListener('pageshow',function(ev){if(ev.persisted)sync(true);});
+ document.addEventListener('visibilitychange',function(){if(!sameAccount())return;if(document.visibilityState==='visible')sync(true);else if(dirty)sync(false,true);});
+ window.addEventListener('pageshow',function(ev){if(ev.persisted&&sameAccount())sync(true);});
 }else{
  document.body.classList.add('nosync');
  var bar=document.createElement('div');bar.className='nosyncbar';

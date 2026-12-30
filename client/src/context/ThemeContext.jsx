@@ -112,5 +112,8 @@ export const CHART_COLORS = {
 
 export function useChartColors() {
   const {theme,accent}=useTheme();
-  return {...CHART_COLORS[theme],accent:ACCENT_PALETTES[accent][theme]};
+  const rose = accent==='rose' ? (theme==='light'
+    ? {grid:'#efb8d5',axis:'#d89bbd',tick:'#783456',tooltipBg:'#fff2f8',tooltipBorder:'#efb8d5',tooltipText:'#351225',track:'#efb8d5'}
+    : {grid:'#5b2949',axis:'#7b3f64',tick:'#deb0cb',tooltipBg:'#36182f',tooltipBorder:'#693657',tooltipText:'#fff0f8',track:'#5b2949'}) : {};
+  return {...CHART_COLORS[theme],...rose,accent:ACCENT_PALETTES[accent][theme]};
 }

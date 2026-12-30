@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import {runMigrations} from '../db/migrate.js';
 import {validateEvent,recordProductEvent,setAnalyticsPreference,analyticsPreference} from '../analytics/events.js';
-import {getConsent,collectReportData,reportWindow} from '../analytics/report.js';
+import {getConsent,collectReportData,reportWindow,summarizeCohort} from '../analytics/report.js';
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'product-route-'));
 process.env.DB_PATH=path.join(dir,'primary.db');
 const {primaryDb,runWithDb}=await import('../db/index.js');
@@ -65,6 +65,7 @@ test('report counts actual continuation, explicit exits, knowledge evidence and 
  const data=collectReportData(db,getConsent(db,true),'2026-12-23','2026-12-30');
  const report=reportWindow([data],'2026-12-23','2026-12-30','2026-12-30 12:00:00').current;
  assert.equal(report.flow.entries,2);assert.equal(report.flow.study_completed_nonempty,1);assert.equal(report.flow.continued_after_study,1);
+ assert.deepEqual(report.flow.answered_continuation_after_nonempty_study,{numerator:1,denominator:1,rate:100});
  assert.equal(report.flow.explicit_exit,1);assert.equal(report.flow.no_exit_observed,1);
  assert.equal(report.flow.steps.phrase.exit_at_offer,1);assert.equal(report.flow.steps.choice.started_without_end_observed,1);
  assert.equal(report.flow.steps.typing.correct,2);
@@ -98,4 +99,30 @@ test('real route uses only the authenticated user DB; cloning removes analytics 
   assert.equal(clone.prepare('SELECT COUNT(*) AS n FROM product_events').get().n,0);
   assert.equal(clone.prepare('SELECT COUNT(*) AS n FROM product_analytics_settings').get().n,0);clone.close();
  }finally{await new Promise(r=>server.close(r));friend.close();}
+});
+
+test('answered continuation distinguishes actual rounds from starts, missing/mismatched ends and quick quiz',()=>{
+ const row=(id,kind,fields={})=>({flow_id:id,event_type:kind,language:'en',surface:null,step:null,step_index:null,answered:null,correct:null,outcome:null,created_at:'2026-12-25 12:00:00',...fields});
+ const entry=(id,lang='en')=>[row(id,'flow_start',{surface:'home_study',language:lang}),row(id,'study_done',{outcome:'complete',answered:4,language:lang})];
+ const start=(id,index=1,lang='en')=>row(id,'round_start',{step:'choice',step_index:index,language:lang});
+ const end=(id,index=1,n=2,lang='en')=>row(id,'round_end',{step:'choice',step_index:index,outcome:'stop',answered:n,correct:0,language:lang});
+ const rows=[
+  ...entry('yes'),end('yes'),start('yes'), // ordering of received events is immaterial
+  ...entry('start-only'),start('start-only'),
+  ...entry('zero'),start('zero'),end('zero',1,0),
+  ...entry('mismatch'),start('mismatch'),end('mismatch',2),
+  ...entry('orphan'),end('orphan'),
+  ...entry('lang','kz'),start('lang',1,'kz'),end('lang',1,2,'en'),
+  ...entry('yes-kz','kz'),start('yes-kz',1,'kz'),end('yes-kz',1,1,'kz'),
+  row('quick','flow_start',{surface:'quick_quiz'}),start('quick'),end('quick'),
+  row('empty','flow_start',{surface:'home_study'}),row('empty','study_done',{outcome:'empty',answered:0}),start('empty'),end('empty')
+ ];
+ const result=summarizeCohort([{sessions:[],writing:[],reviews:[],context:[],phrases:[],focus:[],events:rows}],'2026-12-23','2026-12-30','2026-12-30 12:00:00');
+ assert.deepEqual(result.flow.continuation_after_nonempty_study,{numerator:6,denominator:7,rate:85.7});
+ assert.deepEqual(result.flow.answered_continuation_after_nonempty_study,{numerator:2,denominator:7,rate:28.6});
+ assert.deepEqual(result.languages.en.flow.answered_continuation_after_nonempty_study,{numerator:1,denominator:5,rate:20});
+ assert.deepEqual(result.languages.kz.flow.answered_continuation_after_nonempty_study,{numerator:1,denominator:2,rate:50});
+ assert.equal(result.flow.steps.choice.started_without_end_observed,2);
+ const none=summarizeCohort([],'2026-12-23','2026-12-30');
+ assert.deepEqual(none.flow.answered_continuation_after_nonempty_study,{numerator:0,denominator:0,rate:null});
 });

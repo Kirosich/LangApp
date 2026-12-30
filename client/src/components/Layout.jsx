@@ -73,8 +73,8 @@ export default function Layout() {
   const showLanguageSelect = languageOptions.length > 1;
 
   return (
-    <div className="h-dvh flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden">
-      <header className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/95 backdrop-blur z-10">
+    <div className="langapp-shell h-dvh flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden">
+      <header className="langapp-header shrink-0 flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/95 backdrop-blur z-10">
         <span className="text-lg font-bold tracking-tight">Langapp</span>
         <div className="flex items-center gap-2 sm:gap-3">
           <LiveNotifications />
@@ -108,12 +108,12 @@ export default function Layout() {
       )}
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
-        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+        <main className="langapp-main flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
           <Outlet />
         </main>
 
         <nav
-          className="shrink-0 flex bg-neutral-900 border-t border-neutral-800 lg:order-first lg:flex-col lg:gap-1 lg:w-56 lg:p-3 lg:border-t-0 lg:border-r"
+          className="langapp-nav shrink-0 flex bg-neutral-900 border-t border-neutral-800 lg:order-first lg:flex-col lg:gap-1 lg:w-56 lg:p-3 lg:border-t-0 lg:border-r"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           {NAV_ITEMS.map((item) => (

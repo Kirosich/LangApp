@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { api, endSessionOnUnload } from '../api/client';
+import { api, endSessionOnUnload, getStoredCredentials } from '../api/client';
 
 // How long the tab can stay hidden (phone locked, app backgrounded,
 // switched away) before we stop counting it as active study time. Below
@@ -31,12 +31,15 @@ export function useStudySession(sessionType, language, { enabled = true } = {}) 
     if (!session || session.ended) return Promise.resolve(null);
     session.ended = true;
     const { count, correct } = session;
+    // Session IDs are local to each account's database. Never complete one
+    // account's pending session using the credentials of the next login.
+    if (!session.credentials || getStoredCredentials() !== session.credentials) return Promise.resolve(null);
     if (unload && session.id) {
       endSessionOnUnload(session.id, count, correct, idleSeconds);
       return Promise.resolve(null);
     }
     return (session.id ? Promise.resolve(session.id) : session.promise)
-      .then(id => id ? api.endSession(id, count, correct, idleSeconds) : null)
+      .then(id => id && getStoredCredentials() === session.credentials ? api.endSession(id, count, correct, idleSeconds) : null)
       .catch(() => null);
   }
 
@@ -44,9 +47,11 @@ export function useStudySession(sessionType, language, { enabled = true } = {}) 
     if (!enabled) return;
     finishedRef.current = false;
     hiddenAtRef.current = null;
+    const credentials = getStoredCredentials();
 
     function startSession() {
-      const session = { id:null, count:0, correct:null, ended:false, promise:null };
+      if (!credentials || getStoredCredentials() !== credentials) return;
+      const session = { id:null, count:0, correct:null, ended:false, promise:null, credentials };
       currentRef.current = session;
       session.promise = api.startSession(sessionType,language).then(res => {
         session.id = res.id;
@@ -95,7 +100,7 @@ export function useStudySession(sessionType, language, { enabled = true } = {}) 
 
   function recordCard(isCorrect) {
     const session=currentRef.current;
-    if(!session||session.ended)return;
+    if(!session||session.ended||getStoredCredentials()!==session.credentials)return;
     session.count += 1;
     if (typeof isCorrect === 'boolean') session.correct=(session.correct??0)+(isCorrect?1:0);
   }
