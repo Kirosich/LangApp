@@ -25,6 +25,11 @@ import { BookIcon, TargetIcon, CheckIcon, CircleIcon, ChevronRightIcon } from '.
 // langapp-ia-redesign-2026-09 memory note).
 export default function Dashboard() {
   const { language } = useLanguage();
+  return <DashboardBody key={language} language={language} />;
+}
+
+// The previous language must not remain on screen or receive delayed updates.
+function DashboardBody({ language }) {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
 

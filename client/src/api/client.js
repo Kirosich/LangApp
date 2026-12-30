@@ -63,6 +63,9 @@ async function apiFetch(path, options = {}) {
 
   const res = await fetchWithRetry(path, { ...options, headers });
 
+  // A response from an older login must never invalidate the current login
+  // or deliver its data to a screen now operating under another account.
+  if (getStoredCredentials() !== credentials) throw new ApiError('Сессия изменилась', 409);
   if (res.status === 401) {
     clearStoredCredentials();
     throw new ApiError('Unauthorized', 401);
@@ -79,7 +82,9 @@ async function apiFetch(path, options = {}) {
     throw new ApiError(message, res.status);
   }
   if (res.status === 204) return null;
-  return res.json();
+  const data = await res.json();
+  if (getStoredCredentials() !== credentials) throw new ApiError('Сессия изменилась', 409);
+  return data;
 }
 
 export async function verifyCredentials(username, password) {
