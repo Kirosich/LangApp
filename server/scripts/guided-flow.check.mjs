@@ -78,3 +78,17 @@ test('exiting an empty round does not complete the daily session or weekly activ
  assert.equal(q.daily.find(x=>x.code==='daily_cards').progress,1);
  assert.equal(q.weekly.find(x=>x.code==='weekly_days').progress,1);
 });
+
+test('reverse quiz with return and come back accepts either and never repeats overlapping prompts',async()=>{
+ const ret=card('to return','возвращать(ся)');
+ const come=card('to come back','возвращаться');
+ const en=await call('/quiz?flow=true&type=typing&language=en&count=5&focusIds='+ret+','+come);
+ assert.equal(en.status,200);
+ const related=en.data.questions.filter(q=>[ret,come].includes(q.card_id));
+ assert.equal(related.length,1);
+ const expected=related[0].card_id===ret?'to come back':'to return';
+ assert.ok(related[0].accepted_answers.some(a=>a.term===expected));
+ const stand=await call('/quiz?type=typing&direction=ru_to_lang&language=en&count=50&includeMastered=true');
+ const both=stand.data.questions.filter(q=>[ret,come].includes(q.card_id));
+ assert.equal(both.length,1);
+});

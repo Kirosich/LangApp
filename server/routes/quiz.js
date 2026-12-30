@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
 import { shuffle } from '../utils/shuffle.js';
-import { maskedPrompt } from '../utils/recallHint.js';
+import { buildReverseQuestions, overlaps, russianSenseKeys } from '../utils/quizSenses.js';
 
 export const quizRouter = Router();
 
@@ -106,10 +106,11 @@ function selectFlowCards({ type, language, count, focusIds, excludeIds }) {
 }
 
 function buildChoiceQuestions(cards) {
-  const allCards = db.prepare('SELECT id, language, translation_ru FROM cards').all();
+  const allCards = db.prepare('SELECT id, language, translation_ru FROM cards').all().map(c=>({...c,senses:russianSenseKeys(c.translation_ru)}));
 
   return cards.map((card) => {
-    const distractorPool = allCards.filter((c) => c.id !== card.id && c.language === card.language);
+    const senses=russianSenseKeys(card.translation_ru);
+    const distractorPool = allCards.filter(c=>c.id!==card.id && c.language===card.language && !overlaps(senses,c.senses));
     const normalized = new Set([card.translation_ru.trim().toLowerCase()]);
     const distractors = [];
     for (const c of shuffle(distractorPool)) {
@@ -132,30 +133,12 @@ function buildChoiceQuestions(cards) {
   }).filter(q => q.options.length >= 2);
 }
 
-// The Russian side of a card sometimes lists multiple accepted answers
-// ("вариант1 / вариант2" or "вариант1, вариант2") with a parenthetical
-// note, e.g. "идти, ехать (куда-то)". When ru->kz shows that as the
-// PROMPT (not just as one of several accepted answers, like the kz->ru
-// direction does client-side), it needs to be a single clean phrase.
-function primaryRuText(translation) {
-  const first = translation
-    .replace(/\([^)]*\)/g, '')
-    .split(/[,/]/)[0]
-    .trim();
-  return first || translation;
-}
-
-function buildTypingQuestions(cards, direction, flow = false) {
+// Reverse questions must accept all dictionary-equivalent meanings, not
+// make the learner guess which card owns the Russian gloss.
+function buildTypingQuestions(cards, direction) {
   if (direction === 'ru_to_lang') {
-    return cards.map((card) => ({
-      card_id: card.id,
-      language: card.language,
-      term: flow ? maskedPrompt(card.translation_ru, card.term) : primaryRuText(card.translation_ru),
-      transcription: null,
-      theme: card.theme,
-      expected_answer: card.term,
-      prompt_language: 'ru'
-    }));
+    const dictionary = db.prepare('SELECT id, language, term, translation_ru FROM cards').all();
+    return buildReverseQuestions(cards,dictionary);
   }
   return cards.map((card) => ({
     card_id: card.id,
@@ -205,19 +188,17 @@ function buildSentenceQuestions(cards) {
 }
 
 function buildMatchingRounds(cards) {
-  const rounds = [];
-  for (let i = 0; i < cards.length; i += 6) {
-    const chunk = cards.slice(i, i + 6);
-    if (chunk.length < 2) continue; // not enough pairs to make a matching round
-    rounds.push(
-      chunk.map((card) => ({
-        card_id: card.id,
-        term: card.term,
-        translation_ru: card.translation_ru
-      }))
-    );
+  const chunks=[];
+  for (const card of cards) {
+    const senses=russianSenseKeys(card.translation_ru);
+    const chunk=chunks.find(group=>group.length<6 && !group.some(other=>
+      other.translation_ru.trim().toLowerCase()===card.translation_ru.trim().toLowerCase() ||
+      overlaps(senses,russianSenseKeys(other.translation_ru))));
+    if(chunk) chunk.push(card); else chunks.push([card]);
   }
-  return rounds;
+  return chunks.filter(chunk=>chunk.length>=2).map(chunk=>chunk.map(card=>({
+    card_id:card.id,term:card.term,translation_ru:card.translation_ru
+  })));
 }
 
 quizRouter.get('/', (req, res) => {
@@ -238,7 +219,7 @@ quizRouter.get('/', (req, res) => {
     const cards = selectFlowCards({type, language, count: Math.min(count,5),
       focusIds: parseIds(req.query.focusIds, 20), excludeIds: parseIds(req.query.excludeIds)});
     const questions = type === 'sentence' ? buildSentenceQuestions(cards)
-      : type === 'typing' ? buildTypingQuestions(cards, 'ru_to_lang', true)
+      : type === 'typing' ? buildTypingQuestions(cards, 'ru_to_lang')
       : buildChoiceQuestions(cards);
     return res.json({type, questions});
   }

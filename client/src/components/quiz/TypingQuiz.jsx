@@ -1,27 +1,13 @@
 import { useRef, useState } from 'react';
-import { levenshtein } from '../../utils/levenshtein';
+import { evaluateTypingAnswer } from '../../utils/typingAnswer';
 import Button from '../ui/Button';
-
-// translation_ru often lists more than one accepted answer -- "вариант1 /
-// вариант2" or "вариант1, вариант2" (both conventions are already used
-// across the deck), sometimes with a parenthetical note that isn't part
-// of the answer itself, e.g. "идти, ехать (куда-то)" or "рубашка
-// (мужская)". Split on both separators and strip parentheticals so any
-// one of the real alternatives counts as correct.
-function acceptableAnswers(expected) {
-  return expected
-    .replace(/\([^)]*\)/g, '')
-    .split(/[,/]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 const TARGET_LABEL = { kz: 'Переведите на казахский', en: 'Переведите на английский' };
 
 export default function TypingQuiz({ questions, onFinish, onProgress, strictTarget = false }) {
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState('');
-  const [checked, setChecked] = useState(null); // null | 'correct' | 'typo' | 'incorrect'
+  const [checked, setChecked] = useState(null); // null | 'correct' | 'alternate' | 'typo' | 'incorrect'
   const [score, setScore] = useState(0);
   const inputRef = useRef(null);
 
@@ -31,17 +17,10 @@ export default function TypingQuiz({ questions, onFinish, onProgress, strictTarg
   function submit(e) {
     e.preventDefault();
     if (checked || !value.trim()) return;
-    const normalizeTarget = text => text.toLowerCase().trim().replace(/[’`]/g, "'").replace(/[.!?,;:]+$/g, '').replace(/\s+/g, ' ').replace(/^to /, '');
-    const alternatives = acceptableAnswers(question.expected_answer);
-    const input = strictTarget ? normalizeTarget(value) : value;
-    const expected = strictTarget ? alternatives.map(normalizeTarget) : alternatives;
-    const bestDistance = Math.min(...expected.map(alt => levenshtein(input, alt)));
-    const allowTypo = !strictTarget || expected.some(alt => alt.length >= 4 && levenshtein(input, alt) === 1);
-    const result = bestDistance === 0 ? 'correct' : bestDistance === 1 && allowTypo ? 'typo' : 'incorrect';
-    setChecked(result);
-    const correct = strictTarget ? result === 'correct' : result !== 'incorrect';
-    if (correct) setScore((s) => s + 1);
-    onProgress?.(correct, question);
+    const evaluation = evaluateTypingAnswer(question,value,strictTarget);
+    setChecked(evaluation.outcome);
+    if (evaluation.correct) setScore(s=>s+1);
+    onProgress?.(evaluation.correct,question,evaluation);
     // Tapping the "Проверить" button itself moves focus onto the button
     // and closes the on-screen keyboard, same as "Далее" below -- pull
     // focus back to the (now edit-blocked but not readOnly/disabled) input
@@ -99,7 +78,7 @@ export default function TypingQuiz({ questions, onFinish, onProgress, strictTarg
           }}
           placeholder="Ваш ответ…"
           className={`w-full rounded-xl border px-4 py-3 bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-            checked === 'correct'
+            checked === 'correct' || checked === 'alternate'
               ? 'border-emerald-500'
               : checked === 'typo'
               ? 'border-amber-500'
@@ -116,6 +95,7 @@ export default function TypingQuiz({ questions, onFinish, onProgress, strictTarg
           <div className="text-sm text-amber-400">Почти! Небольшая опечатка. Правильный ответ: {question.expected_answer}</div>
         )}
         {checked === 'correct' && <div className="text-sm text-emerald-400">Верно!</div>}
+        {checked === 'alternate' && <div className="text-sm text-emerald-400">Верно, подходит и этот вариант. Ещё: {question.expected_answer}</div>}
 
         {!checked ? (
           <>
@@ -124,7 +104,7 @@ export default function TypingQuiz({ questions, onFinish, onProgress, strictTarg
             </Button>
             {strictTarget && <button type="button" className="text-sm text-neutral-400" onClick={() => {
               setChecked('incorrect');
-              onProgress?.(false, question);
+              onProgress?.(false, question, {outcome:'incorrect',correct:false});
             }}>Не помню</button>}
           </>
         ) : (

@@ -22,7 +22,7 @@ export function phraseCandidate(events) {
   const candidates = [...events.filter(e=>e.kind==='typing' && e.correct).reverse(),
     ...events.filter(e=>e.kind==='study' && e.direction==='recall' && !e.hintUsed && e.quality>=4).reverse(),
     ...events.slice().reverse()];
-  return candidates.find(e=>known(e) && !written.has(e.cardId)) || null;
+  return candidates.find(e=>known(e) && e.answerKind!=='alternate' && !written.has(e.cardId)) || null;
 }
 export function summarize(events) {
   const study = events.filter(e=>e.kind==='study'||e.kind==='master');
@@ -35,7 +35,7 @@ export function summarize(events) {
     return [s.type,{correct:rows.filter(e=>e.correct).length,total:rows.length}];
   }));
   const contexts=events.filter(e=>e.kind==='context'&&e.outcome!=='skipped');
-  return { reviewed:study.length, recall,hinted,recognized,quiz,
+  return { reviewed:study.length, recall,hinted,recognized,quiz,typingAlternates:events.filter(e=>e.kind==='typing'&&e.answerKind==='alternate').length,
     contexts:{correct:contexts.filter(e=>e.outcome==='target').length,total:contexts.length},
     phrases:events.filter(e=>e.kind==='phrase').length,
     total:study.length+Object.values(quiz).reduce((n,q)=>n+q.total,0)+contexts.length+events.filter(e=>e.kind==='phrase').length };

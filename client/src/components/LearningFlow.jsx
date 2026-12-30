@@ -15,10 +15,11 @@ import Button from './ui/Button';
 import SparkReward from './ui/SparkReward';
 import { celebrateSession } from '../utils/confetti';
 
-function eventFor(type, correct, q) {
+function eventFor(type, correct, q, feedback) {
   if (type === 'grammar') return {kind:type, correct};
   return {
     kind:type,correct,cardId:q.card_id,
+    ...(type==='typing'?{answerKind:feedback?.outcome}:{}),
     term:type==='typing'?q.expected_answer:q.term,
     translation:type==='typing'?q.term:(q.translation_ru||q.correct_answer||'')
   };
@@ -34,12 +35,12 @@ function QuizRound({round,language,onProgress,onEnd}) {
   const recorded=useRef(new Set());
   const closing=useRef(false);
   const [busy,setBusy]=useState(false);
-  function progress(correct,q) {
+  function progress(correct,q,feedback) {
     const key=q?.card_id ?? q?.id ?? recorded.current.size;
     if (recorded.current.has(key)) return;
     recorded.current.add(key);
     recordCard(correct);
-    onProgress(eventFor(round.type,correct,q));
+    onProgress(eventFor(round.type,correct,q,feedback));
   }
   async function finish(stop=false) {
     if(closing.current) return;
@@ -168,12 +169,13 @@ function Summary({events,language}) {
   },[language]);
   const rows=[
     ['Карточки',s.reviewed],['Вспомнил сам',s.recall],['Открыл подсказку',s.hinted],['Узнал перевод в Study',s.recognized],
-    ...[['choice','Выбор варианта'],['typing','Точный ввод'],['sentence','Порядок слов'],['listening','На слух'],['grammar','Грамматика']].map(([key,label])=>[label,s.quiz[key].total? s.quiz[key].correct+' / '+s.quiz[key].total : null]),
+    ...[['choice','Выбор варианта'],['typing','Ввод без вариантов'],['sentence','Порядок слов'],['listening','На слух'],['grammar','Грамматика']].map(([key,label])=>[label,s.quiz[key].total? s.quiz[key].correct+' / '+s.quiz[key].total : null]),
     ['В новом контексте',s.contexts.total?s.contexts.correct+' / '+s.contexts.total:null],
+    ['Подходящие синонимы',s.typingAlternates],
     ['Свои фразы (без оценки)',s.phrases]
   ].filter(([,v])=>v!==null&&v!==0);
   const primaryRows=[...rows].sort((a,b)=>{
-    const order=['Карточки','Вспомнил сам','В новом контексте','Точный ввод'];
+    const order=['Карточки','Вспомнил сам','В новом контексте','Ввод без вариантов'];
     const rank=label=>order.includes(label)?order.indexOf(label):order.length;
     return rank(a[0])-rank(b[0]);
   }).slice(0,3);
