@@ -187,6 +187,10 @@ svg.lk{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;str
 .chords{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .chd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .chd:hover{border-color:var(--brand)}.chd b{font-size:15px}.chd small{font-size:10px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.lyric-reader{white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(18px,4.8vw,23px);line-height:1.85;letter-spacing:.01em;margin:0}
+.lyric-reader .lyric-chord{display:inline-block;font-weight:700;color:var(--brand);font-size:.82em;background:var(--soft);border-radius:5px;padding:0 4px;margin:0 2px;vertical-align:.13em}
+.lyric-editor{min-height:220px;resize:vertical;font-size:16px;line-height:1.6}
+.lyric-card{margin:12px 0}.lyric-card .row{justify-content:space-between}.lyric-card h2{margin:0}.lyric-empty{margin:12px 0 0;color:var(--muted)}
 .spart{margin-bottom:10px}.spart h3{font-size:14px;margin-bottom:8px}
 .srow{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin-bottom:6px}
 .sbar{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:4px;border-radius:8px;background:var(--soft);font-weight:600;font-size:15px;text-align:center}.sbar i{font-style:normal;color:var(--muted);font-weight:400}
@@ -605,7 +609,7 @@ function mergeStates(a,b){a=norm(a);b=norm(b);var o={s:{},bpm:{},notes:{},days:[
  function keys(x,y){var k={};Object.keys(x).concat(Object.keys(y)).forEach(function(i){k[i]=1;});return Object.keys(k);}
  function pick(key,va,vb,tie){var ta=a.ts[key]||0,tb=b.ts[key]||0;if(ta||tb)o.ts[key]=Math.max(ta,tb);return tb>ta?vb:ta>tb?va:tie(va,vb);}
  keys(a.s,b.s).forEach(function(k){var v=pick('s:'+k,a.s[k],b.s[k],function(x,y){return (R[x]||0)>=(R[y]||0)?x:y;});if(v)o.s[k]=v;});
- keys(a.notes,b.notes).forEach(function(k){var v=pick('n:'+k,a.notes[k],b.notes[k],function(x,y){return String(y||'').length>String(x||'').length?y:x;});if(v)o.notes[k]=v;});
+ keys(a.notes,b.notes).forEach(function(k){var v=pick('n:'+k,a.notes[k],b.notes[k],function(x,y){return String(y||'').length>String(x||'').length?y:x;});if(v||k.indexOf('lyrics:sng-')===0&&v==='')o.notes[k]=v;});
  keys(a.rv,b.rv).forEach(function(k){var v=pick('r:'+k,a.rv[k],b.rv[k],function(x,y){return !x?y:!y?x:(x.c||0)>=(y.c||0)?x:y;});if(v)o.rv[k]=v;});
  keys(a.bpm,b.bpm).forEach(function(k){o.bpm[k]=Math.max(a.bpm[k]||0,b.bpm[k]||0);});
  var days={};a.days.concat(b.days).forEach(function(d){days[d]=1;});o.days=Object.keys(days).sort();
@@ -1147,20 +1151,38 @@ function chordSVG(t){var fr=CH[t].split('-').map(function(x){return x==='x'?null
 function strum(t){if(!actx())return;var tt=M.ctx.currentTime+0.02;notesOf(t).forEach(function(m,i){pluck(m,tt+i*0.025);});}
 function songItem(g){var s=sgSt(g),n=sgStages(g);
  return '<a class="exitem '+s+'" href="#song-'+g.id+'"><span class="dot '+s+'">'+(s==='done'?'✓':s==='locked'?LOCK:'')+'</span><div style="flex:1;min-width:0"><h4>'+esc(g.t)+'</h4><p>'+esc(g.a)+'</p><div class="row" style="margin-top:6px"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip">'+g.ch.map(cname).join(' ')+'</span>'+(s!=='locked'?'<span class="chip">этапы '+n+'/'+g.steps.length+'</span>':'')+'</div></div></a>';}
-function songs(){var o='<h1 style="margin:0 0 4px">Песни</h1><p class="muted" style="margin-top:0;max-width:720px">По уровням: у каждой песни аккорды, схема по тактам, бой и этапы. Следующий уровень открывается, когда выучишь две песни текущего. Здесь только аккорды и форма — текст открой рядом, если хочешь петь.</p>';
+function songs(){var o='<h1 style="margin:0 0 4px">Песни</h1><p class="muted" style="margin-top:0;max-width:720px">По уровням: у каждой песни аккорды, схема по тактам, бой и этапы. Следующий уровень открывается, когда выучишь две песни текущего. Для исполнения добавь свой текст на странице песни — он сохранится в твоём аккаунте.</p>';
  [1,2,3,4,5].forEach(function(l){var gs=SONGS.filter(function(g){return g.l===l;}),d=gs.filter(function(g){return state.s[sgKey(g.id)]==='done';}).length,open=sgLvlOpen(l);
   o+='<h2>'+LV[l]+' <span class="muted" style="font-size:14px;font-weight:500">· '+esc(SLV[l])+' · '+d+'/'+gs.length+'</span></h2>'+(open?'':'<p class="muted" style="font-size:13px;margin:-4px 0 10px">'+LOCK+' Откроется, когда выучишь 2 песни уровня '+(l-1)+'.</p>')+gs.map(songItem).join('');});
  return o;}
-function song(id,di){var g=SNGI[id];if(!g)return '<p>Песня не найдена.</p>';var s=sgSt(g),k=sgKey(id),n=sgStages(g);
+/* Personal, user-entered lyrics. Never fetched or generated. Stored in the
+   account's existing notes map so older clients preserve the field. */
+var lyricsEditing={};
+function lyricKey(id){return 'lyrics:'+sgKey(id);}
+function songLyricsText(id){var value=state.notes[lyricKey(id)];return typeof value==='string'?value:'';}
+function lyricHTML(value){return esc(value).replace(/\[([A-G](?:[#♯b♭])?(?:maj|min|m|sus|add|dim|aug)?[0-9]{0,2}(?:sus[24]|add[0-9]{1,2}|b[0-9]{1,2})?(?:\/[A-G](?:[#♯b♭])?)?)\]/g,'<span class="lyric-chord">$1</span>');}
+function songLyrics(g){var id=g.id,text=songLyricsText(id),editing=lyricsEditing[id],has=text.trim().length>0;
+ var o='<section class="card lyric-card" aria-label="Текст песни"><div class="row"><h2>Текст песни</h2>';
+ o+='<button class="btn ghost mini" data-act="lyric-edit" data-id="'+id+'">'+(editing?'Готово':has?'Изменить':'Добавить текст')+'</button></div>';
+ if(editing)return o+'<p class="muted" style="font-size:13px">Вставь свой текст. Аккорды можно отметить квадратными скобками, например [Am]. Изменения сохраняются автоматически'+(CREDS?' в твоём аккаунте.':' в этом браузере.')+'</p><textarea id="lyrics-editor" class="note lyric-editor" maxlength="15000" data-id="'+id+'" aria-label="Личный текст песни" placeholder="Вставь текст сюда…">'+esc(text)+'</textarea></section>';
+ if(!has)return o+'<p class="lyric-empty">Добавь свой текст, чтобы играть и петь прямо здесь.</p></section>';
+ return o+'<p class="lyric-reader">'+lyricHTML(text)+'</p></section>';}
+function songMetro(g){
+ var k=sgKey(g.id),cur=metroBpm[k]||g.bpm;
+ return '<h2>Метроном</h2><div class="card metro"><div class="mrow">'+[-5,-1].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп '+v+'">−'+(-v)+'</button>';}).join('')+'<label class="mbpm"><input type="number" id="bpmin" data-id="'+k+'" min="30" max="260" value="'+cur+'" aria-label="Темп, bpm"><span>bpm</span></label>'+[1,5].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп +'+v+'">+'+v+'</button>';}).join('')+'</div><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="row mctl"><select id="mmode" data-act="mmode" aria-label="Режим метронома">'+MMODES.map(function(m){return '<option value="'+m[0]+'"'+(metroMode===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select><button class="btn" data-act="metro" id="mbtn">'+(M.on?'■ Стоп':'▶ Старт')+'</button></div></div>';
+}
+function songPerformance(g){return '<a class="crumb" href="#song-'+g.id+'">← К разбору песни</a><h1>'+esc(g.t)+'</h1><p class="muted" style="margin-top:-4px">'+esc(g.a)+' · '+esc(g.key)+'</p>'+songMetro(g)+songLyrics(g);}
+function song(id,di,perform){var g=SNGI[id];if(!g)return '<p>Песня не найдена.</p>';var s=sgSt(g),k=sgKey(id),n=sgStages(g);
  var o='<a class="crumb" href="#songs">← Все песни</a><div class="exh"><h1>'+esc(g.t)+'</h1><div class="row"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip">'+LV[g.l]+'</span><span class="chip">+'+g.l*15+' XP</span></div></div><p class="muted" style="margin:-4px 0 8px">'+esc(g.a)+' · тональность '+esc(g.key)+' · темп '+g.bpm+(g.beats===6?' (восьмые, 6/8)':'')+'</p><p style="max-width:720px">'+esc(g.skill)+'</p>'+dailyBanner('song-'+id,di);
  if(s==='locked')return o+'<div class="card"><h3>Пока закрыто</h3><p class="muted" style="margin:0">Выучи 2 песни уровня '+(g.l-1)+' — <a href="#songs">к списку песен</a>.</p></div>';
+ if(perform)return songPerformance(g);
+ o+='<div class="row" style="margin:12px 0"><a class="btn" href="#song-'+id+'~play">Играть с текстом</a></div>'+songLyrics(g);
  o+='<h2>Аккорды</h2><div class="chords">'+g.ch.map(function(c){return '<button class="chd" data-act="strum" data-v="'+c+'" aria-label="Сыграть '+esc(cname(c))+'"><b>'+esc(cname(c))+'</b>'+chordSVG(c)+'<small>'+CH[c]+'</small></button>';}).join('')+'</div><p class="muted" style="font-size:12px">Нажми на аккорд — он прозвучит. Цифры — лады от 6-й струны к 1-й, x — струна не играет.</p>';
  o+='<h2>Схема</h2>'+g.parts.map(function(p){return '<div class="card spart"><h3>'+esc(p[0])+'</h3>'+p[1].map(function(row){return '<div class="srow">'+row.map(sbarHTML).join('')+'</div>';}).join('')+'</div>';}).join('')+'<p class="muted" style="font-size:12px">Одна клетка — один такт'+(g.beats===6?' на 6/8':' на 4 доли')+'; два аккорда в клетке — по половине такта.</p>';
  o+='<h2>Ритм</h2><div class="card"><p style="margin:0;font-size:20px;font-weight:600;letter-spacing:1px">'+esc(g.strum[0])+'</p><p class="muted" style="margin:6px 0 12px;font-size:14px">'+esc(g.strum[1])+'</p><div class="demos">'+DEMOS[k].map(function(x,i){return '<button class="demo" data-act="demo" data-v="'+k+':'+i+'"><b>▶ '+esc(x[0])+'</b><small>'+esc(x[1])+'</small></button>';}).join('')+'</div><p class="demonow" id="demonow" aria-live="polite"></p></div>';
  o+='<h2>Этапы <span class="muted" style="font-size:14px;font-weight:500">'+n+'/'+g.steps.length+'</span></h2><div class="card todo">'+g.steps.map(function(x,i){var on=state.s[k+'~'+i]==='done';return '<label><input type="checkbox" data-act="sstep" data-id="'+id+'" data-i="'+i+'"'+(on?' checked':'')+'> <span'+(on?' style="text-decoration:line-through;color:var(--muted)"':'')+'>'+esc(x)+'</span></label>';}).join('')+'</div>';
  o+='<div class="check"><b>Чекпоинт:</b> '+esc(g.check)+'</div><div class="row" style="margin:18px 0">'+(s==='done'?'<button class="btn ghost" data-act="sreset" data-id="'+id+'">Вернуть в работу</button>':'<button class="btn ok" data-act="sdone" data-id="'+id+'">Песня выучена ✓</button>')+'</div>';
- var cur=metroBpm[k]||g.bpm;
- o+='<h2>Метроном</h2><div class="card metro"><div class="mrow">'+[-5,-1].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп '+v+'">−'+(-v)+'</button>';}).join('')+'<label class="mbpm"><input type="number" id="bpmin" data-id="'+k+'" min="30" max="260" value="'+cur+'" aria-label="Темп, bpm"><span>bpm</span></label>'+[1,5].map(function(v){return '<button class="btn ghost sq" data-act="bpm" data-v="'+v+'" aria-label="Темп +'+v+'">+'+v+'</button>';}).join('')+'</div><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="row mctl"><select id="mmode" data-act="mmode" aria-label="Режим метронома">'+MMODES.map(function(m){return '<option value="'+m[0]+'"'+(metroMode===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select><button class="btn" data-act="metro" id="mbtn">'+(M.on?'■ Стоп':'▶ Старт')+'</button></div></div>';
+ o+=songMetro(g);
  o+='<h2>Заметки</h2><textarea class="note" id="note" data-id="'+k+'" placeholder="Где сбиваешься, какой темп уже держишь">'+esc(state.notes[k]||'')+'</textarea>';
  return o;}
 /* ---------- роутер ---------- */
@@ -1173,7 +1195,7 @@ function render(){var h=(location.hash||'#overview').slice(1)||'overview';var ht
  else if(h==='about')html=about();
  else if(h==='review')html=review();
  else if(h==='songs')html=songs();
- else if(h.indexOf('song-')===0){var sp=h.slice(5).split('~d');html=song(sp[0],sp.length>1?parseInt(sp[1],10):-1);}
+ else if(h.indexOf('song-')===0){var perform=h.endsWith('~play'),sp=(perform?h.slice(5,-5):h.slice(5)).split('~d');html=song(sp[0],sp.length>1?parseInt(sp[1],10):-1,perform);}
  else html=overview();
  /* Перерисовка может прийти с сервера посреди ввода — не теряем фокус и курсор. */
  var ae=document.activeElement,fid=ae&&ae.id,sel=null;try{if(fid&&ae.selectionStart!=null)sel=[ae.selectionStart,ae.selectionEnd];}catch(e){}
@@ -1199,6 +1221,7 @@ document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[
  else if(a==='video'){var vid=b.getAttribute('data-v'),fr=document.createElement('div');fr.className='vfr';fr.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&rel=0" title="Видео" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';b.replaceWith(fr);}
  else if(a==='bpm'){var bi=document.getElementById('bpmin');var nv=Math.min(260,Math.max(30,(parseInt(bi.value,10)||M.bpm)+parseInt(b.getAttribute('data-v'),10)));bi.value=nv;M.bpm=nv;metroBpm[bi.getAttribute('data-id')]=nv;}
  else if(a==='strum')strum(b.getAttribute('data-v'));
+ else if(a==='lyric-edit'&&SNGI[id]){lyricsEditing[id]=!lyricsEditing[id];render();if(lyricsEditing[id])document.getElementById('lyrics-editor')?.focus();}
  else if(a==='sdone'){state.s[sgKey(id)]='done';touch('s:'+sgKey(id));markDay();save();render();notify(p);}
  else if(a==='sreset'){state.s[sgKey(id)]='prog';touch('s:'+sgKey(id));save();render();}
  else if(a==='daily-done'){setDaily(parseInt(b.getAttribute('data-i'),10),true);setSave('Отмечено в занятии на сегодня');}
@@ -1213,7 +1236,8 @@ function setDaily(i,on){var p=snap();if(state.daily.d!==today())state.daily={d:t
 document.addEventListener('input',function(ev){var t=ev.target;
  if(t.id==='bpmin'){var bv=parseInt(t.value,10);if(bv>=30&&bv<=260){M.bpm=bv;metroBpm[t.getAttribute('data-id')]=bv;}}
  else if(t.id==='q'){query=t.value;document.getElementById('plist').innerHTML=plist();}
- else if(t.id==='note'){var nid=t.getAttribute('data-id');state.notes[nid]=t.value;touch('n:'+nid);save();}});
+ else if(t.id==='note'){var nid=t.getAttribute('data-id');state.notes[nid]=t.value;touch('n:'+nid);save();}
+ else if(t.id==='lyrics-editor'&&SNGI[t.getAttribute('data-id')]){var lk=lyricKey(t.getAttribute('data-id'));state.notes[lk]=t.value.slice(0,15000);touch('n:'+lk);save();}});
 render();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawEdges);
 /* ---------- синхронизация с LangApp ---------- */
