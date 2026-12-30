@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
 import { calculateLevel } from '../xp/calculate.js';
-import { notifyLevelUp } from '../telegram/bot.js';
+import { notifyLevelUp } from '../notifications/service.js';
 import { shuffle } from '../utils/shuffle.js';
 import { creditLanguageXp } from '../xp/perLanguage.js';
 

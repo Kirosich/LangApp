@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { primaryDb } from '../db/index.js';
 import { friendsOf, displayName } from './friends.js';
 import { buildQuestions } from './duels.js';
-import { notifyUser } from '../telegram/bot.js';
+import { notifyUser } from '../notifications/service.js';
 import { COUNTDOWN, ROUND, REVEAL, answersOf, score, settleRoom } from '../duels/live.js';
 
 // Live duel rooms ("как в комнате"): a friend is invited into a room; once
@@ -44,7 +44,7 @@ roomsRouter.post('/', (req, res) => {
   const { lastInsertRowid } = primaryDb
     .prepare('INSERT INTO live_rooms (host, guest, questions_json) VALUES (?, ?, ?)')
     .run(me, guest, JSON.stringify(buildQuestions(me, guest)));
-  notifyUser(guest, `⚔️ ${displayName(me)} зовёт тебя на дуэль — заходи и жми «Готов»!`, `/room/${lastInsertRowid}`);
+  notifyUser(guest, `⚔️ ${displayName(me)} зовёт тебя на дуэль — заходи и жми «Готов»!`, `/room/${lastInsertRowid}`, {kind:'duel'});
   res.json({ id: lastInsertRowid });
 });
 

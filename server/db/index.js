@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath } from 'node:url';
 import { runMigrations } from './migrate.js';
+import { ensureNotificationSchema } from '../notifications/schema.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '..', '..', 'data');
@@ -138,19 +139,8 @@ primaryDb.exec(`
   );
 `);
 
-// In-app notifications (2026-12-23): the same friend events the Telegram
-// bot sends, shown as a pop-up on the site; the client polls for new ones.
-primaryDb.exec(`
-  CREATE TABLE IF NOT EXISTS app_notifications (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL,
-    text TEXT NOT NULL,
-    path TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    seen_at TEXT
-  );
-  CREATE INDEX IF NOT EXISTS idx_app_notifications_user ON app_notifications(username, seen_at);
-`);
+// In-app inbox: shared storage, access always scoped by authenticated username.
+ensureNotificationSchema(primaryDb);
 
 // Room ready-check: the game starts only when both are in and both pressed
 // «Готов»; *_seen_ms is the last poll of each side (who's in the room now).

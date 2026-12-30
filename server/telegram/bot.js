@@ -1,17 +1,14 @@
 import crypto from 'node:crypto';
-import { db, primaryDb, dbForUser, currentUsername, runWithDb } from '../db/index.js';
+import { db, primaryDb, dbForUser, runWithDb } from '../db/index.js';
 import { createTelegramClient } from './api.js';
 import { getStatsSnapshot, getDueSnapshot, getWeeklyRecapSnapshot, hadSessionToday, enabledLanguages } from './queries.js';
 import { buildMorningReminder, buildAfternoonReminder, buildEveningReminder, buildChallengeNudges, buildChallengeStatus, buildGoalsRecapLines, getChallengeStates } from './goals.js';
 import { nextAlmatyOccurrence } from './almatyTime.js';
-import { BADGE_DEFINITIONS } from '../gamification/badgeDefinitions.js';
 
 const LANGUAGE_LABEL = { kz: 'Казахский', en: 'English' };
 
 // Module-level state: set once by startTelegramBot() if credentials are
-// configured. notifyLevelUp/notifyBadges below are safe no-ops otherwise,
-// so routes can call them unconditionally without checking "is the bot
-// running" themselves.
+// configured. App event notifications are stored separately in the inbox.
 let client = null;
 let primaryChatId = null; // TELEGRAM_CHAT_ID: the primary user's chat, linked via .env
 let botUsername = null;
@@ -35,10 +32,6 @@ function linkedUsers() {
   const users = new Set(primaryDb.prepare('SELECT username FROM telegram_links').all().map((r) => r.username));
   if (primaryChatId) users.add(process.env.AUTH_USER);
   return [...users].filter((u) => chatFor(u) && dbForUser(u));
-}
-
-function appLink(path) {
-  return process.env.APP_URL && path ? `\n${process.env.APP_URL.replace(/\/$/, '')}${path}` : '';
 }
 
 // Runs `action(chatId)` for every linked user inside that user's DB, so
@@ -254,46 +247,6 @@ const sendWeeklyRecap = () =>
     const goalLines = buildGoalsRecapLines(db, enabledLanguages(db), LANGUAGE_LABEL);
     await client.sendMessage(chatId, formatRecap(getWeeklyRecapSnapshot(db), goalLines));
   });
-
-// Both notify* functions are safe to call unconditionally from routes,
-// bot or no bot -- they're no-ops until startTelegramBot() has actually
-// configured a client. Hooks into the *existing* XP/badge logic
-// (cards.js /review and /master, theoryReference.js /read, sessions.js
-// /:id/end) rather than recomputing level-up or badge state separately.
-// Level-ups and badges go to the chat of whoever earned them -- the user
-// of the current request (2026-12-23: before, every user's went to the
-// primary chat).
-export function notifyLevelUp(newLevel) {
-  notifyUser(currentUsername(), `🎉 Новый уровень: ${newLevel}!`, undefined, { app: false });
-}
-
-export function notifyBadges(badgeCodes) {
-  if (!badgeCodes?.length) return;
-  const username = currentUsername();
-  for (const code of badgeCodes) {
-    const badge = BADGE_DEFINITIONS.find((b) => b.code === code);
-    if (badge) notifyUser(username, `${badge.icon} Новый бейдж: ${badge.title} — ${badge.description}`, undefined, { app: false });
-  }
-}
-
-// A message to one user, if they've linked Telegram (friend events etc.).
-// Friend events go both to Telegram and to the site (a pop-up, see
-// routes/notifications.js); your own level-ups/badges only to Telegram --
-// the app celebrates those on the spot already.
-export function notifyUser(username, text, path, { app = true } = {}) {
-  if (!username) return;
-  if (app) {
-    try {
-      primaryDb.prepare('INSERT INTO app_notifications (username, text, path) VALUES (?, ?, ?)').run(username, text, path || null);
-    } catch (err) {
-      console.error('[notify] in-app insert failed:', err.message);
-    }
-  }
-  if (!client) return;
-  const chatId = chatFor(username);
-  if (!chatId) return;
-  client.sendMessage(chatId, text + appLink(path)).catch((err) => console.error('[telegram] notify failed:', err.message));
-}
 
 export function startTelegramBot() {
   const token = process.env.TELEGRAM_BOT_TOKEN;

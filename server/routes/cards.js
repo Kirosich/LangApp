@@ -6,7 +6,7 @@ import { xpForReview, STREAK_BONUS_XP, MASTER_XP, calculateLevel } from '../xp/c
 import { introduceDailyBacklog } from '../backlog/introduce.js';
 import { shuffle } from '../utils/shuffle.js';
 import { LEARNED_CONDITION_SQL } from '../db/learned.js';
-import { notifyLevelUp } from '../telegram/bot.js';
+import { notifyLevelUp } from '../notifications/service.js';
 import { LEECH_CONDITION_SQL, LEECH_ORDER_SQL } from './gamification.js';
 import { creditLanguageXp } from '../xp/perLanguage.js';
 

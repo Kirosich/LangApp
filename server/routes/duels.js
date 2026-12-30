@@ -3,7 +3,7 @@ import { db, primaryDb, dbForUser } from '../db/index.js';
 import { LEARNED_CONDITION_SQL } from '../db/learned.js';
 import { friendsOf, displayName } from './friends.js';
 import { maskedPrompt } from '../utils/recallHint.js';
-import { notifyUser } from '../telegram/bot.js';
+import { notifyUser } from '../notifications/service.js';
 import { shuffle } from '../utils/shuffle.js';
 
 // Duels (social stage 5): both players get the same 10 questions -- a
@@ -174,11 +174,11 @@ duelsRouter.post('/:id/answers', (req, res) => {
   const other = duel.challenger === me ? duel.opponent : duel.challenger;
   const theirs = resultOf(duel.id, other);
   if (!theirs && me === duel.challenger) {
-    notifyUser(other, `⚔️ ${displayName(me)} вызывает тебя на дуэль: ${score}/${questions.length} за ${Math.round(ms / 1000)} с. Твой ход — 10 слов, кто больше и быстрее (48 ч)`, `/duel/${duel.id}`);
+    notifyUser(other, `⚔️ ${displayName(me)} вызывает тебя на дуэль: ${score}/${questions.length} за ${Math.round(ms / 1000)} с. Твой ход — 10 слов, кто больше и быстрее (48 ч)`, `/duel/${duel.id}`, {kind:'duel'});
   }
   if (theirs) {
     const verdict = theirs.score > score || (theirs.score === score && theirs.ms < ms) ? 'ты победил(а) 🎉' : theirs.score === score && theirs.ms === ms ? 'ничья' : `победа за ${displayName(me)}`;
-    notifyUser(other, `⚔️ ${displayName(me)} сыграл(а) дуэль: ${theirs.score} : ${score} — ${verdict}`, `/duel/${duel.id}`);
+    notifyUser(other, `⚔️ ${displayName(me)} сыграл(а) дуэль: ${theirs.score} : ${score} — ${verdict}`, `/duel/${duel.id}`, {kind:'duel_result'});
   }
   res.json({ score, total: questions.length });
 });

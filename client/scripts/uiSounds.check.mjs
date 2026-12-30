@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderCue, CUE_NAMES, SOUND_KEY, createSoundEngine } from '../src/utils/uiSounds.mjs';
+import { renderCue, CUE_NAMES, SOUND_KEY, createSoundEngine, notificationCue } from '../src/utils/uiSounds.mjs';
 
-test('all thirteen cues are short, soft, deterministic, finite and click-free at boundaries', () => {
-  assert.equal(CUE_NAMES.length, 13);
+test('all sixteen cues are short, soft, deterministic, finite and click-free at boundaries', () => {
+  assert.equal(CUE_NAMES.length, 16);
   for (const cue of CUE_NAMES) {
     const samples = renderCue(cue);
     assert.ok(samples.length >= 2400 && samples.length <= 38400);
@@ -65,4 +65,11 @@ test('unsupported audio and private storage do not throw', async () => {
   assert.equal(await engine.unlock(), false);
   assert.equal(engine.play('correct'), false);
   assert.equal(engine.setEnabled(false), false);
+});
+
+test('a duel takes precedence over achievements and general notifications in a batch',()=>{
+  assert.equal(notificationCue([{kind:'badge'},{kind:'duel'}]),'duel');
+  assert.equal(notificationCue([{kind:'friend'},{kind:'level'}]),'achievement');
+  assert.equal(notificationCue([{kind:'comment'}]),'notification');
+  assert.equal(notificationCue([]),null);
 });

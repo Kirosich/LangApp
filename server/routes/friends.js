@@ -2,7 +2,7 @@ import { Router } from 'express';
 import crypto from 'node:crypto';
 import { primaryDb, dbForUser } from '../db/index.js';
 import { settleFinishedRooms } from '../duels/live.js';
-import { notifyUser } from '../telegram/bot.js';
+import { notifyUser } from '../notifications/service.js';
 import { mondayOf } from './gamification.js';
 import { createUser, validateNewUser } from '../users/createUser.js';
 import { LEARNED_CONDITION_SQL } from '../db/learned.js';
@@ -238,7 +238,7 @@ friendsRouter.post('/accept/:code', (req, res) => {
     makeFriends(me, invite.inviter);
     primaryDb.prepare(`UPDATE friend_invites SET used_by = ?, used_at = datetime('now') WHERE code = ?`).run(me, invite.code);
   })();
-  notifyUser(invite.inviter, `🎉 ${displayName(me)} принял(а) твоё приглашение — теперь вы друзья в LangApp`, '/friends');
+  notifyUser(invite.inviter, `🎉 ${displayName(me)} принял(а) твоё приглашение — теперь вы друзья в LangApp`, '/friends', {kind:'friend'});
   res.json({ ok: true, friend: displayName(invite.inviter) });
 });
 
@@ -278,7 +278,7 @@ friendsRouter.post('/feed/:id/comments', (req, res) => {
   if (body.length > 2000) return res.status(400).json({ error: 'Слишком длинный комментарий' });
   primaryDb.prepare('INSERT INTO writing_comments (shared_id, author, body) VALUES (?, ?, ?)').run(req.params.id, req.authUser, body);
   if (shared.author !== req.authUser) {
-    notifyUser(shared.author, `💬 ${displayName(req.authUser)} прокомментировал(а) твоё письмо:\n«${body.slice(0, 200)}»`, '/writing');
+    notifyUser(shared.author, `💬 ${displayName(req.authUser)} прокомментировал(а) твоё письмо:\n«${body.slice(0, 200)}»`, '/writing', {kind:'comment'});
   }
   res.json(commentsFor(req.params.id));
 });
@@ -374,6 +374,6 @@ joinRouter.post('/:code', (req, res) => {
     makeFriends(username, invite.inviter);
     primaryDb.prepare(`UPDATE friend_invites SET used_by = ?, used_at = datetime('now') WHERE code = ?`).run(username, invite.code);
   })();
-  notifyUser(invite.inviter, `🎉 ${username} принял(а) твоё приглашение — теперь вы друзья в LangApp`, '/friends');
+  notifyUser(invite.inviter, `🎉 ${username} принял(а) твоё приглашение — теперь вы друзья в LangApp`, '/friends', {kind:'friend'});
   res.json({ ok: true, username, friend: invite.inviter });
 });

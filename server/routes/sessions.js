@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db } from '../db/index.js';
 import { onSessionEnd } from '../gamification/onSessionEnd.js';
 import { BADGE_DEFINITIONS } from '../gamification/badgeDefinitions.js';
-import { notifyBadges } from '../telegram/bot.js';
+import { notifyBadges } from '../notifications/service.js';
 
 export const sessionsRouter = Router();
 

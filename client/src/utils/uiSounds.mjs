@@ -13,6 +13,10 @@ const CUES = Object.freeze({
   retry: { length: 0.125, notes: [[0, 493.88, 0.115, 0.45], [0.025, 440, 0.09, 0.18]] },
   complete: { length: 0.34, notes: [[0, 587.33, 0.20, 0.56], [0.07, 880, 0.23, 0.46], [0.15, 1174.66, 0.19, 0.26]] },
   goal: { length: 0.54, notes: [[0, 659.25, 0.25, 0.56], [0.085, 987.77, 0.29, 0.48], [0.18, 1318.51, 0.36, 0.36]] },
+  notification: { length: 0.18, notes: [[0, 784, 0.15, 0.52], [0.05, 1046.5, 0.13, 0.32]] },
+  achievement: { length: 0.52, notes: [[0, 587.33, 0.22, 0.52], [0.08, 880, 0.25, 0.45], [0.16, 1318.51, 0.36, 0.42]] },
+  // Two short, inharmonic metallic impacts evoke a playful duel invitation.
+  duel: { length: 0.37, notes: [[0, 746, 0.19, 0.32], [0.0, 1327, 0.18, 0.4], [0.0, 2231, 0.12, 0.33], [0.075, 913, 0.25, 0.28], [0.075, 1597, 0.27, 0.34], [0.075, 2723, 0.19, 0.23]] },
   summary: { length: 0.76, notes: [[0, 587.33, 0.29, 0.56], [0.09, 880, 0.36, 0.52], [0.20, 1174.66, 0.42, 0.40], [0.29, 1567.98, 0.47, 0.24], [0.29, 587.33, 0.40, 0.18]] },
 });
 export const CUE_NAMES = Object.freeze(Object.keys(CUES));
@@ -38,6 +42,22 @@ export function renderCue(name, sampleRate = 48000) {
       const sparkle = 0.16 * Math.exp(-20 * t / duration) * Math.sin(TAU * hz * 2.37 * t);
       samples[start + i] += LEVEL * amplitude * env * (fundamental + sparkle);
     }
+  }
+  if(name==='duel') {
+    // Deterministic, tiny filtered noise bursts for the initial metallic clink.
+    let seed=0x52a17;
+    for(const offset of [0,0.075]) {
+      let previous=0;
+      const start=Math.round(offset*sampleRate), size=Math.round(.043*sampleRate);
+      for(let i=0;i<size;i++) {
+        seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+        const noise=((seed>>>0)/4294967295)*2-1;
+        const high=noise-previous*.75;previous=noise;
+        const t=i/sampleRate, envelope=Math.min(1,t/.002)*Math.min(1,(size-1-i)/(.009*sampleRate))*Math.exp(-t/.011);
+        samples[start+i]+=0.038*high*envelope;
+      }
+    }
+    for(let i=0;i<samples.length;i++) samples[i]*=.82;
   }
   return samples;
 }
@@ -106,7 +126,7 @@ export function createSoundEngine({ getWindow = () => typeof window === 'undefin
     }
     try {
       const now = ctx.currentTime * 1000;
-      if (name !== 'summary' && now < summaryUntil) return false;
+      if (name !== 'summary' && name !== 'duel' && now < summaryUntil) return false;
       if (name === 'tap' && lastCue !== 'tap' && now < lastCueUntil) return false;
       if ((name === 'complete' || name === 'goal') && lastCue?.startsWith('rate') && now < lastCueUntil) {
         const revision = interaction;
@@ -173,3 +193,9 @@ export const playAnswerSound = (correct) => typeof correct === 'boolean' && uiSo
 
 export const playUiCue = (name) => uiSounds.play(name, { gesture: true });
 export const playRatingSound = (quality) => playUiCue(({ 1: 'rateAgain', 3: 'rateHard', 4: 'rateGood', 5: 'rateEasy' })[quality] || 'tap');
+
+export function notificationCue(items) {
+  if(items.some(n=>n.kind==='duel')) return 'duel';
+  if(items.some(n=>n.kind==='badge'||n.kind==='level'||n.kind==='duel_result')) return 'achievement';
+  return items.length?'notification':null;
+}
