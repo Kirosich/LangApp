@@ -52,7 +52,11 @@ with sync_playwright() as pw:
     expect(page.get_by_text('128 слов')).to_be_visible()
     expect(page.get_by_role('button',name='Показать ещё 48')).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('main').scrollWidth <= innerWidth")
-    assert page.locator('nav a').count()==4
+    assert page.locator('nav a').count()==3
+    expect(page.get_by_role('navigation').get_by_role('link',name='Настройки')).to_have_count(0)
+    expect(page.locator('header').get_by_role('link',name='Настройки')).to_have_attribute('href','/settings')
+    assert page.locator('header').get_by_role('link',name='Настройки').bounding_box()['x'] < page.get_by_role('button',name='Уведомления').bounding_box()['x']
+    assert page.evaluate("document.querySelector('header').scrollWidth <= innerWidth")
     search=page.get_by_role('searchbox')
     search.fill('вдохновлять')
     expect(page.get_by_text('Найдено: 1 из 128')).to_be_visible()
@@ -108,7 +112,11 @@ with sync_playwright() as pw:
     page.screenshot(path='/tmp/dictionary-mobile.png')
     page.get_by_role('navigation').get_by_role('link',name='Практика').click()
     page.screenshot(path='/tmp/practice-mobile.png')
+    page.locator('header').get_by_role('link',name='Настройки').click()
+    expect(page.get_by_role('heading',name='Настройки',exact=True)).to_be_visible()
+    expect(page.locator('header').get_by_role('link',name='Настройки')).to_have_attribute('aria-current','page')
+    expect(page.locator('nav a[aria-current=page]')).to_have_count(0)
     assert not errors, errors
     assert any(e.get('surface')=='dictionary' for e in events), events
-    print('PASS: legacy dictionary route, 4 tabs and home dictionary entry, search in both languages, pagination, details, reversible known mark, filters, all practice links, guided home entry, language isolation, rose/light/dark, 320px overflow, analytics')
+    print('PASS: legacy dictionary route, 3 tabs, header settings, home dictionary entry, search in both languages, pagination, details, reversible known mark, filters, all practice links, guided home entry, language isolation, rose/light/dark, 320px overflow, analytics')
     browser.close()

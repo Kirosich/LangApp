@@ -13,12 +13,11 @@ const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'English' }
 ];
 
-// Four frequent destinations; dictionary lookup belongs to the Today vocabulary block.
+// Three frequent destinations. Preferences live in the header, dictionary in Today.
 const NAV_ITEMS = [
   { to: '/', label: 'Сегодня', Icon: CalendarIcon },
   { to: '/learn', label: 'Практика', Icon: CapIcon },
-  { to: '/friends', label: 'Друзья', Icon: UsersIcon },
-  { to: '/settings', label: 'Настройки', Icon: GearIcon }
+  { to: '/friends', label: 'Друзья', Icon: UsersIcon }
 ];
 
 function activeTab(path, search) {
@@ -75,7 +74,16 @@ export default function Layout() {
     <div className="langapp-shell h-dvh flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden">
       <header className="langapp-header shrink-0 flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/95 backdrop-blur z-10">
         <span className="text-lg font-bold tracking-tight">Langapp</span>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          <Link
+            to="/settings"
+            aria-label="Настройки"
+            title="Настройки"
+            aria-current={location.pathname === '/settings' ? 'page' : undefined}
+            className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-[10px] border border-neutral-800 hover:bg-neutral-800 ${location.pathname === '/settings' ? 'text-indigo-400 bg-indigo-500/10' : 'text-neutral-300'}`}
+          >
+            <GearIcon size={18} />
+          </Link>
           <LiveNotifications />
           {showLanguageSelect && (
             <LanguageSelect language={language} setLanguage={setLanguage} options={languageOptions} className="hidden lg:block w-44" />
