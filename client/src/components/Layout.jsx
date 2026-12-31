@@ -82,7 +82,7 @@ export default function Layout() {
             aria-current={location.pathname === '/settings' ? 'page' : undefined}
             className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-[10px] border border-neutral-800 hover:bg-neutral-800 ${location.pathname === '/settings' ? 'text-indigo-400 bg-indigo-500/10' : 'text-neutral-300'}`}
           >
-            <GearIcon size={18} />
+            <GearIcon size={20} />
           </Link>
           <LiveNotifications />
           {showLanguageSelect && (

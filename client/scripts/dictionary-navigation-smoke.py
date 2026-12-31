@@ -56,6 +56,12 @@ with sync_playwright() as pw:
     expect(page.get_by_role('navigation').get_by_role('link',name='Настройки')).to_have_count(0)
     expect(page.locator('header').get_by_role('link',name='Настройки')).to_have_attribute('href','/settings')
     assert page.locator('header').get_by_role('link',name='Настройки').bounding_box()['x'] < page.get_by_role('button',name='Уведомления').bounding_box()['x']
+    gear=page.locator('header').get_by_role('link',name='Настройки').locator('svg')
+    sun=page.get_by_role('button',name='Светлая тема').locator('svg')
+    assert gear.locator('path').get_attribute('d').endswith('Z')
+    assert not sun.locator('path').get_attribute('d').endswith('Z')
+    expect(gear).to_have_attribute('width','20')
+
     assert page.evaluate("document.querySelector('header').scrollWidth <= innerWidth")
     search=page.get_by_role('searchbox')
     search.fill('вдохновлять')
