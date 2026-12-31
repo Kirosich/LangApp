@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import Button from '../ui/Button';
+import { checkSentenceOrder } from '../../utils/sentenceOrder.js';
 
-// Tap words in the right order to rebuild the example sentence. Each
-// word's `id` is its correct position in the sentence, so a fully
-// correct answer is exactly placed[i].id === i for every i.
+// Token IDs identify the individual tiles for placement/removal; identical
+// visible words are interchangeable when grading the reconstructed sentence.
 export default function SentenceQuiz({ questions, onFinish, onProgress }) {
   const [index, setIndex] = useState(0);
   const [placed, setPlaced] = useState([]);
@@ -13,14 +13,15 @@ export default function SentenceQuiz({ questions, onFinish, onProgress }) {
   const question = questions[index];
   const isLast = index === questions.length - 1;
   const remaining = question.words.filter((w) => !placed.some((p) => p.id === w.id));
-  const isCorrect = answered && placed.every((t, i) => t.id === i);
+  const result = checkSentenceOrder(placed, question.sentence);
+  const isCorrect = answered && result.correct;
 
   function place(token) {
     if (answered) return;
     const next = [...placed, token];
     setPlaced(next);
     if (next.length === question.words.length) {
-      const correct = next.every((t, i) => t.id === i);
+      const { correct } = checkSentenceOrder(next, question.sentence);
       setAnswered(true);
       if (correct) setScore((s) => s + 1);
       onProgress?.(correct, question);
@@ -57,7 +58,7 @@ export default function SentenceQuiz({ questions, onFinish, onProgress }) {
         {placed.length === 0 && <span className="text-sm text-neutral-600 py-1.5">Тапни слова снизу по порядку…</span>}
         {placed.map((token, i) => {
           let cls = 'border-neutral-700 bg-neutral-800';
-          if (answered) cls = token.id === i ? 'border-emerald-500 bg-emerald-500/20' : 'border-red-500 bg-red-500/20';
+          if (answered) cls = result.matches[i] ? 'border-emerald-500 bg-emerald-500/20' : 'border-red-500 bg-red-500/20';
           return (
             <button
               key={token.id}
