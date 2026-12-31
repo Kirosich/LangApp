@@ -38,20 +38,23 @@ with sync_playwright() as pw:
  page.get_by_label('Поиск моих песен').fill('Синтетика А')
  assert page.locator('#songbook-list a').count()==1
  page.get_by_role('link',name='Синтетика А').click()
- assert page.locator('.personal-songreader').text_content()==song1['text']
+ assert page.locator('.reader-source').text_content()==song1['text']
+ assert page.locator('.reader-body').is_visible()
  assert page.locator('.personal-songreader img').count()==0
  assert page.get_by_role('button',name='▶ Старт').is_visible()
- page.get_by_role('button',name='Перенос строк').click()
- assert page.locator('.personal-songreader').evaluate("(e)=>e.classList.contains('wrap')")
- page.reload();page.locator('.personal-songreader').wait_for()
+ page.get_by_role('button',name='Размер текста').click()
+ assert page.locator('.reader-sizehint').text_content()=='Текст 22 px'
+ page.get_by_text('Исходное форматирование и настройки').click()
+ page.reload();page.locator('.reader-body').wait_for()
  page.evaluate("localStorage.setItem('langapp_credentials',btoa('beta:demo'));document.dispatchEvent(new Event('visibilitychange'))")
  page.get_by_text('Песня не найдена.').wait_for()
  assert not any(k.startswith('songbook:') for k in docs['beta'][0]['notes'])
  page.evaluate("localStorage.setItem('langapp_credentials',btoa('alpha:demo'));document.dispatchEvent(new Event('visibilitychange'))")
- page.locator('.personal-songreader').wait_for()
+ page.locator('.reader-body').wait_for()
  data,rev=docs['alpha'];docs['alpha']=(data,rev+1)
+ page.get_by_text('Исходное форматирование и настройки').click()
  page.get_by_role('button',name='Убрать из моих песен').click()
- page.get_by_role('heading',name='Мои песни').wait_for();page.wait_for_timeout(1500)
+ page.get_by_role('heading',name='Библиотека').wait_for();page.wait_for_timeout(1500)
  assert docs['alpha'][0]['notes']['songbook:'+song1['id']]==''
  assert json.loads(docs['alpha'][0]['notes']['songbook:'+song2['id']])==song2
  assert not errors,errors

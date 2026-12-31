@@ -196,6 +196,45 @@ svg.lk{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;str
 .personal-songreader.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
 .songbook-list .exitem{margin-bottom:8px}.songbook-list .exitem h4{overflow-wrap:anywhere}
 .songbook-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}.songbook-tools input[type=file]{max-width:100%;font:inherit;font-size:13px;color:var(--muted)}
+
+/* Personal repertoire: a focused reader and a small choice of course pieces. */
+.song-reading .nav,.song-reading .tabbar{display:none}
+.song-reading #app{max-width:800px;padding:0 16px calc(36px + env(safe-area-inset-bottom));}
+.reader-head{position:sticky;top:0;z-index:25;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0 8px}
+.reader-titlebar{display:flex;align-items:center;gap:10px;min-width:0}
+.reader-back{flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;font-size:23px}
+.reader-titlebar h1{flex:1;font-size:clamp(17px,5vw,24px);line-height:1.25;margin:0;overflow-wrap:anywhere}
+.reader-size{flex:none;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:700}
+.reader-controls{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-top:8px}
+.reader-controls .btn{min-height:44px;padding:6px 10px;font-size:13px}
+.reader-controls .sq{width:36px;padding:0;flex:none}
+.reader-controls .mbpm{gap:3px}.reader-controls .mbpm input{width:51px;font-size:19px;padding:4px 0}
+.reader-controls .mbpm span{font-size:10px}.reader-controls .beats{margin:0;gap:4px;flex:none}.reader-controls .beats i{width:8px;height:8px;border-width:1px}
+.reader-mode{margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reader-mode select{font-size:13px;max-width:100%;border:0;color:var(--muted);background:var(--bg);padding:5px 0}
+.reader-sizehint{font-size:12px;color:var(--muted)}
+.reader-body{padding:15px 0;min-width:0;font-size:var(--song-font,19px);line-height:1.55}
+.song-phrase{margin:0 0 .3em;overflow-wrap:anywhere}
+.song-gap{height:.8em}.song-chords{display:flex;flex-wrap:wrap;gap:6px;margin:3px 0 1px;color:var(--brand);font-size:.77em;font-weight:700}
+.song-chord{display:inline-block;padding:0 5px;border-radius:4px;background:var(--soft);color:var(--brand);font-weight:700;overflow-wrap:anywhere}
+.song-aligned{display:flex;flex-wrap:wrap;gap:3px .32em;align-items:flex-end;margin-bottom:.35em;min-width:0}
+.song-word{display:inline-flex;align-items:flex-end;max-width:100%;min-width:0;flex-wrap:wrap}
+.song-syllable{display:inline-grid;grid-template-rows:minmax(1.2em,auto) auto;align-items:end;min-width:0;max-width:100%}
+.song-syllable .song-chord{font-size:.74em;justify-self:start;line-height:1.3;margin-right:2px}
+.song-syllable .song-wordtext{overflow-wrap:anywhere;min-width:0}
+.reader-options{border-top:1px solid var(--line);margin-top:12px;padding:12px 0;color:var(--muted);font-size:13px}
+.reader-options summary{cursor:pointer;padding:8px 0}.reader-source{white-space:pre;overflow-x:auto;font:13px/1.5 ui-monospace,monospace}
+.course-hero{margin:12px 0 18px;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:18px}
+.course-hero h2{margin:0 0 4px;font-size:21px}.course-hero p{margin:5px 0;font-size:14px}
+.course-hero .bar{min-width:0;margin:12px 0}.course-pick{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:7px 0;background:var(--card)}
+.course-pick-main{flex:1;min-width:0}.course-pick-main b{overflow-wrap:anywhere;display:block;font-size:15px}
+.course-pick-main small{color:var(--muted);display:block;font-size:12px;overflow-wrap:anywhere}
+.course-pick .btn{flex:none;padding:8px 10px;font-size:12px}
+.course-levels{display:grid;gap:7px;margin:18px 0}.course-level{border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--muted);font-size:14px}
+.course-level.on{border-color:var(--brand);color:var(--ink)}.course-more{margin:14px 0;color:var(--muted)}
+.course-more summary{cursor:pointer;padding:9px 0}.course-library{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;border-top:1px solid var(--line);padding-top:13px;font-size:14px}
+@media(max-width:360px){.reader-controls{gap:3px}.reader-controls .beats{display:none}.reader-controls .btn{padding:7px}.reader-controls .mbpm input{width:46px}}
+
 .songbook-search{max-width:100%;width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin:10px 0}
 
 .spart{margin-bottom:10px}.spart h3{font-size:14px;margin-bottom:8px}
@@ -706,7 +745,7 @@ function navHTML(r){var s=stats();var cur=RANKS[s.rank][0];
  return '<a class="logo" href="#overview">gitarism</a>'+ls.map(function(x){return '<a class="l'+(r===x[0]?' on':'')+'" href="#'+x[0]+'">'+x[1]+(x[0]==='review'&&n?'<span class="nb">'+n+'</span>':'')+'</a>';}).join('')+'<span class="sp"></span><a class="l back" href="/learn">← LangApp</a><span class="pill">★ '+s.xp+' XP · '+cur+'</span>';}
 var TABI={overview:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
  practice:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',songs:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'};
-function tabbarHTML(r){var cur=r.indexOf('ex-')===0||r==='practice'?'practice':r==='songs'||r.indexOf('song-')===0||r==='mysongs'||r.indexOf('mysong-')===0||r==='scorebook'||r.indexOf('scorepiece-')===0?'songs':r==='review'||r==='about'?r:'overview',n=rvToday().now.length;
+function tabbarHTML(r){var cur=r.indexOf('ex-')===0||r==='practice'?'practice':r==='songs'||r==='classic-songs'||r.indexOf('pstudy-')===0||r.indexOf('song-')===0||r==='mysongs'||r.indexOf('mysong-')===0||r==='scorebook'||r.indexOf('scorepiece-')===0?'songs':r==='review'||r==='about'?r:'overview',n=rvToday().now.length;
  return [['overview','Обзор'],['review','Повторить'],['practice','Упражнения'],['songs','Песни'],['about','О пути']].map(function(x){return '<a class="'+(cur===x[0]?'on':'')+'" href="#'+x[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TABI[x[0]]+'</svg>'+x[1]+(x[0]==='review'&&n?'<span class="nb">'+n+'</span>':'')+'</a>';}).join('');}
 function hero(s){
  var cur=RANKS[s.rank],nx=s.next;var pct=nx?Math.round((s.xp-cur[1])/(nx[1]-cur[1])*100):100;
@@ -1161,14 +1200,66 @@ function songItem(g){var s=sgSt(g),n=sgStages(g);
  return '<a class="exitem '+s+'" href="#song-'+g.id+'"><span class="dot '+s+'">'+(s==='done'?'✓':s==='locked'?LOCK:'')+'</span><div style="flex:1;min-width:0"><h4>'+esc(g.t)+'</h4><p>'+esc(g.a)+'</p><div class="row" style="margin-top:6px"><span class="chip '+s+'">'+STL[s]+'</span><span class="chip">'+g.ch.map(cname).join(' ')+'</span>'+(s!=='locked'?'<span class="chip">этапы '+n+'/'+g.steps.length+'</span>':'')+'</div></div></a>';}
 /* User-provided personal songbook, kept only in the private notes map
    (never embedded in static assets or product analytics). */
-var SONGBOOK_PREFIX='songbook:',songbookQuery='',songbookWrap=false,songbookMessage='';
+var SONGBOOK_PREFIX='songbook:',songbookQuery='',songbookMessage='',songFont=19;
+var PERSONAL_LEVELS={1:'Открытые аккорды',2:'Новые формы и баррэ',3:'Сложные сочетания аккордов'};
+var OPEN_CHORDS=new Set('A Am A7 C C7 D Dm D7 E Em E7 G G7 B7 H7 Em7 Am7 Dm7 Amaj7 Cmaj7 Dmaj7 Emaj7 Gmaj7 Asus2 Asus4 Dsus2 Dsus4 Esus4'.split(' '));
 function ownSong(id){if(!/^song-[a-f0-9]{20}$/.test(id))return null;try{var v=JSON.parse(state.notes[SONGBOOK_PREFIX+id]);return v&&v.id===id&&typeof v.title==='string'&&typeof v.text==='string'?v:null;}catch(e){return null;}}
 function ownSongs(){return Object.keys(state.notes).filter(function(k){return k.indexOf(SONGBOOK_PREFIX)===0;}).map(function(k){return ownSong(k.slice(SONGBOOK_PREFIX.length));}).filter(Boolean).sort(function(a,b){return a.title.localeCompare(b.title,'ru');});}
+function chordTokens(line){var re=/[A-H](?:[#b♯♭])?(?:(?:m|maj|min|dim|aug|sus|add|M|[+°ø-])(?:\d{1,2})?|\d{1,2})*(?:\([#b+\-]?\d{1,2}\))?(?:\/[A-H][#b♯♭]?)?/;
+ var words=Array.from(line.matchAll(/\S+/g));return words.length&&words.every(function(w){return w[0].match(re)?.[0]===w[0];})?words.map(function(w){return{ch:w[0],at:w.index};}):null;}
+function personalInfo(g){var set=new Set(),rows=0;g.text.split(/\r?\n/).forEach(function(l){var ts=chordTokens(l);if(ts){rows++;ts.forEach(function(t){set.add(t.ch);});}});
+ var cs=Array.from(set),hard=cs.filter(function(c){return !OPEN_CHORDS.has(c);}),l=0;
+ if(rows>=3&&cs.length>=2){l=!hard.length?1:hard.length<=2&&hard.every(function(c){return /^[A-H][#b]?(?:m|7|m7)?$/.test(c);})?2:3;}
+ return Object.assign({},g,{level:l,chords:cs});}
+function personalPool(){return ownSongs().map(personalInfo);}
+function courseKey(l){return 'personal-course:selection:'+l;}
+function personalStageKey(id){return 'sng-personal-'+id;}
+function personalChosen(l,pool){var ids=[];try{ids=JSON.parse(state.notes[courseKey(l)]||'[]');}catch(e){}if(!Array.isArray(ids))ids=[];
+ return Array.from(new Set(ids)).filter(function(id){return pool.some(function(g){return g.id===id&&g.level===l;});}).slice(0,3);}
+function personalDone(l,pool){return personalChosen(l,pool).filter(function(id){return state.s[personalStageKey(id)]==='done';}).length;}
+function personalLevelOpen(l,pool){for(var i=1;i<l;i++){var count=pool.filter(function(g){return g.level===i;}).length;if(count&&personalDone(i,pool)<Math.min(3,count))return false;}return true;}
+function personalGoal(l,pool){return Math.min(3,pool.filter(function(g){return g.level===l;}).length);}
+function personalActive(pool){for(var l=1;l<=3;l++){if(personalGoal(l,pool)&&personalDone(l,pool)<personalGoal(l,pool))return l;}return 0;}
+function personalStages(g){return ['Поставь каждый аккорд из списка. Проверь каждую струну отдельно: нет дребезга и случайно заглушённых струн.','На двух самых трудных соседних аккордах из текста: 10 чистых смен в каждую сторону, без гонки за темпом.','Разбери по одной строке текста. Сыграй смены медленно, затем соедини строки; ориентируйся на свою запись или знакомый ритм.','Сыграй песню целиком два раза подряд без остановок в удобном темпе. Если сбился, вернись к трудному месту.'];}
+function personalStageCount(g){return personalStages(g).filter(function(_,i){return state.s[personalStageKey(g.id)+'~'+i]==='done';}).length;}
+function personalChoice(g,selected,full){var on=selected.includes(g.id),done=state.s[personalStageKey(g.id)]==='done',n=personalStageCount(g);
+ return '<div class="course-pick"><div class="course-pick-main"><a href="#'+(on?'pstudy-':'mysong-')+g.id+'"><b>'+esc(g.title)+'</b></a><small>'+esc(g.chords.join(' · '))+(on?' · '+(done?'Выучена ✓':n+'/4 этапа'):'')+'</small></div>'+(on?'<a class="btn" href="#pstudy-'+g.id+'">'+(done?'Повторить':'Учить')+'</a>':done?'': '<button class="btn ghost" data-act="course-pick" data-id="'+g.id+'"'+(full?' disabled':'')+'>Выбрать</button>')+(on&&!done?'<button class="btn ghost" data-act="course-unpick" data-id="'+g.id+'" aria-label="Убрать из выбранных">×</button>':'')+'</div>';}
+function personalCourse(pool){var l=personalActive(pool),total=[1,2,3].reduce(function(n,i){return n+personalDone(i,pool);},0),goal=[1,2,3].reduce(function(n,i){return n+personalGoal(i,pool);},0);
+ var o='<h1 style="margin:0 0 3px">Песни</h1><p class="muted" style="margin:0">Твой учебный репертуар · '+total+' из '+goal+' песен</p>';
+ if(!l)o+='<div class="course-hero"><h2>Все уровни пройдены ✓</h2><p>Повтори выученные песни или выбери что-то из библиотеки.</p></div>';
+ else {var gs=pool.filter(function(g){return g.level===l;}).sort(function(a,b){return a.chords.length-b.chords.length||a.title.localeCompare(b.title,'ru');}),chosen=personalChosen(l,pool),n=personalDone(l,pool),target=personalGoal(l,pool),rest=gs.filter(function(g){return !chosen.includes(g.id);}),canPick=chosen.length<target;
+ o+='<div class="course-hero"><span class="chip">Уровень '+l+' из 3</span><h2>'+PERSONAL_LEVELS[l]+'</h2><p>'+n+' из '+target+' выучено · '+chosen.length+' выбрано</p><div class="bar"><i style="width:'+100*n/target+'%"></i></div><p>'+(canPick?'Выбери '+(target-chosen.length)+' '+(target-chosen.length===1?'песню':'песни')+' из вариантов ниже.':'Разучи выбранные песни по четырём этапам.')+'</p></div>';
+ if(chosen.length)o+='<h3>Твои выбранные песни</h3>'+chosen.map(function(id){return personalChoice(gs.find(function(g){return g.id===id;}),chosen,false);}).join('');
+ if(canPick){o+='<h3>Подходят для этого уровня</h3>'+rest.slice(0,6).map(function(g){return personalChoice(g,chosen,false);}).join('');if(rest.length>6)o+='<details class="course-more"><summary>Другие варианты ('+(rest.length-6)+')</summary>'+rest.slice(6).map(function(g){return personalChoice(g,chosen,false);}).join('')+'</details>';}}
+ o+='<div class="course-levels">'+[1,2,3].filter(function(i){return personalGoal(i,pool)>0;}).map(function(i){var n=personalDone(i,pool),t=personalGoal(i,pool),open=personalLevelOpen(i,pool);return '<div class="course-level'+(i===l?' on':'')+'">'+(n>=t?'✓ ':open?'':'🔒 ')+'Уровень '+i+' · '+PERSONAL_LEVELS[i]+' · '+n+'/'+t+(n>=t?personalChosen(i,pool).map(function(id){var g=pool.find(function(x){return x.id===id;});return '<div><a href="#pstudy-'+id+'">'+esc(g.title)+'</a></div>';}).join(''):'')+'</div>';}).join('')+'</div>';
+ return o+'<p class="muted" style="font-size:12px">Уровни рассчитаны по аккордам твоих материалов, а не по темпу оригинала. Песни без уверенно распознанных аккордов остаются в библиотеке.</p><div class="course-library"><a href="#mysongs">Вся библиотека · '+pool.length+'</a><a href="#classic-songs">Основной курс</a><a href="#scorebook">Ноты и табулатуры</a></div>';}
+function personalStudy(id){var g=ownSong(id);if(!g)return '<a class="crumb" href="#songs">← Песни</a><p>Песня не найдена.</p>';g=personalInfo(g);var pool=personalPool(),chosen=personalChosen(g.level,pool),key=personalStageKey(id),done=state.s[key]==='done',n=personalStageCount(g);
+ if(!g.level||!personalLevelOpen(g.level,pool)||!chosen.includes(id))return '<a class="crumb" href="#songs">← Песни</a><h1>'+esc(g.title)+'</h1><p>Сначала выбери эту песню в открытом уровне.</p><a class="btn" href="#mysong-'+id+'">Открыть текст</a>';
+ return '<a class="crumb" href="#songs">← Песни</a><h1>'+esc(g.title)+'</h1><p class="muted">Уровень '+g.level+' · '+n+'/4 этапа</p><div class="bar"><i style="width:'+25*n+'%"></i></div><div class="card" style="margin-top:14px"><h3>Аккорды из сборника</h3><div class="song-chords">'+g.chords.map(chipChord).join('')+'</div><p class="muted" style="font-size:12px;margin-bottom:0">Распознаны из твоего текста; сверяй с оригиналом.</p></div><h2>Разучи по шагам</h2><div class="card todo">'+personalStages(g).map(function(t,i){return '<label><input type="checkbox" data-act="personal-step" data-id="'+id+'" data-i="'+i+'"'+(state.s[key+'~'+i]==='done'?' checked':'')+(done?' disabled':'')+'> <span>'+esc(t)+'</span></label>';}).join('')+'</div><div class="row" style="margin:16px 0"><a class="btn" href="#mysong-'+id+'">Играть с текстом</a>'+(done?'<button class="btn ghost" data-act="personal-reset" data-id="'+id+'">Повторить разбор</button>':'<button class="btn ok" data-act="personal-done" data-id="'+id+'"'+(n<4?' disabled':'')+'>Песня выучена ✓</button>')+'</div>';}
+function chipChord(c){return '<span class="song-chord">'+esc(c)+'</span>';}
 function songbookItems(){var q=songbookQuery.trim().toLocaleLowerCase('ru'),all=ownSongs().filter(function(g){return !q||g.title.toLocaleLowerCase('ru').indexOf(q)>=0;});
- return all.length?all.map(function(g){return '<a class="exitem" href="#mysong-'+g.id+'"><div style="flex:1;min-width:0"><h4>'+esc(g.title)+'</h4><p>Личный текст</p></div><span aria-hidden="true">›</span></a>';}).join(''):'<p class="muted">'+(q?'Ничего не найдено.':'Добавь свой сборник песен.')+'</p>';}
-function songbook(){return '<a class="crumb" href="#songs">← Песни курса</a><h1>Мои песни</h1><p class="muted">Личный репертуар · '+ownSongs().length+' песен. Изменения '+(CREDS?'синхронизируются в твоём аккаунте.':'сохраняются только в этом браузере.')+'</p><div class="card"><label for="songbook-file"><b>Импортировать сборник</b></label><div class="songbook-tools"><input type="file" id="songbook-file" accept=".json,application/json" aria-label="Файл сборника песен"></div><p class="muted" style="font-size:13px;margin:0">Выбери файл Guitarism JSON. Уже добавленные песни не перезаписываются.</p><p id="songbook-message" role="status">'+esc(songbookMessage)+'</p></div><input id="songbook-query" class="songbook-search" placeholder="Найти песню…" aria-label="Поиск моих песен" value="'+esc(songbookQuery)+'"><div class="songbook-list" id="songbook-list">'+songbookItems()+'</div>';}
-function personalSong(id){var g=ownSong(id);if(!g)return '<a class="crumb" href="#mysongs">← Мои песни</a><p>Песня не найдена.</p>';
- return '<a class="crumb" href="#mysongs">← Мои песни</a><h1>'+esc(g.title)+'</h1>'+songMetro({id:'personal-'+g.id,bpm:80})+'<section class="card lyric-card"><div class="row"><h2>Текст</h2><button class="btn ghost mini" data-act="songbook-wrap" aria-pressed="'+songbookWrap+'">'+(songbookWrap?'Без переноса':'Перенос строк')+'</button></div><pre class="personal-songreader'+(songbookWrap?' wrap':'')+'">'+esc(g.text)+'</pre></section><button class="btn ghost mini" data-act="songbook-remove" data-id="'+g.id+'">Убрать из моих песен</button>';}
+ return all.length?all.map(function(g){return '<a class="exitem" href="#mysong-'+g.id+'"><div style="flex:1;min-width:0"><h4>'+esc(g.title)+'</h4></div><span aria-hidden="true">›</span></a>';}).join(''):'<p class="muted">'+(q?'Ничего не найдено.':'Добавь свой сборник песен.')+'</p>';}
+function songbook(){return '<a class="crumb" href="#songs">← Учебный репертуар</a><h1>Библиотека</h1><p class="muted">'+ownSongs().length+' личных песен · '+(CREDS?'синхронизируются в аккаунте':'в этом браузере')+'</p><input id="songbook-query" class="songbook-search" placeholder="Найти песню…" aria-label="Поиск моих песен" value="'+esc(songbookQuery)+'"><details class="course-more" '+(ownSongs().length?'':'open')+'><summary>Импортировать сборник</summary><div class="songbook-tools"><input type="file" id="songbook-file" accept=".json,application/json" aria-label="Файл сборника песен"></div><p class="muted" style="font-size:13px;margin:0">Выбери файл Guitarism JSON. Уже добавленные песни не перезаписываются.</p></details><p id="songbook-message" role="status">'+esc(songbookMessage)+'</p><div class="songbook-list" id="songbook-list">'+songbookItems()+'</div>';}
+/* Layout source chord rows and the following lyric line without a fixed-width viewport.
+   When the slash markers match the number of chords, use those exact anchors.
+   Otherwise retain the chord row separately: never guess a syllable. */
+function alignedLine(line,tokens){var markers=Array.from(line.matchAll(/\//g));
+ if(markers.length!==tokens.length)return '<div class="song-chords">'+tokens.map(function(t){return chipChord(t.ch);}).join('')+'</div><p class="song-phrase">'+esc(line.trim())+'</p>';
+ var clean='',events={},last=0;markers.forEach(function(m,i){clean+=line.slice(last,m.index);var k=clean.length;events[k]=(events[k]||[]).concat(tokens[i].ch);last=m.index+1;});clean+=line.slice(last);
+ var words=Array.from(clean.matchAll(/\S+/g)),used=new Set(),out='';
+ words.forEach(function(w,i){var start=w.index,end=start+w[0].length,prev=i?words[i-1].index+words[i-1][0].length:0,positions=Object.keys(events).map(Number).filter(function(k){return k>=prev&&k<end&&!used.has(k);});if(i===words.length-1)positions=positions.concat(Object.keys(events).map(Number).filter(function(k){return k>=end&&!used.has(k);}));
+ var at={};positions.forEach(function(k){used.add(k);var a=Math.min(end,Math.max(start,k));at[a]=(at[a]||[]).concat(events[k]);});var points=Array.from(new Set([start,end].concat(Object.keys(at).map(Number)))).sort(function(a,b){return a-b;});
+ var inner='';points.forEach(function(k,j){if(j===points.length-1&&!at[k])return;var text=clean.slice(k,points[j+1]===undefined?end:points[j+1]);inner+='<span class="song-syllable"><span>'+((at[k]||[]).map(chipChord).join(' '))+'</span><span class="song-wordtext">'+esc(text)+'</span></span>';});out+='<span class="song-word">'+inner+'</span>';});
+ if(!words.length)return '<div class="song-chords">'+tokens.map(function(t){return chipChord(t.ch);}).join('')+'</div>';
+ return '<div class="song-aligned">'+out+'</div>';}
+function personalLyrics(g){var lines=g.text.split(/\r?\n/),o='',gap=false;for(var i=0;i<lines.length;i++){var l=lines[i],t=chordTokens(l);
+ if(i===0&&l.trim().toLocaleLowerCase('ru')===g.title.trim().toLocaleLowerCase('ru'))continue;
+ if(!l.trim()){if(o&&!gap)o+='<div class="song-gap"></div>';gap=true;continue;}gap=false;
+ if(t){var next=lines[i+1];if(next&&next.trim()&&!chordTokens(next)){o+=alignedLine(next,t);i++;}else o+='<div class="song-chords">'+t.map(function(x){return chipChord(x.ch);}).join('')+'</div>';}
+ else o+='<p class="song-phrase">'+esc(l.trim())+'</p>';}return o;}
+function personalMetro(g){var k=sgKey('personal-'+g.id),cur=metroBpm[k]||80;return '<div class="reader-controls"><button class="btn ghost sq" data-act="bpm" data-v="-5" aria-label="Темп −5">−</button><label class="mbpm"><input type="number" id="bpmin" data-id="'+k+'" min="30" max="260" value="'+cur+'" aria-label="Темп, bpm"><span>BPM</span></label><button class="btn ghost sq" data-act="bpm" data-v="5" aria-label="Темп +5">+</button><div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button class="btn" data-act="metro" id="mbtn">'+(M.on?'■ Стоп':'▶ Старт')+'</button></div><div class="reader-mode"><select id="mmode" data-act="mmode" aria-label="Режим метронома">'+MMODES.map(function(m){return '<option value="'+m[0]+'"'+(metroMode===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select><span class="reader-sizehint">Текст '+songFont+' px</span></div>';}
+function personalSong(id){var g=ownSong(id);if(!g)return '<a class="crumb" href="#songs">← Песни</a><p>Песня не найдена.</p>';var info=personalInfo(g),pool=personalPool(),selected=info.level&&personalChosen(info.level,pool).includes(id),back=selected?'#pstudy-'+id:'#mysongs';
+ return '<div class="reader-head"><div class="reader-titlebar"><a class="reader-back" aria-label="Назад" href="'+back+'">‹</a><h1>'+esc(g.title)+'</h1><button class="reader-size" data-act="reader-size" aria-label="Размер текста">Aa</button></div>'+personalMetro(g)+'</div><section class="reader-body" style="--song-font:'+songFont+'px" aria-label="Текст песни">'+personalLyrics(g)+'</section><details class="reader-options"><summary>Исходное форматирование и настройки</summary><p>В исходнике сохранены точные пробелы и все знаки.</p><pre class="reader-source personal-songreader"><span>'+esc(g.text)+'</span></pre><button class="btn ghost mini" data-act="songbook-remove" data-id="'+g.id+'">Убрать из моих песен</button></details>';}
 function importSongbook(file){if(!file)return;if(!sameAccount())return;
  if(file.size>1000000){songbookMessage='Файл слишком большой (лимит 1 МБ).';render();return;}
  file.text().then(function(raw){if(!sameAccount())return;var data=JSON.parse(raw);
@@ -1183,10 +1274,14 @@ function importSongbook(file){if(!file)return;if(!sameAccount())return;
   songbookMessage='Добавлено: '+fresh.length+' · уже было: '+(data.songs.length-fresh.length)+'.';
   if(location.hash==='#mysongs')render();
  }).catch(function(e){if(!sameAccount())return;songbookMessage=e instanceof SyntaxError?'Не удалось прочитать JSON.':e.message;if(location.hash==='#mysongs')render();});}
-function songs(){var o='<h1 style="margin:0 0 4px">Песни</h1><p class="muted" style="margin-top:0;max-width:720px">По уровням: у каждой песни аккорды, схема по тактам, бой и этапы. Следующий уровень открывается, когда выучишь две песни текущего. Для исполнения добавь свой текст на странице песни — он сохранится в твоём аккаунте.</p><div class="row" style="margin:14px 0"><a class="btn" href="#mysongs">Мои песни · '+ownSongs().length+'</a><a class="btn ghost" href="#scorebook">Ноты и табулатуры</a></div>';
- [1,2,3,4,5].forEach(function(l){var gs=SONGS.filter(function(g){return g.l===l;}),d=gs.filter(function(g){return state.s[sgKey(g.id)]==='done';}).length,open=sgLvlOpen(l);
-  o+='<h2>'+LV[l]+' <span class="muted" style="font-size:14px;font-weight:500">· '+esc(SLV[l])+' · '+d+'/'+gs.length+'</span></h2>'+(open?'':'<p class="muted" style="font-size:13px;margin:-4px 0 10px">'+LOCK+' Откроется, когда выучишь 2 песни уровня '+(l-1)+'.</p>')+gs.map(songItem).join('');});
- return o;}
+function classicSongs(){var o='<h1 style="margin:0 0 3px">Песни</h1><p class="muted" style="margin:0">Разучивай песни по этапам и открывай новые уровни.</p>';
+ var current=1;for(var i=1;i<=5;i++){var p=SONGS.filter(function(g){return g.l===i;});if(sgLvlOpen(i)&&p.filter(function(g){return state.s[sgKey(g.id)]==='done';}).length<Math.min(2,p.length)){current=i;break;}if(i===5)current=5;}
+ var gs=SONGS.filter(function(g){return g.l===current;}),done=gs.filter(function(g){return state.s[sgKey(g.id)]==='done';}).length,goal=Math.min(2,gs.length);
+ o+='<div class="course-hero"><span class="chip">Уровень '+current+' из 5</span><h2>'+esc(SLV[current])+'</h2><p>'+done+' из '+goal+' выучено</p><div class="bar"><i style="width:'+Math.min(100,100*done/goal)+'%"></i></div><p>Выбери песню и разучи её по этапам.</p></div>'+gs.map(songItem).join('');
+ [1,2,3,4,5].filter(function(l){return l!==current;}).forEach(function(l){var pieces=SONGS.filter(function(g){return g.l===l;}),n=pieces.filter(function(g){return state.s[sgKey(g.id)]==='done';}).length,open=sgLvlOpen(l),label='Уровень '+l+' · '+esc(SLV[l])+' · '+n+'/'+pieces.length;
+ o+=open?'<details class="course-more"><summary>'+label+'</summary>'+pieces.map(songItem).join('')+'</details>':'<div class="course-level">'+LOCK+' '+label+'</div>';});
+ return o+'<div class="course-library"><a href="#songs">Учебный репертуар</a><a href="#mysongs">Мои песни · '+ownSongs().length+'</a><a href="#scorebook">Ноты и табулатуры</a></div>';}
+function songs(){var pool=personalPool();return pool.some(function(g){return g.level>0;})?personalCourse(pool):classicSongs();}
 /* Personal, user-entered lyrics. Never fetched or generated. Stored in the
    account's existing notes map so older clients preserve the field. */
 var lyricsEditing={};
@@ -1219,7 +1314,7 @@ function song(id,di,perform){var g=SNGI[id];if(!g)return '<p>Песня не н�
  return o;}
 /* ---------- роутер ---------- */
 var app=document.getElementById('app'),navEl=document.getElementById('nav'),tabEl=document.getElementById('tabbar');
-function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;
+function render(){var h=(location.hash||'#overview').slice(1)||'overview';var html;document.body.classList.toggle('song-reading',h.indexOf('mysong-')===0);
  if(h.indexOf('ex-')===0){var xp=h.slice(3).split('~d');html=exercise(xp[0],xp.length>1?parseInt(xp[1],10):-1);}
  else if(h.indexOf('topic-')===0)html=topic(h.slice(6));
  else if(h.indexOf('t-')===0){var pp=h.split('-'),tt=pp[1],sub=pp[2]||'';html=!TRI[tt]?overview():sub==='learn'?learn(tt):sub==='practice'?practice(tt):trOverview(tt);}
@@ -1227,6 +1322,8 @@ function render(){var h=(location.hash||'#overview').slice(1)||'overview';var ht
  else if(h==='about')html=about();
  else if(h==='review')html=review();
  else if(h==='songs')html=songs();
+ else if(h==='classic-songs')html=classicSongs();
+ else if(h.indexOf('pstudy-')===0)html=personalStudy(h.slice(7));
  else if(h==='mysongs')html=songbook();
  else if(h==='scorebook'||h.indexOf('scorepiece-')===0){html=(h==='scorebook'?'':songMetro({id:'score-'+h.slice(11),bpm:80}))+'<div id="scorebook-root"></div>';}
  else if(h.indexOf('mysong-')===0)html=personalSong(h.slice(7));
@@ -1258,7 +1355,10 @@ document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[
  else if(a==='bpm'){var bi=document.getElementById('bpmin');var nv=Math.min(260,Math.max(30,(parseInt(bi.value,10)||M.bpm)+parseInt(b.getAttribute('data-v'),10)));bi.value=nv;M.bpm=nv;metroBpm[bi.getAttribute('data-id')]=nv;}
  else if(a==='strum')strum(b.getAttribute('data-v'));
  else if(a==='lyric-edit'&&SNGI[id]){lyricsEditing[id]=!lyricsEditing[id];render();if(lyricsEditing[id])document.getElementById('lyrics-editor')?.focus();}
- else if(a==='songbook-wrap'){songbookWrap=!songbookWrap;var pre=document.querySelector('.personal-songreader');if(pre)pre.classList.toggle('wrap',songbookWrap);b.setAttribute('aria-pressed',String(songbookWrap));b.textContent=songbookWrap?'Без переноса':'Перенос строк';}
+ else if(a==='reader-size'){songFont=songFont===19?22:songFont===22?16:19;var body=document.querySelector('.reader-body');if(body)body.style.setProperty('--song-font',songFont+'px');var hint=document.querySelector('.reader-sizehint');if(hint)hint.textContent='Текст '+songFont+' px';}
+ else if(a==='course-pick'||a==='course-unpick'){var g=ownSong(id),pool=personalPool();if(!g)return;g=personalInfo(g);if(!g.level||!personalLevelOpen(g.level,pool))return;var list=personalChosen(g.level,pool),k=courseKey(g.level);if(a==='course-pick'&&!list.includes(id)&&list.length<personalGoal(g.level,pool))list.push(id);else if(a==='course-unpick'&&state.s[personalStageKey(id)]!=='done')list=list.filter(function(x){return x!==id;});else return;state.notes[k]=JSON.stringify(list);touch('n:'+k);save();render();}
+ else if(a==='personal-done'||a==='personal-reset'){var g=ownSong(id),pool=personalPool();if(!g)return;g=personalInfo(g);if(!g.level||!personalLevelOpen(g.level,pool)||!personalChosen(g.level,pool).includes(id))return;var k=personalStageKey(id);if(a==='personal-done'&&personalStageCount(g)===4){state.s[k]='done';markDay();}else if(a==='personal-reset'){state.s[k]='prog';}else return;touch('s:'+k);save();render();notify(p);}
+
  else if(a==='songbook-remove'&&ownSong(id)&&confirm('Убрать эту песню из твоей личной библиотеки?')){var bk=SONGBOOK_PREFIX+id;state.notes[bk]='';touch('n:'+bk);save();location.hash='#mysongs';}
  else if(a==='sdone'){state.s[sgKey(id)]='done';touch('s:'+sgKey(id));markDay();save();render();notify(p);}
  else if(a==='sreset'){state.s[sgKey(id)]='prog';touch('s:'+sgKey(id));save();render();}
@@ -1267,6 +1367,7 @@ document.addEventListener('click',function(ev){var nt=ev.target.closest('circle[
 document.addEventListener('change',function(ev){var t=ev.target;
  if(t.id==='songbook-file')importSongbook(t.files[0]);
  else if(t.getAttribute('data-act')==='mmode'){metroMode=t.value;lsSet('gitarism-metro',metroMode);}
+ else if(t.getAttribute('data-act')==='personal-step'){var id=t.getAttribute('data-id'),g=ownSong(id),pool=personalPool(),i=parseInt(t.getAttribute('data-i'),10);if(!g||!(i>=0&&i<4))return;g=personalInfo(g);if(!g.level||!personalLevelOpen(g.level,pool)||!personalChosen(g.level,pool).includes(id)||state.s[personalStageKey(id)]==='done')return;var pk=personalStageKey(id),sk=pk+'~'+i;if(t.checked){state.s[sk]='done';state.s[pk]='prog';touch('s:'+pk);markDay();}else delete state.s[sk];touch('s:'+sk);save();render();}
  else if(t.getAttribute('data-act')==='key'){viewKey[t.getAttribute('data-id')]=parseInt(t.value,10);render();}
  else if(t.getAttribute('data-act')==='sstep'){var p2=snap(),sk=sgKey(t.getAttribute('data-id'))+'~'+t.getAttribute('data-i');if(t.checked)state.s[sk]='done';else delete state.s[sk];touch('s:'+sk);
   var sg=sgKey(t.getAttribute('data-id'));if(t.checked&&!state.s[sg]){state.s[sg]='prog';touch('s:'+sg);}if(t.checked)markDay();save();render();notify(p2);}
