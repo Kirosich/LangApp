@@ -27,7 +27,7 @@ export function surfaceFor(path,search=''){
  if(path==='/')return 'home';
  if(path==='/study')return params.get('flow')==='1'?'guided_study':'study';
  if(path==='/flow')return 'guided_flow';
- const exact={'/learn':'learn','/learn/vocabulary':'vocabulary','/learn/exams':'exams','/learn/leech-drill':'leech','/quiz':'quiz','/daily-challenge':'daily_challenge','/theory':'theory','/writing':'writing','/progress':'progress','/placement':'placement','/browse':'dictionary','/known':'dictionary','/friends':'friends','/settings':'settings','/challenges':'life_challenges'};
+ const exact={'/learn':'learn','/learn/vocabulary':'dictionary','/learn/exams':'exams','/learn/leech-drill':'leech','/quiz':'quiz','/daily-challenge':'daily_challenge','/theory':'theory','/writing':'writing','/progress':'progress','/placement':'placement','/browse':'dictionary','/known':'dictionary','/friends':'friends','/settings':'settings','/challenges':'life_challenges'};
  if(exact[path])return exact[path];
  if(path.startsWith('/theory/topics/'))return 'theory_topic';
  if(path.startsWith('/theory/reading/'))return 'reading';

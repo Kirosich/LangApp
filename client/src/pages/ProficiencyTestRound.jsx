@@ -206,7 +206,7 @@ function ProficiencyTestBody({ test, onReload }) {
     <div className="p-4 max-w-lg mx-auto space-y-4">
       <Breadcrumbs
         items={[
-          { label: 'Обучение', to: '/learn' },
+          { label: 'Практика', to: '/learn' },
           { label: 'Экзамены', to: '/learn/exams' },
           { label: 'Тест на уровень', to: '/proficiency-test' },
           { label: test.language === 'kz' ? 'Казахский' : 'English' }
@@ -370,7 +370,7 @@ function TestSummary({ test, onExit }) {
     <div className="p-4 max-w-lg mx-auto space-y-4">
       <Breadcrumbs
         items={[
-          { label: 'Обучение', to: '/learn' },
+          { label: 'Практика', to: '/learn' },
           { label: 'Экзамены', to: '/learn/exams' },
           { label: 'Тест на уровень', to: '/proficiency-test' },
           { label: test.language === 'kz' ? 'Казахский' : 'English' }

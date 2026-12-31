@@ -49,7 +49,7 @@ export default function LifeChallengeDetail() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-5 lg:max-w-2xl lg:p-6">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Задания из жизни', to: '/challenges' }, { label: c.title }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Задания из жизни', to: '/challenges' }, { label: c.title }]} />
 
       <div>
         <div className="flex items-center justify-between gap-3 text-xs text-neutral-500">

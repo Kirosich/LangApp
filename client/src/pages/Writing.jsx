@@ -144,7 +144,7 @@ export default function Writing() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-5 lg:max-w-2xl lg:p-6">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Письмо дня' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Письмо дня' }]} />
       <div>
         <h1 className="text-lg font-semibold">Письмо дня</h1>
         <p className="text-sm text-neutral-500 mt-1">

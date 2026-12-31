@@ -188,7 +188,7 @@ function QuizBody({ language, initialType }) {
     const total = result.total ?? (quizData.type === 'matching' ? quizData.rounds.flat().length : quizData.questions.length);
     return (
       <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
-        <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
+        <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Упражнения' }]} />
         <div className="flex flex-col items-center gap-3 mt-12">
           {result.answered > 0 && <SparkReward />}
           <div className="text-2xl font-semibold">Результат</div>
@@ -210,7 +210,7 @@ function QuizBody({ language, initialType }) {
 
   if (stage === 'playing') {
     const breadcrumb = (
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Упражнения' }]} />
     );
 
     let content = null;
@@ -256,7 +256,7 @@ function QuizBody({ language, initialType }) {
 
   return (
     <div className="p-4 max-w-lg mx-auto">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Упражнения' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Упражнения' }]} />
       <h1 className="text-lg font-semibold mb-4 mt-2">Настройки упражнения</h1>
       <form onSubmit={start} className="space-y-4">
         <div>

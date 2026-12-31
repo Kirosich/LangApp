@@ -1,39 +1,38 @@
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import {surfaceFor,trackProduct} from '../utils/productAnalytics';
 import LiveNotifications from './LiveNotifications';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { HomeIcon, CapIcon, UsersIcon, GearIcon, SunIcon, MoonIcon } from './icons';
+import { CalendarIcon, BookIcon, CapIcon, UsersIcon, GearIcon, SunIcon, MoonIcon } from './icons';
 
 const LANGUAGE_OPTIONS = [
   { value: 'kz', label: 'Казахский' },
   { value: 'en', label: 'English' }
 ];
 
-// IA redesign (2026-09-28): replaces the old flat 5 (Дашборд/Учить/
-// Упражнения/Теория/Ещё), which grew feature-by-feature rather than by
-// design -- Учить and Упражнения both meant "practice vocabulary" and
-// Теория was a 5-tab catch-all of very different things. See the
-// langapp-ia-redesign-2026-09 memory note for the full reasoning.
-// "Ещё" (More.jsx) is no longer linked from nav -- its four
-// destinations are now reachable directly (Карточки, Настройки) or via
-// Обучение/Прогресс (Фильмы, Знания); the route itself is left mounted,
-// not deleted.
-// Line icons instead of emoji since the 2026-12-18 redesign; 4 tabs --
-// Карточки (the deck browser) moved into Обучение → Dictionary.
+// Keep daily practice, dictionary lookup and elective practice distinct.
 const NAV_ITEMS = [
-  { to: '/', label: 'Дашборд', Icon: HomeIcon, end: true },
-  { to: '/learn', label: 'Обучение', Icon: CapIcon },
+  { to: '/', label: 'Сегодня', Icon: CalendarIcon },
+  { to: '/browse', label: 'Словарь', Icon: BookIcon },
+  { to: '/learn', label: 'Практика', Icon: CapIcon },
   { to: '/friends', label: 'Друзья', Icon: UsersIcon },
   { to: '/settings', label: 'Настройки', Icon: GearIcon }
 ];
 
+function activeTab(path, search) {
+  if (path === '/browse' || path === '/known' || path.startsWith('/cards/') || path === '/learn/vocabulary') return '/browse';
+  if (path === '/friends' || path.startsWith('/friends/') || path.startsWith('/duel/') || path.startsWith('/room/')) return '/friends';
+  if (path === '/settings') return '/settings';
+  if (path === '/' || path === '/flow' || path === '/progress' || path === '/daily-challenge' || (path === '/study' && new URLSearchParams(search).get('flow') === '1')) return '/';
+  return '/learn';
+}
+
 // Phone: bottom tab bar. Desktop (lg+): the same links as a left sidebar.
 function navLinkClass({ isActive }) {
-  return `flex flex-col items-center justify-center gap-1 flex-1 min-h-[52px] py-2 text-xs transition-colors lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:py-2.5 lg:text-sm ${
+  return `flex flex-col items-center justify-center gap-1 flex-1 min-w-0 min-h-[52px] py-2 text-[11px] sm:text-xs transition-colors lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:py-2.5 lg:text-sm ${
     isActive ? 'text-indigo-400 lg:bg-indigo-500/10' : 'text-neutral-400 hover:text-neutral-200 lg:hover:bg-neutral-800/60'
   }`;
 }
@@ -62,6 +61,7 @@ export default function Layout() {
   const location=useLocation();
   const viewed=useRef(null);
   useEffect(()=>{
+    if(location.pathname==='/learn/vocabulary')return;
     const key=location.key+':'+language;
     if(viewed.current===key)return;
     viewed.current=key;
@@ -117,10 +117,10 @@ export default function Layout() {
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
-              <item.Icon size={24} />
+            <Link key={item.to} to={item.to} aria-current={activeTab(location.pathname, location.search) === item.to ? 'page' : undefined} className={navLinkClass({ isActive: activeTab(location.pathname, location.search) === item.to })}>
+              <item.Icon size={22} />
               <span>{item.label}</span>
-            </NavLink>
+            </Link>
           ))}
         </nav>
       </div>

@@ -82,8 +82,7 @@ function DialogueDetailBody({ slug, dialogue, onReload }) {
     <div className="p-4 max-w-lg mx-auto space-y-4">
       <Breadcrumbs
         items={[
-          { label: 'Обучение', to: '/learn' },
-          { label: 'Dictionary', to: '/learn/vocabulary' },
+          { label: 'Практика', to: '/learn' },
           { label: 'Диалоги', to: '/theory?tab=dialogues' },
           { label: dialogue.title }
         ]}

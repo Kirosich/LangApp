@@ -29,7 +29,7 @@ export default function TheoryCategory() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-6 lg:max-w-3xl lg:p-6">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Грамматика', to: '/theory' }, { label: category }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Грамматика', to: '/theory' }, { label: category }]} />
 
       <div className="relative rounded-2xl overflow-hidden">
         <ImageSlot src={meta?.image_url} category={category} className="w-full h-36 lg:h-44" emojiClassName="text-6xl opacity-60" />

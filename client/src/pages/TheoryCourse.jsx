@@ -49,7 +49,7 @@ export default function TheoryCourse() {
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
       <Breadcrumbs
-        items={[{ label: 'Обучение', to: '/learn' }, { label: 'Мой план', to: '/theory?tab=plan' }, { label: course.title }]}
+        items={[{ label: 'Практика', to: '/learn' }, { label: 'Мой план', to: '/theory?tab=plan' }, { label: course.title }]}
       />
       <h1 className="text-lg font-semibold">{course.title}</h1>
       {course.description && <p className="text-sm text-neutral-500">{course.description}</p>}

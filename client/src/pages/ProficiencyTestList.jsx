@@ -37,7 +37,7 @@ export default function ProficiencyTestList() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Экзамены', to: '/learn/exams' }, { label: 'Тест на уровень' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Экзамены', to: '/learn/exams' }, { label: 'Тест на уровень' }]} />
       <div>
         <h1 className="text-lg font-semibold">Тест на уровень</h1>
         <p className="text-xs text-neutral-500 mt-1">

@@ -101,7 +101,7 @@ export default function DailyChallenge() {
     setIndex((i) => i + 1);
   }
 
-  const breadcrumb = <Breadcrumbs items={[{ label: 'Дашборд', to: '/' }, { label: 'Тренировка дня' }]} />;
+  const breadcrumb = <Breadcrumbs items={[{ label: 'Сегодня', to: '/' }, { label: 'Тренировка дня' }]} />;
 
   if (!sections) return <div className="p-4 text-neutral-400">Собираю тренировку…</div>;
 
@@ -117,7 +117,7 @@ export default function DailyChallenge() {
             Тренировка дня собирается только из уже изученного (прочитанные темы грамматики, активные и «уже знаю»
             карточки) — пройдите ещё немного, и здесь появится микс упражнений.
           </div>
-          <Button to="/learn/vocabulary" variant="secondary" radius="lg" className="mt-2 px-4 py-2 text-sm">
+          <Button to="/learn" variant="secondary" radius="lg" className="mt-2 px-4 py-2 text-sm">
             К словарному запасу
           </Button>
         </div>

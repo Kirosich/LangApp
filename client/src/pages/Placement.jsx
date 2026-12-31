@@ -46,7 +46,7 @@ export default function Placement() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-5 lg:max-w-2xl lg:p-6">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Экзамены', to: '/learn/exams' }, { label: 'Базовый словарь' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Экзамены', to: '/learn/exams' }, { label: 'Базовый словарь' }]} />
 
       {error && <p className="text-sm text-red-400">{error}</p>}
 

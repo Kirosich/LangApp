@@ -97,13 +97,13 @@ function DashboardBody({ language }) {
         <div className="flex flex-col gap-1 mt-3">
           <Link to="/quiz" className="flex items-center justify-between py-2 text-sm text-neutral-300">Настройки квиза <ChevronRightIcon size={16}/></Link>
           <Link to="/daily-challenge" className="flex items-center justify-between py-2 text-sm text-neutral-300">Тренировка дня <ChevronRightIcon size={16}/></Link>
-          <Link to="/learn" className="flex items-center justify-between py-2 text-sm text-neutral-300">Все разделы <ChevronRightIcon size={16}/></Link>
+          <Link to="/learn" className="flex items-center justify-between py-2 text-sm text-neutral-300">Вся практика <ChevronRightIcon size={16}/></Link>
         </div>
       </details>
 
       <div className="mt-2 flex flex-col gap-3.5">
         <Link to="/progress" className={`block p-4 transition-colors hover:border-neutral-700 ${card}`}>
-          <h2 className="text-sm font-semibold text-neutral-400 mb-2">Словарь</h2>
+          <h2 className="text-sm font-semibold text-neutral-400 mb-2">Словарный запас</h2>
           <VocabWidget vocab={vocab} compact />
         </Link>
 

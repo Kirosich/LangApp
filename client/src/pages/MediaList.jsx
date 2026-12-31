@@ -19,7 +19,7 @@ export default function MediaList() {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Фильмы и сериалы' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Фильмы и сериалы' }]} />
       <h1 className="text-lg font-semibold">Фильмы и сериалы</h1>
       <p className="text-xs text-neutral-500">
         Фильм/сериал — тематический якорь для словаря и текста, не источник материала: весь текст оригинальный,

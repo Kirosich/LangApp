@@ -28,8 +28,7 @@ const RATINGS = [
 ];
 
 const BREADCRUMB = [
-  { label: 'Обучение', to: '/learn' },
-  { label: 'Dictionary', to: '/learn/vocabulary' },
+  { label: 'Практика', to: '/learn' },
   { label: 'Добивка слов' }
 ];
 
@@ -112,7 +111,7 @@ export default function LeechDrill() {
         <div className="text-center flex flex-col items-center gap-3 mt-12">
           <div className="text-xl font-semibold">Застрявших слов нет 🎉</div>
           <div className="text-neutral-400">Всё, что плохо закреплено, уже либо в норме, либо добито раньше.</div>
-          <Button to="/learn/vocabulary" variant="secondary" radius="lg" className="mt-2 px-4 py-2 text-sm">
+          <Button to="/learn" variant="secondary" radius="lg" className="mt-2 px-4 py-2 text-sm">
             К словарному запасу
           </Button>
         </div>
@@ -130,7 +129,7 @@ export default function LeechDrill() {
             Слов закреплено: {resolvedCount}
             {graduatedCount > 0 && ` · насовсем выбито из добивки: ${graduatedCount}`}
           </div>
-          <Button to="/learn/vocabulary" variant="secondary" radius="lg" className="mt-2 px-4 py-2 text-sm">
+          <Button to="/learn" variant="secondary" radius="lg" className="mt-2 px-4 py-2 text-sm">
             К словарному запасу
           </Button>
         </div>

@@ -31,7 +31,7 @@ const ITEMS = [
 export default function LearnExams() {
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Экзамены' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Экзамены' }]} />
       <h1 className="text-lg font-semibold">Экзамены</h1>
 
       <div className="space-y-2">

@@ -43,8 +43,7 @@ export default function MediaDetail() {
     <div className="p-4 max-w-lg mx-auto space-y-4">
       <Breadcrumbs
         items={[
-          { label: 'Обучение', to: '/learn' },
-          { label: 'Dictionary', to: '/learn/vocabulary' },
+          { label: 'Практика', to: '/learn' },
           { label: 'Фильмы и сериалы', to: '/media' },
           { label: entry.title }
         ]}

@@ -91,7 +91,7 @@ export default function AddCard() {
   return (
     <div className="p-4 max-w-lg mx-auto">
       <Breadcrumbs
-        items={[{ label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Все карточки', to: '/browse' }, { label: isEdit ? 'Редактировать карточку' : 'Добавить карточку' }]}
+        items={[{ label: 'Словарь', to: '/browse' }, { label: isEdit ? 'Редактировать карточку' : 'Добавить карточку' }]}
       />
       <h1 className="text-lg font-semibold mb-4 mt-2">{isEdit ? 'Редактировать карточку' : 'Добавить карточку'}</h1>
 

@@ -89,7 +89,7 @@ export default function TheoryBlock() {
   return (
     <div className="p-4 max-w-lg mx-auto space-y-4">
       <Breadcrumbs
-        items={[{ label: 'Обучение', to: '/learn' }, { label: 'Мой план', to: '/theory?tab=plan' }, { label: block.title }]}
+        items={[{ label: 'Практика', to: '/learn' }, { label: 'Мой план', to: '/theory?tab=plan' }, { label: block.title }]}
       />
       <h1 className="text-lg font-semibold">{block.title}</h1>
 

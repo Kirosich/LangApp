@@ -13,20 +13,18 @@ import Breadcrumbs from '../components/Breadcrumbs';
 // Экзамены), matching where Learn.jsx/LearnVocabulary.jsx/LearnExams.jsx
 // actually link in from.
 const BREADCRUMB_FOR_VIEW = {
-  reference: [{ label: 'Обучение', to: '/learn' }, { label: 'Грамматика' }],
-  plan: [{ label: 'Обучение', to: '/learn' }, { label: 'Мой план' }],
+  reference: [{ label: 'Практика', to: '/learn' }, { label: 'Грамматика' }],
+  plan: [{ label: 'Практика', to: '/learn' }, { label: 'Мой план' }],
   dialogues: [
-    { label: 'Обучение', to: '/learn' },
-    { label: 'Dictionary', to: '/learn/vocabulary' },
+    { label: 'Практика', to: '/learn' },
     { label: 'Диалоги' }
   ],
   reading: [
-    { label: 'Обучение', to: '/learn' },
-    { label: 'Dictionary', to: '/learn/vocabulary' },
+    { label: 'Практика', to: '/learn' },
     { label: 'Чтение' }
   ],
   exam: [
-    { label: 'Обучение', to: '/learn' },
+    { label: 'Практика', to: '/learn' },
     { label: 'Экзамены', to: '/learn/exams' },
     { label: 'Экзамен по уровню' }
   ]

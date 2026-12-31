@@ -1,261 +1,166 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useTheoryThemeLinks } from '../hooks/useTheoryThemeLinks';
 import SpeakButton from '../components/SpeakButton';
-import Button from '../components/ui/Button';
-import Breadcrumbs from '../components/Breadcrumbs';
+import CardUsage from '../components/CardUsage';
+import { ChevronRightIcon } from '../components/icons';
 
-const LANGUAGE_LABEL = { kz: 'KZ', en: 'EN' };
+const PAGE_SIZE = 80;
 const STATUS_OPTIONS = [
-  { value: '', label: 'Все' },
-  { value: 'active', label: 'Активные' },
-  { value: 'backlog', label: 'На складе' },
-  { value: 'mastered', label: 'Уже знаю' }
+  { value: '', label: 'Все слова' },
+  { value: 'active', label: 'В изучении' },
+  { value: 'backlog', label: 'Не в изучении' },
+  { value: 'mastered', label: 'Отмечено «знаю»' }
 ];
 
-function TheoryLink({ link }) {
-  if (!link) return null;
-  return (
-    <Link to={`/theory/topics/${link.topic_slug}`} title={link.topic_title} className="ml-1 text-indigo-400 hover:text-indigo-300">
-      Теория
-    </Link>
-  );
+function cardStatus(card) {
+  return card.mastered_at ? 'mastered' : card.status === 'backlog' ? 'backlog' : 'active';
 }
-
-// Next review date. progress.due_date is the old SM-2 column, frozen since
-// the FSRS switch -- fsrs_due is the real schedule; due_date only as a
-// fallback for a card that was never reviewed under FSRS.
+function statusLabel(card) {
+  return STATUS_OPTIONS.find(opt => opt.value === cardStatus(card)).label;
+}
 function nextReview(card) {
-  const p = card.progress;
-  if (!p) return '—';
-  return p.fsrs_due ? p.fsrs_due.slice(0, 10) : (p.due_date ?? '—');
+  if (card.mastered_at || !card.progress) return null;
+  return card.progress.fsrs_due?.slice(0, 10) || card.progress.due_date || null;
 }
+const selectClass = 'w-full min-w-0 rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm';
 
 export default function Browse() {
   const { language } = useLanguage();
+  const { authRevision } = useAuth();
+  // Reset all state and pending effects when the language/account changes.
+  return <Dictionary key={language + ':' + authRevision} language={language} />;
+}
+
+function Dictionary({ language }) {
   const [cards, setCards] = useState([]);
-  const [themes, setThemes] = useState([]);
   const [theme, setTheme] = useState('');
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [revision, reload] = useState(0);
+  const [expanded, setExpanded] = useState(null);
+  const [filters, setFilters] = useState(false);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [busy, setBusy] = useState(false);
   const themeLinks = useTheoryThemeLinks();
 
-  // Client-side, not a server round-trip -- the deck is small enough
-  // (hundreds, not thousands, of cards) that filtering the already-loaded
-  // theme/status-filtered list as you type is both simpler and instant.
-  const query = search.trim().toLowerCase();
-  const filteredCards = query
-    ? cards.filter((c) => c.term.toLowerCase().includes(query) || c.translation_ru.toLowerCase().includes(query))
-    : cards;
-
   useEffect(() => {
-    setTheme('');
-    api.getStats({ language }).then((s) => setThemes(s.by_theme.map((t) => t.theme))).catch(() => {});
-  }, [language]);
+    let current = true;
+    api.getCards({ language }).then(rows => {
+      if (current) setCards(rows);
+    }).catch(e => {
+      if (current) setError(e.message);
+    }).finally(() => {
+      if (current) setLoading(false);
+    });
+    return () => { current = false; };
+  }, [language, revision]);
 
-  function load() {
-    setLoading(true);
-    api
-      .getCards({ theme, language, status })
-      .then(setCards)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+  const themes = useMemo(() => [...new Set(cards.map(c => c.theme).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'ru')), [cards]);
+  const sorted = useMemo(() => [...cards].sort((a,b) => a.term.localeCompare(b.term, language === 'kz' ? 'kk' : 'en', {sensitivity:'base'}) || a.id-b.id), [cards, language]);
+  const query = search.trim().toLocaleLowerCase();
+  const filtered = useMemo(() => sorted.filter(c =>
+    (!theme || c.theme === theme) && (!status || cardStatus(c) === status) &&
+    (!query || c.term.toLocaleLowerCase().includes(query) || c.translation_ru.toLocaleLowerCase().includes(query))
+  ), [sorted, theme, status, query]);
+
+  const totalLabel = new Intl.PluralRules('ru').select(cards.length);
+  const countLabel = {one:'слово', few:'слова', many:'слов', other:'слова'}[totalLabel];
+
+  function resetList() {
+    setExpanded(null);
+    setLimit(PAGE_SIZE);
   }
 
-  useEffect(load, [theme, language, status]);
-
-  async function handleDelete(id) {
-    if (!window.confirm('Удалить карточку?')) return;
+  async function mutate(card, action) {
+    if (busy) return;
+    if (action === 'delete' && !window.confirm('Удалить карточку?')) return;
+    setBusy(true);
+    setError('');
     try {
-      await api.deleteCard(id);
-      setCards((prev) => prev.filter((c) => c.id !== id));
+      if (action === 'delete') {
+        await api.deleteCard(card.id);
+        setCards(prev => prev.filter(c => c.id !== card.id));
+        setExpanded(null);
+      } else {
+        if (card.mastered_at) await api.unmasterCard(card.id);
+        else await api.masterCard(card.id);
+        setCards(prev => prev.map(c => c.id === card.id ? {...c, mastered_at: c.mastered_at ? null : new Date().toISOString()} : c));
+        reload(n => n+1);
+      }
     } catch (e) {
       setError(e.message);
-    }
-  }
-
-  async function handleMaster(id) {
-    try {
-      await api.masterCard(id);
-      load();
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
-  async function handleUnmaster(id) {
-    try {
-      await api.unmasterCard(id);
-      load();
-    } catch (e) {
-      setError(e.message);
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <div className="p-4 max-w-3xl mx-auto">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Все карточки' }]} />
-      <div className="flex items-center justify-between mb-4 mt-2">
-        <h1 className="text-lg font-semibold">Все карточки</h1>
-        <Button to="/cards/new" radius="lg" className="px-3 py-1.5 text-sm">
-          + Добавить
-        </Button>
+    <div className="px-5 pt-7 pb-6 max-w-lg mx-auto lg:max-w-3xl lg:p-6">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <h1 className="text-3xl font-bold tracking-tight">Словарь</h1>
+        <Link to="/cards/new" className="flex h-11 items-center gap-1 text-indigo-400 font-semibold text-sm shrink-0">+ Добавить</Link>
       </div>
-
-      <div className="flex flex-wrap gap-2 mb-4">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Поиск по слову или переводу…"
-          className="flex-1 min-w-[180px] rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
-        />
-        <select
-          value={theme}
-          onChange={(e) => setTheme(e.target.value)}
-          // A <select> is as wide as its longest option ("эмоциональный
-          // интеллект и психология отношений"), which overflowed the phone
-          // screen and made the whole page scroll sideways -- cap it.
-          className="w-full sm:w-auto max-w-full min-w-0 rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
-        >
-          <option value="">Все темы</option>
-          {themes.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="max-w-full min-w-0 rounded-lg bg-neutral-900 border border-neutral-800 px-3 py-2 text-sm"
-        >
-          {STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+      <div className="flex items-center gap-2 mb-3">
+        <input type="search" aria-label="Поиск по слову или переводу" value={search} onChange={e => { setSearch(e.target.value); resetList(); }}
+          placeholder="Слово или перевод" className="w-full min-w-0 flex-1 rounded-xl bg-neutral-900 border border-neutral-800 px-3 py-3 text-base" />
+        <button type="button" aria-expanded={filters} onClick={() => setFilters(v => !v)} className="h-12 shrink-0 rounded-xl px-3 border border-neutral-800 bg-neutral-900 text-sm text-indigo-400">
+          Фильтры{theme || status ? ' •' : ''}
+        </button>
       </div>
-
-      {error && <p className="text-sm text-red-400 mb-2">{error}</p>}
-      {loading && <p className="text-sm text-neutral-400">Загрузка…</p>}
-
-      {/* Mobile: stacked cards */}
-      <div className="sm:hidden space-y-2">
-        {filteredCards.map((card) => (
-          <div
-            key={card.id}
-            className={`rounded-xl border p-3 ${
-              card.mastered_at ? 'border-neutral-800/60 bg-neutral-900/50 opacity-70' : 'border-neutral-800 bg-neutral-900'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="text-xs text-neutral-500 min-w-0 break-words">
-                {LANGUAGE_LABEL[card.language]} · {card.theme}
-                {card.status === 'backlog' && !card.mastered_at && (
-                  <span className="ml-1 text-amber-500">· склад</span>
-                )}
-                <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
-              </span>
-              <span className="text-xs text-neutral-600 shrink-0">{nextReview(card)}</span>
-            </div>
-            <div className="font-medium flex items-center gap-1">
-              {card.mastered_at && <span className="text-emerald-400">✓</span>}
-              {card.term}
-              <SpeakButton text={card.term} language={card.language} />
-            </div>
-            <div className="text-neutral-400 text-sm">{card.translation_ru}</div>
-            <div className="flex gap-3 mt-2 text-sm items-center">
-              <Link to={`/cards/${card.id}/edit`} className="text-indigo-400 hover:text-indigo-300">
-                Изменить
-              </Link>
-              <button onClick={() => handleDelete(card.id)} className="text-red-400 hover:text-red-300">
-                Удалить
-              </button>
-              {card.mastered_at ? (
-                <button onClick={() => handleUnmaster(card.id)} className="text-neutral-500 hover:text-neutral-300 ml-auto">
-                  ↩ вернуть
-                </button>
-              ) : (
-                <button onClick={() => handleMaster(card.id)} className="text-emerald-500 hover:text-emerald-400 ml-auto">
-                  ✓ Уже знаю
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-        {!loading && filteredCards.length === 0 && (
-          <div className="p-6 text-center text-neutral-500 text-sm rounded-xl border border-neutral-800">
-            Карточек не найдено
-          </div>
-        )}
-      </div>
-
-      {/* Desktop/tablet: table */}
-      <div className="hidden sm:block overflow-x-auto rounded-xl border border-neutral-800">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-neutral-900 text-neutral-400 text-left">
-              <th className="px-3 py-2">Язык</th>
-              <th className="px-3 py-2">Термин</th>
-              <th className="px-3 py-2">Перевод</th>
-              <th className="px-3 py-2">Тема</th>
-              <th className="px-3 py-2">Статус</th>
-              <th className="px-3 py-2">Повтор</th>
-              <th className="px-3 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {filteredCards.map((card) => (
-              <tr
-                key={card.id}
-                className={`border-t border-neutral-800 hover:bg-neutral-900/50 ${card.mastered_at ? 'opacity-60' : ''}`}
-              >
-                <td className="px-3 py-2 text-neutral-400">{LANGUAGE_LABEL[card.language]}</td>
-                <td className="px-3 py-2">
-                  {card.mastered_at && <span className="text-emerald-400 mr-1">✓</span>}
-                  {card.term}
-                  <SpeakButton text={card.term} language={card.language} className="ml-1" />
-                </td>
-                <td className="px-3 py-2">{card.translation_ru}</td>
-                <td className="px-3 py-2 text-neutral-400">
-                  {card.theme}
-                  <TheoryLink link={themeLinks[`${card.language}::${card.theme}`]} />
-                </td>
-                <td className="px-3 py-2 text-neutral-500">
-                  {card.mastered_at ? 'уже знаю' : card.status === 'backlog' ? 'склад' : 'активна'}
-                </td>
-                <td className="px-3 py-2 text-neutral-500">{nextReview(card)}</td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <Link to={`/cards/${card.id}/edit`} className="text-indigo-400 hover:text-indigo-300 mr-3">
-                    Изменить
-                  </Link>
-                  <button onClick={() => handleDelete(card.id)} className="text-red-400 hover:text-red-300 mr-3">
-                    Удалить
-                  </button>
-                  {card.mastered_at ? (
-                    <button onClick={() => handleUnmaster(card.id)} className="text-neutral-500 hover:text-neutral-300">
-                      ↩ вернуть
-                    </button>
-                  ) : (
-                    <button onClick={() => handleMaster(card.id)} className="text-emerald-500 hover:text-emerald-400">
-                      ✓ Уже знаю
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!loading && filteredCards.length === 0 && (
-          <div className="p-6 text-center text-neutral-500 text-sm">Карточек не найдено</div>
-        )}
-      </div>
+      {filters && <div className="grid gap-3 rounded-xl border border-neutral-800 bg-neutral-900 p-3 mb-3">
+        <label className="text-xs text-neutral-400">Статус
+          <select aria-label="Статус" className={selectClass + ' mt-1'} value={status} onChange={e => { setStatus(e.target.value); resetList(); }}>
+            {STATUS_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+          </select>
+        </label>
+        <label className="text-xs text-neutral-400">Тема
+          <select aria-label="Тема" className={selectClass + ' mt-1'} value={theme} onChange={e => { setTheme(e.target.value); resetList(); }}>
+            <option value="">Все темы</option>{themes.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        {(theme || status) && <button className="text-sm text-indigo-400 text-left" onClick={() => { setTheme(''); setStatus(''); resetList(); }}>Сбросить фильтры</button>}
+      </div>}
+      {error && <div role="alert" className="text-sm text-red-400 mb-3">{error} <button className="underline" onClick={() => { setError(''); setLoading(true); reload(n=>n+1); }}>Повторить</button></div>}
+      {loading ? <p className="text-sm text-neutral-400">Загрузка…</p> : <>
+        <p aria-live="polite" className="text-sm text-neutral-400 mb-2">{query || theme || status ? 'Найдено: ' + filtered.length.toLocaleString('ru-RU') + ' из ' + cards.length.toLocaleString('ru-RU') : cards.length.toLocaleString('ru-RU') + ' ' + countLabel}{theme || status ? ' · фильтры включены' : ''}</p>
+        <div className="rounded-[20px] border border-neutral-800 bg-neutral-900 divide-y divide-neutral-800 overflow-hidden">
+          {filtered.slice(0, limit).map(card => <div key={card.id}>
+            <button type="button" aria-expanded={expanded === card.id} onClick={() => setExpanded(id => id === card.id ? null : card.id)}
+              className="flex items-center gap-3 px-4 py-3 text-left w-full hover:bg-neutral-800/50">
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold break-words">{card.term}</div>
+                <div className="text-sm text-neutral-400 break-words">{card.translation_ru}</div>
+              </div>
+              <span className="max-w-[6.5rem] text-right text-xs text-neutral-400 break-words shrink-0">{statusLabel(card)}</span>
+              <ChevronRightIcon size={16} className={'shrink-0 text-neutral-500 transition-transform ' + (expanded === card.id ? 'rotate-90' : '')} />
+            </button>
+            {expanded === card.id && <div className="px-4 pb-4 pt-1 border-t border-neutral-800/70 space-y-3">
+              <div className="flex items-center gap-3 text-sm text-neutral-400">
+                {card.transcription && <span>{card.transcription}</span>}
+                <SpeakButton text={card.term} language={card.language} className="min-h-11 min-w-11 rounded-lg border border-neutral-800" />
+                <span>{card.theme}</span>
+              </div>
+              {card.example_sentence && <div><div className="text-xs text-neutral-400 mb-1">Пример</div><p>{card.example_sentence}</p></div>}
+              <CardUsage usage={card.usage} language={card.language} />
+              {nextReview(card) && <p className="text-xs text-neutral-400">Следующее повторение: {nextReview(card)}</p>}
+              {themeLinks[card.language + '::' + card.theme] && <Link className="block text-sm text-indigo-400" to={'/theory/topics/' + themeLinks[card.language + '::' + card.theme].topic_slug}>Связанная теория</Link>}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <Link className="text-indigo-400 py-2.5" to={'/cards/' + card.id + '/edit'}>Изменить</Link>
+                <button disabled={busy} className="text-indigo-400 py-2.5 disabled:opacity-50" onClick={() => mutate(card, 'master')}>{card.mastered_at ? 'Вернуть в изучение' : 'Отметить «знаю»'}</button>
+                <button disabled={busy} className="text-red-400 py-2.5 disabled:opacity-50" onClick={() => mutate(card, 'delete')}>Удалить</button>
+              </div>
+            </div>}
+          </div>)}
+          {filtered.length === 0 && <p className="p-6 text-sm text-neutral-400 text-center">Слова не найдены</p>}
+        </div>
+        {filtered.length > limit && <button type="button" className="w-full py-4 text-indigo-400 font-medium text-sm" onClick={() => setLimit(n=>n+PAGE_SIZE)}>Показать ещё {Math.min(PAGE_SIZE, filtered.length-limit)}</button>}
+      </>}
     </div>
   );
 }

@@ -115,7 +115,7 @@ function TheoryTopicBody({ slug, topic, onReload }) {
     <div className="p-4 max-w-lg mx-auto space-y-6 lg:max-w-3xl lg:p-6">
       <Breadcrumbs
         items={[
-          { label: 'Обучение', to: '/learn' },
+          { label: 'Практика', to: '/learn' },
           { label: 'Грамматика', to: '/theory' },
           ...(topic.category
             ? [{ label: topic.category, to: categoryPath(topic.language, topic.category) }]

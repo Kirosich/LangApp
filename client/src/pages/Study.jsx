@@ -350,7 +350,7 @@ function StudyBody({language}) {
 
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Учить' }]} />
 
       <div className="text-sm text-neutral-400 text-center">
         Карточка {index + 1} из {cards.length}
@@ -420,7 +420,7 @@ function StudyBody({language}) {
 function PracticeCard({ card, index, total, flipped, onFlip, onNext, onExit, exitTo, exitLabel, themeLinks = {} }) {
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-4">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Учить' }]} />
 
       <div className="text-sm text-neutral-400 text-center">
         Тренировка · карточка {index + 1} из {total}
@@ -481,7 +481,7 @@ function TheoryLink({ link }) {
 function EmptyState({ title, subtitle, actions, celebrate = false }) {
   return (
     <div className="p-4 max-w-lg mx-auto flex flex-col gap-3">
-      <Breadcrumbs items={[{ label: 'Обучение', to: '/learn' }, { label: 'Dictionary', to: '/learn/vocabulary' }, { label: 'Учить' }]} />
+      <Breadcrumbs items={[{ label: 'Практика', to: '/learn' }, { label: 'Учить' }]} />
       <div className="text-center flex flex-col items-center gap-3 mt-12">
       {celebrate && <SparkReward />}
       <div className="text-xl font-semibold">{title}</div>
