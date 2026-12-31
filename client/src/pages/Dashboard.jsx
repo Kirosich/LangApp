@@ -102,10 +102,17 @@ function DashboardBody({ language }) {
       </details>
 
       <div className="mt-2 flex flex-col gap-3.5">
-        <Link to="/progress" className={`block p-4 transition-colors hover:border-neutral-700 ${card}`}>
-          <h2 className="text-sm font-semibold text-neutral-400 mb-2">Словарный запас</h2>
-          <VocabWidget vocab={vocab} compact />
-        </Link>
+        <section className={`p-4 ${card}`} aria-labelledby="vocab-heading">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h2 id="vocab-heading" className="text-sm font-semibold text-neutral-400">Словарный запас</h2>
+            <Link to="/browse" className="flex items-center gap-1 text-sm font-medium text-indigo-400 hover:text-indigo-300 min-h-11 -my-2 shrink-0">
+              Все слова <ChevronRightIcon size={16} />
+            </Link>
+          </div>
+          <Link to="/progress" aria-label="Прогресс словарного запаса" className="block rounded-lg transition-colors hover:bg-neutral-800/40">
+            <VocabWidget vocab={vocab} compact />
+          </Link>
+        </section>
 
         <div className="empty:hidden">
           <WeeklyRecap recap={weeklyRecap} />

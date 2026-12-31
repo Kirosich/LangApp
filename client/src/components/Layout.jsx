@@ -6,24 +6,23 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { CalendarIcon, BookIcon, CapIcon, UsersIcon, GearIcon, SunIcon, MoonIcon } from './icons';
+import { CalendarIcon, CapIcon, UsersIcon, GearIcon, SunIcon, MoonIcon } from './icons';
 
 const LANGUAGE_OPTIONS = [
   { value: 'kz', label: 'Казахский' },
   { value: 'en', label: 'English' }
 ];
 
-// Keep daily practice, dictionary lookup and elective practice distinct.
+// Four frequent destinations; dictionary lookup belongs to the Today vocabulary block.
 const NAV_ITEMS = [
   { to: '/', label: 'Сегодня', Icon: CalendarIcon },
-  { to: '/browse', label: 'Словарь', Icon: BookIcon },
   { to: '/learn', label: 'Практика', Icon: CapIcon },
   { to: '/friends', label: 'Друзья', Icon: UsersIcon },
   { to: '/settings', label: 'Настройки', Icon: GearIcon }
 ];
 
 function activeTab(path, search) {
-  if (path === '/browse' || path === '/known' || path.startsWith('/cards/') || path === '/learn/vocabulary') return '/browse';
+  if (path === '/browse' || path === '/known' || path.startsWith('/cards/') || path === '/learn/vocabulary') return '/';
   if (path === '/friends' || path.startsWith('/friends/') || path.startsWith('/duel/') || path.startsWith('/room/')) return '/friends';
   if (path === '/settings') return '/settings';
   if (path === '/' || path === '/flow' || path === '/progress' || path === '/daily-challenge' || (path === '/study' && new URLSearchParams(search).get('flow') === '1')) return '/';
@@ -32,7 +31,7 @@ function activeTab(path, search) {
 
 // Phone: bottom tab bar. Desktop (lg+): the same links as a left sidebar.
 function navLinkClass({ isActive }) {
-  return `flex flex-col items-center justify-center gap-1 flex-1 min-w-0 min-h-[52px] py-2 text-[11px] sm:text-xs transition-colors lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:py-2.5 lg:text-sm ${
+  return `flex flex-col items-center justify-center gap-1 flex-1 min-w-0 min-h-[52px] py-2 text-xs transition-colors lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:py-2.5 lg:text-sm ${
     isActive ? 'text-indigo-400 lg:bg-indigo-500/10' : 'text-neutral-400 hover:text-neutral-200 lg:hover:bg-neutral-800/60'
   }`;
 }
@@ -118,7 +117,7 @@ export default function Layout() {
         >
           {NAV_ITEMS.map((item) => (
             <Link key={item.to} to={item.to} aria-current={activeTab(location.pathname, location.search) === item.to ? 'page' : undefined} className={navLinkClass({ isActive: activeTab(location.pathname, location.search) === item.to })}>
-              <item.Icon size={22} />
+              <item.Icon size={24} />
               <span>{item.label}</span>
             </Link>
           ))}

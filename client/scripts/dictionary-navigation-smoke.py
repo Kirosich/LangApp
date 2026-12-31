@@ -46,12 +46,13 @@ with sync_playwright() as pw:
     page=ctx.new_page(); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base+'/learn/vocabulary')
     expect(page.get_by_role('heading',name='Словарь',exact=True)).to_be_visible()
-    expect(page.get_by_role('navigation').get_by_role('link',name='Словарь')).to_have_attribute('aria-current','page')
+    expect(page.get_by_role('navigation').get_by_role('link',name='Сегодня')).to_have_attribute('aria-current','page')
+    expect(page.get_by_role('navigation').get_by_role('link',name='Словарь')).to_have_count(0)
     assert page.url.endswith('/browse'), page.url
     expect(page.get_by_text('128 слов')).to_be_visible()
     expect(page.get_by_role('button',name='Показать ещё 48')).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('main').scrollWidth <= innerWidth")
-    assert page.locator('nav a').count()==5
+    assert page.locator('nav a').count()==4
     search=page.get_by_role('searchbox')
     search.fill('вдохновлять')
     expect(page.get_by_text('Найдено: 1 из 128')).to_be_visible()
@@ -88,8 +89,11 @@ with sync_playwright() as pw:
     page.get_by_role('navigation').get_by_role('link',name='Сегодня').click()
     expect(page.get_by_role('heading',name='Сегодня')).to_be_visible()
     expect(page.get_by_role('link',name='Учить слова',exact=False)).to_have_attribute('href','/study?flow=1&from=home')
-    page.get_by_role('navigation').get_by_role('link',name='Словарь').click()
+    expect(page.get_by_role('link',name='Прогресс словарного запаса')).to_have_attribute('href','/progress')
+    expect(page.get_by_role('link',name='Все слова')).to_have_attribute('href','/browse')
+    page.get_by_role('link',name='Все слова').click()
     expect(page.get_by_text('128 слов')).to_be_visible()
+    expect(page.get_by_role('searchbox')).to_be_in_viewport()
     page.locator('select').last.select_option('kz')
     expect(page.get_by_text('1 слово',exact=True)).to_be_visible()
     expect(page.get_by_text('сәлем',exact=True)).to_be_visible()
@@ -106,5 +110,5 @@ with sync_playwright() as pw:
     page.screenshot(path='/tmp/practice-mobile.png')
     assert not errors, errors
     assert any(e.get('surface')=='dictionary' for e in events), events
-    print('PASS: legacy dictionary route, 5 tabs, search in both languages, pagination, details, reversible known mark, filters, all practice links, guided home entry, language isolation, rose/light/dark, 320px overflow, analytics')
+    print('PASS: legacy dictionary route, 4 tabs and home dictionary entry, search in both languages, pagination, details, reversible known mark, filters, all practice links, guided home entry, language isolation, rose/light/dark, 320px overflow, analytics')
     browser.close()
