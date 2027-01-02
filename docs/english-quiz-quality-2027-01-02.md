@@ -1,0 +1,10 @@
+# English quiz quality (2027-01-02)
+Scope: English standalone and guided choice and typed-answer quizzes. English forward proficiency text parsing handles independent glosses separated by semicolons and dependent clauses. No database migrations, stored card edits, or progress changes. Kazakh remains on its existing path. Listening and duel choice generation are not changed.
+ 
+- The English quiz chooses semantically related, same-class distractors from the existing dictionary; ambiguous overlapping translations are excluded. The curated snapshot contains 246 families and 165 context questions. Context is displayed before selection, and a short contrast explanation after answering. Semantic groups are candidate selection, not proof of equivalence.
+- Reverse typing uses 235 editorially reviewed prompts and explicit alternative answers that are source-gloss guarded. Ordinary ambiguous Russian prompts should not penalize an equivalent English synonym. English typo feedback is separate from a correct answer; another known one-edit-distance English word is incorrect. Existing FSRS scheduling and historical progress remain unchanged.
+- Profiles apply only when source term and translation match. If a learner edits a card, the profile falls back to the existing question path instead of reusing a stale definition.
+- The 34 grammar, 76 reading and 46 proposed lexical corrections from the separate audit are not applied; these require exact-source reconciliation with the live dictionary.
+- Verification: 2,294 English snapshot terms, 165 authored context prompts, 86 distinct sense pairs tested both directions, 30 automated code checks (including isolated SQLite API tests), build and mobile smoke from the first phase. The live user-specific database was not used for these tests.
+ 
+Future changes: update editorial profiles alongside deliberate dictionary edits. Keep this module English-only. Run the English quiz, reverse review, gloss, guided flow, and context-check tests before modifying it. Avoid sending personal progress or private examples in source control.

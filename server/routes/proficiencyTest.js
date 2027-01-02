@@ -13,6 +13,7 @@ import { db } from '../db/index.js';
 import { shuffle } from '../utils/shuffle.js';
 import { isCloseEnough } from '../utils/levenshtein.js';
 import { acceptableAnswers } from '../utils/acceptableAnswers.js';
+import { englishForwardAnswers } from '../utils/englishGloss.js';
 import { poolFor as grammarPoolFor } from './exam.js';
 import { issue, redeem } from '../exams/issues.js';
 
@@ -68,15 +69,16 @@ function buildGrammarQuestions(language, level) {
 function scoreVocabAnswers(answers) {
   const cardIds = answers.map((a) => a.card_id);
   const placeholders = cardIds.map(() => '?').join(',');
-  const cards = db.prepare(`SELECT id, translation_ru FROM cards WHERE id IN (${placeholders})`).all(...cardIds);
-  const byId = new Map(cards.map((c) => [c.id, c.translation_ru]));
+  const cards = db.prepare(`SELECT id, language, translation_ru FROM cards WHERE id IN (${placeholders})`).all(...cardIds);
+  const byId = new Map(cards.map((c) => [c.id, c]));
 
   const graded = answers.map((a) => {
-    const translationRu = byId.get(a.card_id);
+    const card = byId.get(a.card_id);
+    const translationRu = card?.translation_ru;
     const correct =
       a.type === 'choice'
         ? a.response === translationRu
-        : acceptableAnswers(translationRu ?? '').some((alt) => isCloseEnough(a.response ?? '', alt, 1));
+        : (card?.language==='en' ? englishForwardAnswers(translationRu) : acceptableAnswers(translationRu ?? '')).some((alt) => isCloseEnough(a.response ?? '', alt, 1));
     return { card_id: a.card_id, type: a.type, response: a.response, correct };
   });
 

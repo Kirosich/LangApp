@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../db/index.js';
 import { shuffle } from '../utils/shuffle.js';
 import { buildReverseQuestions, overlaps, russianSenseKeys } from '../utils/quizSenses.js';
+import { makeEnglishChoice, prepareEnglishChoiceDictionary } from '../utils/englishChoiceQuality.js';
 
 export const quizRouter = Router();
 
@@ -105,10 +106,12 @@ function selectFlowCards({ type, language, count, focusIds, excludeIds }) {
   return shuffle(picked);
 }
 
-function buildChoiceQuestions(cards) {
-  const allCards = db.prepare('SELECT id, language, translation_ru FROM cards').all().map(c=>({...c,senses:russianSenseKeys(c.translation_ru)}));
+function buildChoiceQuestions(cards, contextual = false) {
+  const allCards = db.prepare('SELECT id, language, term, translation_ru, theme, level FROM cards').all().map(c=>({...c,senses:russianSenseKeys(c.translation_ru)}));
+  const english = contextual ? prepareEnglishChoiceDictionary(allCards.filter(c=>c.language==='en')) : [];
 
   return cards.map((card) => {
+    if(contextual && card.language==='en') return makeEnglishChoice(card,english,true);
     const senses=russianSenseKeys(card.translation_ru);
     const distractorPool = allCards.filter(c=>c.id!==card.id && c.language===card.language && !overlaps(senses,c.senses));
     const normalized = new Set([card.translation_ru.trim().toLowerCase()]);
@@ -220,7 +223,7 @@ quizRouter.get('/', (req, res) => {
       focusIds: parseIds(req.query.focusIds, 20), excludeIds: parseIds(req.query.excludeIds)});
     const questions = type === 'sentence' ? buildSentenceQuestions(cards)
       : type === 'typing' ? buildTypingQuestions(cards, 'ru_to_lang')
-      : buildChoiceQuestions(cards);
+      : buildChoiceQuestions(cards, type === 'choice');
     return res.json({type, questions});
   }
 
@@ -239,7 +242,7 @@ quizRouter.get('/', (req, res) => {
     // Listening reuses the exact same question shape as choice (term +
     // translation options) -- the only difference is client-side: the
     // term is spoken via TTS instead of shown as text until answered.
-    return res.json({ type, questions: buildChoiceQuestions(cards) });
+    return res.json({ type, questions: buildChoiceQuestions(cards, type === 'choice') });
   }
   if (type === 'typing') {
     return res.json({ type, questions: buildTypingQuestions(cards, direction) });

@@ -1,4 +1,6 @@
 import { maskedPrompt, normalize } from './recallHint.js';
+import { levenshtein } from './levenshtein.js';
+import { reviewedEnglishReverse } from './englishReverseReview.js';
 
 // Glosses are an explicit local dictionary, not a thesaurus. Preserve Cyrillic
 // qualifiers ("ключ (от двери)" is not "ключ (источник)"). Expand the compact
@@ -31,7 +33,27 @@ export function buildReverseQuestions(cards, dictionary) {
   }
   const seen = new Set();
   const output = [];
+  const englishTerms = [...new Set(dictionary.filter(c=>c.language==='en').map(c=>normalize(c.term)).filter(Boolean))];
+  function nearWords(card) {
+    if(card.language!=='en') return {};
+    const t=normalize(card.term);
+    return {known_near_words:englishTerms.filter(s=>s!==t && Math.abs(s.length-t.length)<=1 && levenshtein(s,t)===1)};
+  }
   for (const card of cards) {
+    const reviewed = reviewedEnglishReverse(card);
+    if (reviewed) {
+      const group = senseGroup(card.language,'reviewed:'+reviewed.group);
+      if (seen.has(group)) continue;
+      seen.add(group);
+      // Keep this explicit, not inferred from an overlapping translation fragment.
+      const accepted = reviewed.aliases.filter(t=>normalize(t)!==normalize(card.term)).map(term=>{
+        const match=dictionary.find(o=>o.language==='en'&&normalize(o.term)===normalize(term));
+        return {term,card_id:match?.id??null};
+      });
+      output.push({card_id:card.id,language:card.language,term:reviewed.prompt,
+        transcription:null,theme:card.theme,expected_answer:card.term,accepted_answers:accepted,prompt_language:'ru',...nearWords(card)});
+      continue;
+    }
     const rawPrompt = String(card.translation_ru ?? '').replace(/\([^)]*\)/g, part => /[а-яё]/i.test(part) ? part : '').trim();
     let prompt = maskedPrompt(rawPrompt,card.term);
     const keys = russianSenseKeys(card.translation_ru).map(key => senseGroup(card.language,key));
@@ -49,7 +71,7 @@ export function buildReverseQuestions(cards, dictionary) {
     output.push({
       card_id: card.id, language: card.language, term: prompt,
       transcription: null, theme: card.theme, expected_answer: card.term,
-      accepted_answers: [...accepted.values()], prompt_language: 'ru'
+      accepted_answers: [...accepted.values()], prompt_language: 'ru', ...nearWords(card)
     });
   }
   return output;

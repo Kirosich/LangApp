@@ -36,6 +36,7 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
       <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-center">
         <div className="text-xs uppercase tracking-wide text-neutral-500 mb-2">Как переводится?</div>
         <div className="text-2xl font-semibold">{question.term}</div>
+        {question.context_sentence && <p className="mt-3 text-sm text-neutral-300">{question.context_sentence}</p>}
       </div>
 
       <div className="grid grid-cols-1 gap-2">
@@ -61,6 +62,7 @@ export default function ChoiceQuiz({ questions, onFinish, onProgress }) {
       </div>
 
       <AnswerFeedback selected={selected} correctAnswer={question.correct_answer} />
+      {selected !== null && question.contrast_note && <p className="text-sm text-neutral-400">{question.contrast_note}</p>}
       {selected !== null && (
         <Button onClick={next} className="py-3 font-medium">
           {isLast ? 'Завершить' : 'Далее'}
